@@ -1,11 +1,3 @@
--- =====================================================================
--- External UI (Aether v1.00 Custom Edition - External Theme & Logo)
--- Base 4.0 + patches 4.1 .. 9.1 merged into one file.
--- Public API, saved-file formats and worker endpoints are unchanged.
--- Dense layout: same token stream as the full build (verified), so
--- behaviour is identical; only whitespace and comments were removed.
--- =====================================================================
--- SECTION 1 - SERVICES, HELPERS, UTIL & THEME
 local cloneref=cloneref or function (o)return o end local function Svc(n)return cloneref(game:GetService(n))end local Players=Svc("Players")local RunService=Svc("RunService")
 local UIS=Svc("UserInputService")local TweenService=Svc("TweenService")local HttpService=Svc("HttpService")local CoreGui=Svc("CoreGui")local Stats=Svc("Stats")
 local GuiService=Svc("GuiService")local Market=Svc("MarketplaceService")local Teleport=Svc("TeleportService")local TextService=Svc("TextService")local LocalPlayer=Players.LocalPlayer
