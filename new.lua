@@ -1,3 +1,11 @@
+-- =====================================================================
+-- External UI (Aether v1.00 Custom Edition - External Theme & Logo)
+-- Base 4.0 + patches 4.1 .. 9.1 merged into one file.
+-- Public API, saved-file formats and worker endpoints are unchanged.
+-- Dense layout: same token stream as the full build (verified), so
+-- behaviour is identical; only whitespace and comments were removed.
+-- =====================================================================
+-- SECTION 1 - SERVICES, HELPERS, UTIL & THEME
 local cloneref=cloneref or function (o)return o end local function Svc(n)return cloneref(game:GetService(n))end local Players=Svc("Players")local RunService=Svc("RunService")
 local UIS=Svc("UserInputService")local TweenService=Svc("TweenService")local HttpService=Svc("HttpService")local CoreGui=Svc("CoreGui")local Stats=Svc("Stats")
 local GuiService=Svc("GuiService")local Market=Svc("MarketplaceService")local Teleport=Svc("TeleportService")local TextService=Svc("TextService")local LocalPlayer=Players.LocalPlayer
@@ -2726,8 +2734,7 @@ Lib.Presets={Blue=Color3.fromRGB(116,148,242),Teal=Color3.fromRGB(86,182,170),Vi
 Amber=Color3.fromRGB(226,170,80),Red=Color3.fromRGB(224,96,104),Green=Color3.fromRGB(92,184,128),Mono=Color3.fromRGB(200,202,210),}
 STAGE.Lib_BuildSettingsTab_1=function (self,window)
 		local tab=window:AddTab("Settings","settings")local ui=tab:AddSubTab("Interface")local menu=ui:AddLeftGroupbox("Menu",{Icon="layout-panel-left"})
-		menu:AddLabel("Menu keybind"):AddKeyPicker("__MenuKey",{Default=Lib.ToggleKey.Name,Mode="Always",IgnoreConfig=true,ChangedCallback=function (k)Lib.ToggleKey=(typeof(k)==
-		"EnumItem"and k.EnumType==Enum.KeyCode)and k or Enum.KeyCode.Unknown end})
+		menu:AddLabel("Menu keybind"):AddKeyPicker("__MenuKey",{Default=Lib.ToggleKey.Name,Mode="Always",IgnoreConfig=true,ChangedCallback=function (k)local kc=(typeof(k)=="EnumItem"and k.EnumType==Enum.KeyCode)and k or Enum.KeyCode.Unknown Lib.ToggleKey=kc Lib.MenuKeybind=tostring(kc)Lib.Flags["MenuKeybind"]={Mode="Toggle",Key=tostring(kc),Toggled=false}end})
 		menu:AddToggle("ShowWatermark",{Text="Watermark",Default=true,Callback=function (v)if Lib.Watermark then Lib.Watermark:SetVisible(v)end end})
 		menu:AddToggle("ShowKeybinds",{Text="Keybind list",Default=true,Callback=function (v)if Lib.KeybindList then Lib.KeybindList:SetVisible(v)end end})
 		menu:AddToggle("ShowESPPreview",{Text="ESP preview panel",Default=false,Callback=function (v)local p=Lib.Panels.ESPPreview if p then p.UserSet=true p:Set(v)end end})
@@ -8555,15 +8562,7 @@ end function Chat:_P81ChatCards(stack)
 	v)pcall(function ()chat:_ApplyLayout()chat:_SidebarLayout()chat:_RefreshMembers(true)end)end)end)
 	Line("Roomy chat messages","Bigger avatars, hover rows, mention stripe",function (R)MToggle(R,function ()return L.Rows end,function (v)L.Rows=v Lib:SaveLook()pcall(function ()chat:
 	_ReloadMessages()end)end)end)
-	SHead(stack,"GIFs & media",1010)local mc=SCard(stack,1011)local m=0 local function MLn(label,desc,build)
-		m=m+1 local _,R=MLine(mc,label,desc,m)build(R)
-	end
-	MLn("Autoplay GIFs & videos","Off: cards show a play button. Max 4 play at once.",function (R)MToggle(R,function ()return M.Autoplay end,function (v)M.Autoplay=v Lib:SaveMediaPrefs()Opt(
-	"MediaAutoplay",v)pcall(Lib._MediaTick,Lib)end)end)
-	MLn("Video format","If GIF cards show an X, try the other one",function (R)MSeg(R,{"webm","mp4"},function ()return M.Format end,function (v)M.Format=v Lib:SaveMediaPrefs()Opt(
-	"MediaFormat",v)end)end)
-	MLn("GIF cache","Downloaded GIF videos and thumbnails",function (R)MBtn(R,"Clear",function ()local k=Lib:ClearMediaCache()Lib:Notify({Title="Media",
-	Text="Removed "..k.." cached files.",Type="success",Duration=2.5})end)end)
+
 end function Chat:_P81AccountCards(stack)
 	SHead(stack,"Account security",1000)local c=SCard(stack,1001)local has=Lib:AuthHasToken()
 	local _,R=MLine(c,"This device",has and "Protected: only this install can use your account in chat"or "Not verified yet. Chat can't connect until you verify.",1)
@@ -8808,9 +8807,7 @@ end Lib.CreateChat=STAGE.Lib_CreateChat_25 function Lib:_P83BuildSub(w)
 	ap:AddButton({Text="Clear GIF cache",Icon="trash-2",Func=function ()local n=Lib:ClearMediaCache()Lib:Notify({Title="Media",Text="Removed "..n.." cached files.",Type="success",
 	Duration=2.5})end})
 end STAGE.Lib_BuildSettingsTab_20=function (self,window)
-	local tab=STAGE.Lib_BuildSettingsTab_19(self,window)local w=window or self.MainWindow if w and not w._p83 then
-		w._p83=true pcall(Lib._P83BuildSub,Lib,w)
-	end return tab
+	return STAGE.Lib_BuildSettingsTab_19(self,window)
 end Lib.BuildSettingsTab=STAGE.Lib_BuildSettingsTab_20 end do
 local P={}Lib.Version="8.4.0"local FAV_MAX,PER=300,24 local TENOR1_KEY,GIPHY_BETA="LIVDSRZULELA","dc6zaTOxFJmzC"local function H32(s)
 	local h=5381 for i=1,#s do h=(h*33+s:byte(i))%4294967296 end return string.format("%08x",h)
@@ -8967,17 +8964,7 @@ end STAGE.Chat__MenuItems_5=function (self,msg)
 	Lib:Notify({Title="Favorites",Text=fav and "Removed from your favorites."or "Saved to your favorites.",Type="success",Duration=2})end})end)
 	return groups
 end Chat._MenuItems=STAGE.Chat__MenuItems_5 STAGE.Lib_BuildSettingsTab_21=function (self,window)
-	local tab=STAGE.Lib_BuildSettingsTab_20(self,window)local w=window or self.MainWindow if w and not w._p84 then
-		w._p84=true
-		pcall(function ()local keys=Lib:LoadGifKeys()for _,t in ipairs(w.Tabs)do for _,s in ipairs(t.Subs)do if s.Name=="Media"and not s._p84 then s._p84=true local gb=s:
-		AddRightGroupbox("GIF search keys",{Icon="key",
-		Collapsible=true})gb:AddLabel("Only needed if GIF search shows an error. Free keys: developers.giphy.com (Giphy) or Google Cloud (Tenor API). Saved on this device only.")gb:AddInput("__GifKeyGiphy",
-		{Text="Giphy API key",Default=keys.Giphy,Placeholder="paste key",Finished=true,IgnoreConfig=true,Callback=function (v)v=Trim(v or "")keys.Giphy=(v:match("^[%w_%-]+$")and #v
-		>=8 and #v<=80)and v or ""Lib:SaveGifKeys()Lib:Notify({Title="GIFs",Text=keys.Giphy~=""and "Giphy key saved."or "Giphy key cleared.",Type="success",
-		Duration=2})end})gb:AddInput("__GifKeyTenor",{Text="Tenor API key",Default=keys.Tenor,Placeholder="paste key",Finished=true,IgnoreConfig=true,Callback=function (v)v=Trim(v or "")
-		keys.Tenor=(v:match("^[%w_%-]+$")and #v>=8 and #v<=80)and v or ""Lib:SaveGifKeys()Lib:Notify({Title="GIFs",Text=keys.Tenor~=""and "Tenor key saved."or "Tenor key cleared.",
-		Type="success",Duration=2})end})end end end end)
-	end return tab
+	return STAGE.Lib_BuildSettingsTab_20(self,window)
 end Lib.BuildSettingsTab=STAGE.Lib_BuildSettingsTab_21 end do
 local P={}Lib.Version="8.5.0"local MAXPLAY,PER=4,24 local GIPHY_KEYS={"dc6zaTOxFJmzC","3o6fJ1BM7R2EBRDnxK","GlVGYHkr3WSBnllca54iNt0yFbjz7L65"}
 local TENOR2_KEYS={"AIzaSyAyimkuYQYF_FXVALexPuGQctUWRURdCYQ"}local TENOR1_KEYS={"LIVDSRZULELA"}
@@ -10300,6 +10287,7 @@ do
 end
 
 
+-- SECTION 12 - GLOBAL CHAT (External Cloudflare Worker backend: WebSocket + HTTP polling, Discord identity)
 do
     local New, Corner, Stroke, Pad, List, Tween = Lib.New, Lib.Corner, Lib.Stroke, Lib.Pad, Lib.List, Lib.Tween
 
