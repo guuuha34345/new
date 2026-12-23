@@ -1,11 +1,3 @@
--- =====================================================================
--- External UI (External v1.00 Custom Edition - External Theme & Logo)
--- Base 4.0 + patches 4.1 .. 9.1 merged into one file.
--- Public API, saved-file formats and worker endpoints are unchanged.
--- Dense layout: same token stream as the full build (verified), so
--- behaviour is identical; only whitespace and comments were removed.
--- =====================================================================
--- SECTION 1 - SERVICES, HELPERS, UTIL & THEME
 local cloneref=cloneref or function (o)return o end local function Svc(n)return cloneref(game:GetService(n))end local Players=Svc("Players")local RunService=Svc("RunService")
 local UIS=Svc("UserInputService")local TweenService=Svc("TweenService")local HttpService=Svc("HttpService")local CoreGui=Svc("CoreGui")local Stats=Svc("Stats")
 local GuiService=Svc("GuiService")local Market=Svc("MarketplaceService")local Teleport=Svc("TeleportService")local TextService=Svc("TextService")local LocalPlayer=Players.LocalPlayer
@@ -15,11 +7,11 @@ local function PickFont(...)
 		end return Enum.Font.Gotham
 end
 local EXTERNAL_LOGO="rbxthumb://type=Asset&id=132857511218951&w=420&h=420"
-local Lib={__IsExternal=true,ExternalLogo=EXTERNAL_LOGO,Version="4.0.0",Name="External",ConfigFolder="External",Flags={},Options={},Toggles={},Registry={},Connections={},Keybinds={},Panels={},Rainbows={},
+local Lib={__IsAether=true,ExternalLogo=EXTERNAL_LOGO,Version="4.0.0",Name="External",ConfigFolder="External",Flags={},Options={},Toggles={},Registry={},Connections={},Keybinds={},Panels={},Rainbows={},
 Unloaded=false,Visible=true,Popup=nil,Scale=1,NotifyEnabled=true,UserScaled=false,ESPOptions={},ESPHooks={},PreviewTarget=nil,ImgAssets={},PreviewCache={},BlockList={},
 LinkPreviews=true,ShowImages=true,ShareServer=true,Touch=UIS.TouchEnabled and not UIS.KeyboardEnabled,ToggleKey=Enum.KeyCode.RightShift,Font=PickFont("BuilderSansMedium",
-"GothamMedium"),FontBold=PickFont("BuilderSansBold","GothamBold"),IconSources={"https://raw.githubusercontent.com/Footagesus/Icons/main/Main.lua",
-"https://raw.githubusercontent.com/Footagesus/Icons/main/Main-v2.lua",},CustomIcons={external=EXTERNAL_LOGO,logo=EXTERNAL_LOGO},DefaultChatUrl="https://External-chat.j6n7.workers.dev",PtrShift=Vector2.zero,StartTime=os.clock(),}
+"GothamMedium"),FontBold=PickFont("BuilderSansBold","GothamBold"),FontFace=nil,FontBoldFace=nil,IconSources={"https://raw.githubusercontent.com/Footagesus/Icons/main/Main.lua",
+"https://raw.githubusercontent.com/Footagesus/Icons/main/Main-v2.lua",},CustomIcons={external=EXTERNAL_LOGO,logo=EXTERNAL_LOGO},DefaultChatUrl="https://aether-chat.j6n7.workers.dev",PtrShift=Vector2.zero,StartTime=os.clock(),}
 Lib.Theme={Bg=Color3.fromRGB(10,11,15),Surface=Color3.fromRGB(15,16,22),Card=Color3.fromRGB(18,19,26),Field=Color3.fromRGB(24,26,36),
 FieldHover=Color3.fromRGB(32,35,48),Stroke=Color3.fromRGB(38,41,56),Accent=Color3.fromRGB(139,92,246),OnAccent=Color3.fromRGB(255,255,255),Text=Color3.fromRGB(244,
 245,252),SubText=Color3.fromRGB(142,147,168),Dim=Color3.fromRGB(96,101,120),Good=Color3.fromRGB(52,211,153),Bad=Color3.fromRGB(239,68,68),
@@ -87,7 +79,98 @@ end function Lib:SetGlass(t)
 		end
 end function Lib:SetTheme(name)
 		local t=self.Themes[name]if not t then return false end for k,v in pairs(t)do self:SetThemeColor(k,v)end return true
-end local TextClasses={TextLabel=true,TextButton=true,TextBox=true}
+end 
+do
+    local function isValidTtf(bytes)
+        if type(bytes)~="string"or #bytes<128 then return false end
+        local b1,b2,b3,b4=bytes:byte(1,4)
+        return (b1==0 and b2==1 and b3==0 and b4==0) or bytes:sub(1,4)=="OTTO"
+    end
+    local function applyToGui()
+        if not Lib.FontFace then return end
+        for _,root in ipairs({Lib.Gui,Lib.Overlay})do
+            if root then
+                for _,d in ipairs(root:GetDescendants())do
+                    if d:IsA("TextLabel")or d:IsA("TextButton")or d:IsA("TextBox")then
+                        if d.Font==Lib.FontBold and Lib.FontBoldFace then
+                            d.FontFace=Lib.FontBoldFace
+                        elseif d.Font==Lib.Font then
+                            d.FontFace=Lib.FontFace
+                        end
+                    end
+                end
+            end
+        end
+    end
+    Lib._ApplyInterFont=applyToGui
+    local function initInter()
+        if type(getcustomasset)~="function"or type(writefile)~="function"or type(isfile)~="function"then return end
+        local dir=(Lib.ConfigFolder or "External").."/assets"
+        pcall(function()
+            if type(isfolder)=="function"and type(makefolder)=="function"then
+                if not isfolder(Lib.ConfigFolder or "External")then makefolder(Lib.ConfigFolder or "External")end
+                if not isfolder(dir)then makefolder(dir)end
+            end
+        end)
+        local sbPath=dir.."/Inter-SemiBold.ttf"
+        local bdPath=dir.."/Inter-Bold.ttf"
+        local jsonPath=dir.."/InterSemiBold.font"
+        local sbUrl="https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYMZg.ttf"
+        local bdUrl="https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg.ttf"
+        local function ensureTtf(path,url)
+            local okRead,existing=pcall(function()return isfile(path)and readfile(path)or nil end)
+            if okRead and isValidTtf(existing)then return true end
+            local okGet,body=pcall(function()return game:HttpGet(url)end)
+            if okGet and isValidTtf(body)then
+                pcall(writefile,path,body)
+                return true
+            end
+            return false
+        end
+        if not ensureTtf(sbPath,sbUrl)then return end
+        local hasBold=ensureTtf(bdPath,bdUrl)
+        local okSb,sbAsset=pcall(getcustomasset,sbPath)
+        if not okSb or type(sbAsset)~="string"or sbAsset==""then return end
+        local bdAsset=sbAsset
+        if hasBold then
+            local okBd,a=pcall(getcustomasset,bdPath)
+            if okBd and type(a)=="string"and a~=""then bdAsset=a end
+        end
+        local desc=HttpService:JSONEncode({
+            name="InterSemiBold",
+            faces={
+                {name="SemiBold",weight=600,style="normal",assetId=sbAsset},
+                {name="Bold",weight=700,style="normal",assetId=bdAsset},
+            }
+        })
+        pcall(writefile,jsonPath,desc)
+        local okJson,jsonAsset=pcall(getcustomasset,jsonPath)
+        if not okJson or type(jsonAsset)~="string"or jsonAsset==""then return end
+        local okFace,faceSb=pcall(Font.new,jsonAsset,Enum.FontWeight.SemiBold,Enum.FontStyle.Normal)
+        local okFaceBd,faceBd=pcall(Font.new,jsonAsset,Enum.FontWeight.Bold,Enum.FontStyle.Normal)
+        if okFace and faceSb then
+            Lib._InterFace=faceSb
+            Lib._InterBoldFace=(okFaceBd and faceBd)or faceSb
+            if not Lib._CustomUIFontActive then
+                Lib.FontFace=Lib._InterFace
+                Lib.FontBoldFace=Lib._InterBoldFace
+                applyToGui()
+            end
+        end
+    end
+    if not pcall(function()
+        local dir=(Lib.ConfigFolder or "External").."/assets"
+        if type(isfile)=="function"and isfile(dir.."/Inter-SemiBold.ttf")and isfile(dir.."/InterSemiBold.font")then
+            initInter()
+        else
+            task.spawn(initInter)
+        end
+    end)then
+        task.spawn(initInter)
+    end
+end
+
+local TextClasses={TextLabel=true,TextButton=true,TextBox=true}
 local BorderClasses={Frame=true,ScrollingFrame=true,TextButton=true,TextLabel=true,TextBox=true,ImageLabel=true,ImageButton=true,ViewportFrame=true}local function New(class,props,children)
 		local inst=Instance.new(class)props=props or {}local theme,parent=props.Theme,props.Parent if BorderClasses[class]then inst.BorderSizePixel=0 end if TextClasses[class]then
 				inst.BackgroundTransparency=1 inst.Font=Lib.Font inst.TextSize=13 if class=="TextButton"then inst.AutoButtonColor=false end if class=="TextBox"then inst.ClearTextOnFocus=false end
@@ -98,7 +181,13 @@ local BorderClasses={Frame=true,ScrollingFrame=true,TextButton=true,TextLabel=tr
 				inst.BackgroundTransparency=1 inst.ScrollBarImageColor3=Lib.Theme.Stroke inst.ScrollBarThickness=3 inst.CanvasSize=UDim2.new()inst.ScrollingDirection=Enum.ScrollingDirection.Y
 				inst.BottomImage="rbxasset://textures/ui/Scroll/scroll-middle.png"inst.TopImage="rbxasset://textures/ui/Scroll/scroll-middle.png"
 				inst.MidImage="rbxasset://textures/ui/Scroll/scroll-middle.png"
-		end for k,v in pairs(props)do if k~="Theme"and k~="Parent"then inst[k]=v end end if theme then for prop,key in pairs(theme)do Lib:Themed(inst,prop,key)end end
+		end for k,v in pairs(props)do if k~="Theme"and k~="Parent"then inst[k]=v end end
+		if TextClasses[class]and props.FontFace==nil then
+				if props.Font==nil and Lib.FontFace then inst.FontFace=Lib.FontFace
+				elseif props.Font==Lib.FontBold and Lib.FontBoldFace then inst.FontFace=Lib.FontBoldFace
+				elseif props.Font==Lib.Font and Lib.FontFace then inst.FontFace=Lib.FontFace end
+		end
+		if theme then for prop,key in pairs(theme)do Lib:Themed(inst,prop,key)end end
 		for _,child in ipairs(children or {})do child.Parent=inst end if parent then inst.Parent=parent end return inst
 end local function Corner(p,r)return New("UICorner",{CornerRadius=UDim.new(0,r or 5),Parent=p})end local function Stroke(p,key,th,tr)
 		return New("UIStroke",{Thickness=th or 1,Transparency=tr or 0,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Theme={Color=key or "Stroke"},Parent=p})
@@ -191,7 +280,7 @@ end local function MakeGui(order)
 		local c={}for i=1,12 do c[i]=string.char(math.random(97,122))end local gui=Instance.new("ScreenGui")gui.Name,gui.ResetOnSpawn,gui.IgnoreGuiInset=table.concat(c),false,true
 		gui.ZIndexBehavior,gui.DisplayOrder=Enum.ZIndexBehavior.Sibling,order if syn and syn.protect_gui then pcall(syn.protect_gui,gui)end gui.Parent=GetGuiParent()return gui
 end Lib.Gui,Lib.Overlay=MakeGui(900),MakeGui(960)if getgenv then
-		local env=getgenv()if type(env.__ExternalUI)=="table"and env.__ExternalUI.Unload and env.__ExternalUI~=Lib then pcall(function ()env.__ExternalUI:Unload()end)end env.__ExternalUI=Lib
+		local env=getgenv()if type(env.__AetherUI)=="table"and env.__AetherUI.Unload and env.__AetherUI~=Lib then pcall(function ()env.__AetherUI:Unload()end)end env.__AetherUI=Lib
 end local function GetViewport()
 		local s=Lib.Gui.AbsoluteSize if s.X>0 and s.Y>0 then return s end local cam=workspace.CurrentCamera return cam and cam.ViewportSize or Vector2.new(1280,720)
 end local function IsPress(i)return i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch end
@@ -1624,7 +1713,7 @@ end local KindKey={info="Accent",success="Good",warn="Warn",error="Bad"}local fu
 		end return out
 end STAGE.Lib_CreateChat_1=function (self,cfg)
 		cfg=Merge({Title="Chat",Url=nil,Room="global",Channels=nil,PollInterval=3.5,MaxMessages=100,MaxLength=200,Size=nil,Placeholder="Message..."},cfg)cfg.Url=cfg.Url or Lib.DefaultChatUrl
-		if type(cfg.Url)=="string"then cfg.Url=(cfg.Url:gsub("/+$",""))end local win=self.MainWindow local channels=BuildChannels(cfg.Channels or getgenv and getgenv().ExternalChannels,cfg.Room)
+		if type(cfg.Url)=="string"then cfg.Url=(cfg.Url:gsub("/+$",""))end local win=self.MainWindow local channels=BuildChannels(cfg.Channels or getgenv and getgenv().AetherChannels,cfg.Room)
 		local self=setmetatable({Config=cfg,Alive=true,Online=0,LastId=-1,LastSend=0,Items={},ByLid={},ByBubble={},Seen={},Fails=0,Request=GetRequest(),Counter=0,
 		ReplyTo=nil,Loaded=false,Users={},Known={},Blocked=nil,LastPtr=Vector2.new(200,200),_inState="",Channels=channels,ChIndex=1,Room=channels[1].room,Gen=0,
 		Stick=true,JumpCount=0,Notifs={},Pinned={},PinIdx=1,SearchFilter=false,SearchHits={},SearchIdx=0,Meta=setmetatable({},{__mode="k"})},Chat)
@@ -2642,7 +2731,7 @@ STAGE.Lib_BuildSettingsTab_1=function (self,window)
 		menu:AddToggle("ShowWatermark",{Text="Watermark",Default=true,Callback=function (v)if Lib.Watermark then Lib.Watermark:SetVisible(v)end end})
 		menu:AddToggle("ShowKeybinds",{Text="Keybind list",Default=true,Callback=function (v)if Lib.KeybindList then Lib.KeybindList:SetVisible(v)end end})
 		menu:AddToggle("ShowESPPreview",{Text="ESP preview panel",Default=false,Callback=function (v)local p=Lib.Panels.ESPPreview if p then p.UserSet=true p:Set(v)end end})
-		menu:AddToggle("ShowChat",{Text="Chat panel",Default=false,Callback=function (v)local p=Lib.Panels.Chat if p then p.UserSet=true p:Set(v)end end})
+		menu:AddToggle("ShowChat",{Text="Chat panel",Default=false,Callback=function (v)local p=Lib.Panels.GlobalChat or Lib.Panels.Chat if p then p.UserSet=true p:Set(v)end end})
 		menu:AddToggle("NotifyOn",{Text="Notifications",Default=true,Callback=function (v)Lib.NotifyEnabled=v end})
 		menu:AddToggle("ShareServer",{Text="Share my game in chat",Default=true,Tooltip="Lets other chat users see which game/server you're in and join you.",Callback=function (v)Lib.ShareServer=v
 		end})
@@ -2770,11 +2859,11 @@ end STAGE.Lib_Unload_1=function (self)
 		if self.Unloaded then return end self.Unloaded=true self:ClosePopup()if self.OnUnload then Safe(self.OnUnload)end if self.ChatObj then self.ChatObj.Alive=false end
 		if self.Preview then self.Preview.Alive=false end for _,c in ipairs(self.Connections)do pcall(function ()c:Disconnect()end)end self.Connections={}self.Rainbows={}
 		pcall(function ()self.Gui:Destroy()end)pcall(function ()self.Overlay:Destroy()end)pcall(function ()if self.ProbeGui then self.ProbeGui:Destroy()end end)
-		if getgenv and getgenv().__ExternalUI==self then getgenv().__ExternalUI=nil end
+		if getgenv and getgenv().__AetherUI==self then getgenv().__AetherUI=nil end
 -- SECTION 9 - CONSOLIDATED PATCH LAYERS 4.0pre-9.1 (original order kept: chat core/features, settings, panels, media)
 end Lib.Unload=STAGE.Lib_Unload_1 Lib._OrigCreateChat=Lib.CreateChat STAGE.Lib_CreateChat_2=function (self,cfg)
 		cfg=cfg or {}local chat=self.ChatObj if chat and chat.Frame and chat.Frame.Parent then
-				for _,ch in ipairs(BuildChannels(cfg.Channels or (getgenv and getgenv().ExternalChannels),"global"))do
+				for _,ch in ipairs(BuildChannels(cfg.Channels or (getgenv and getgenv().AetherChannels),"global"))do
 						if ch.id then chat:AddChannel(ch.name,ch.id)end
 				end return chat
 		end return Lib._OrigCreateChat(self,cfg)
@@ -2899,7 +2988,7 @@ end Window.BuildBuiltins=STAGE.Window_BuildBuiltins_1 STAGE.Lib_CreateWindow_2=f
 		cfg=cfg or {}if cfg.ESPPreview==false then self._noPreview=true end local win=STAGE.Lib_CreateWindow_1(self,cfg)win._pendingBuiltins=true
 		task.defer(function ()task.wait()if not Lib.Unloaded then win:BuildBuiltins()end end)return win
 end Lib.CreateWindow=STAGE.Lib_CreateWindow_2 end do
-local P={}if getgenv then pcall(function ()getgenv().ExternalStaffKey=nil end)end function P.SetIcon(img,name,fallbackText)
+local P={}if getgenv then pcall(function ()getgenv().AetherStaffKey=nil end)end function P.SetIcon(img,name,fallbackText)
 		local r=ResolveIcon(name)if r then
 				img.Image=ToAsset(r.Image)if r.Pos then img.ImageRectOffset=r.Pos end if r.Size then img.ImageRectSize=r.Size end
 		else
@@ -2966,7 +3055,7 @@ end Chat.SetFullscreen=STAGE.Chat_SetFullscreen_1 function Chat:_AddFullscreen()
 				if not on and chat.Full then chat:SetFullscreen(false)end if oc then oc(on)end
 		end Lib:Connect(Lib.Gui:GetPropertyChangedSignal("AbsoluteSize"),function ()if chat.Full then chat:_FitFull()end end)
 end STAGE.Lib_CreateChat_4=function (self,cfg)
-		if getgenv then pcall(function ()getgenv().ExternalStaffKey=nil end)end local chat=STAGE.Lib_CreateChat_3(self,cfg)
+		if getgenv then pcall(function ()getgenv().AetherStaffKey=nil end)end local chat=STAGE.Lib_CreateChat_3(self,cfg)
 		if chat and not chat._fsBtn then pcall(function ()chat:_AddFullscreen()end)end return chat
 end Lib.CreateChat=STAGE.Lib_CreateChat_4 if UIS.TouchEnabled then
 		local gui=MakeGui(994)Lib.TouchProbeGui=gui local BH,bands,samples,lastH=6,{},{},0 local function Build()
@@ -3248,11 +3337,11 @@ end local PrevSettings=Lib.BuildSettingsTab STAGE.Lib_BuildSettingsTab_4=functio
 				tab._p44=true
 		end return tab
 end Lib.BuildSettingsTab=STAGE.Lib_BuildSettingsTab_4 end do
-local P={}Lib.Version="4.5.0"Lib.ChannelsKey=Lib.ChannelsKey or "ExternalChannels"STAGE.Lib_CreateWindow_4=function (self,cfg)
+local P={}Lib.Version="4.5.0"Lib.ChannelsKey=Lib.ChannelsKey or "AetherChannels"STAGE.Lib_CreateWindow_4=function (self,cfg)
 		cfg=cfg or {}if cfg.Version then self.Version=tostring(cfg.Version)end if cfg.ChatUrl~=nil then self.DefaultChatUrl=cfg.ChatUrl or nil end
 		if cfg.ChannelsKey then self.ChannelsKey=cfg.ChannelsKey end if cfg.EnvKey and getgenv then
 				pcall(function ()local env=getgenv()local old=env[cfg.EnvKey]if type(old)=="table"and old~=self and old.Unload then pcall(function ()old:Unload()end)end env[cfg.EnvKey]=
-				self if env.__ExternalUI==self then env.__ExternalUI=nil end end)
+				self if env.__AetherUI==self then env.__AetherUI=nil end end)
 		end return STAGE.Lib_CreateWindow_3(self,cfg)
 end Lib.CreateWindow=STAGE.Lib_CreateWindow_4 STAGE.Lib_CreateChat_5=function (self,cfg)
 		cfg=cfg or {}if cfg.Channels==nil and getgenv then
@@ -3370,16 +3459,22 @@ end function Lib:LoadNameStyle()
 		.NameStyle s.On=d.on==true s.C1=FromHex(d.c1 or "")or s.C1 s.C2=FromHex(d.c2 or "")or s.C2 s.Grad=d.grad==true if d.font=="Default"or Lib.FontSet[d.font]then s.
 		Font=d.font end end)
 end P.BaseFont,P.BaseBold=Lib.Font,Lib.FontBold function Lib:SetUIFont(name)
-		local f,fb if name==nil or name=="Default"then
-				f,fb=P.BaseFont,P.BaseBold
+		local f,fb local isDef=(name==nil or name=="Default")
+		if isDef then
+				f,fb=P.BaseFont,P.BaseBold self._CustomUIFontActive=false self.FontFace=self._InterFace self.FontBoldFace=self._InterBoldFace
 		else
 				local ok,v=pcall(function ()return Enum.Font[name]end)if not (ok and v)then return false end local okb,vb=pcall(function ()return Enum.Font[name.."Bold"]end)f,fb=v,(okb and vb)or v
+				self._CustomUIFontActive=true self.FontFace=nil self.FontBoldFace=nil
 		end local old,oldB=self.Font,self.FontBold self.Font,self.FontBold=f,fb for _,root in ipairs({self.Gui,self.Overlay})do
-				for _,d in ipairs(root:GetDescendants())do
+				if root then for _,d in ipairs(root:GetDescendants())do
 						if TextClasses[d.ClassName]then
-								if d.Font==old then d.Font=f elseif d.Font==oldB then d.Font=fb end
+								if isDef and self.FontFace then
+										if d.Font==old then d.Font=f d.FontFace=self.FontFace elseif d.Font==oldB then d.Font=fb d.FontFace=(self.FontBoldFace or self.FontFace)end
+								else
+										if d.Font==old then d.Font=f elseif d.Font==oldB then d.Font=fb end
+								end
 						end
-				end
+				end end
 		end return true
 end function Lib:SaveUIFont(name)
 		if not FsOk()then return end
@@ -3666,7 +3761,7 @@ end do
 end do
 		local AC={cache={},ignore={},cool=0}Lib.AC=AC
 		for w in (
-		"lol lmao lmfao omg idk ngl tbh smh imo irl brb btw fyi gg ez rn ty thx pls plz rip wtf wth yea yeah nah bruh bro sus noob lowkey highkey yeet fr tho ur roblox External bruhh ok okay ayy yup nope hehe haha hahaha uwu owo xd lil gonna wanna gotta kinda sorta dunno gimme lemme cuz cus tryna finna boutta ong frfr nvm nm wyd hbu wbu ikr ily jk atm tmr asap afk gl hf wp ggs"
+		"lol lmao lmfao omg idk ngl tbh smh imo irl brb btw fyi gg ez rn ty thx pls plz rip wtf wth yea yeah nah bruh bro sus noob lowkey highkey yeet fr tho ur roblox aether bruhh ok okay ayy yup nope hehe haha hahaha uwu owo xd lil gonna wanna gotta kinda sorta dunno gimme lemme cuz cus tryna finna boutta ong frfr nvm nm wyd hbu wbu ikr ily jk atm tmr asap afk gl hf wp ggs"
 		):gmatch("%S+")do AC.ignore[w]=true end
 		function Lib:AutoCorrectIgnore(word)AC.ignore[tostring(word):lower()]=true end local function MatchCase(orig,fix)
 				if #orig>1 and orig==orig:upper()then return fix:upper()end if orig:sub(1,1)~=orig:sub(1,1):lower()then return fix:sub(1,1):upper()..fix:sub(2)end return fix
@@ -4762,7 +4857,7 @@ end Chat.PeopleBrowser=STAGE.Chat_PeopleBrowser_2 STAGE.Lib_CreateChat_11=functi
 				end
 		end return chat
 end Lib.CreateChat=STAGE.Lib_CreateChat_11 end do
-local P={}Lib.Version="5.5.0"local CHAT_URL="https://External-chat.j6n7.workers.dev"Lib.DefaultChatUrl=CHAT_URL local function HubHash(s)
+local P={}Lib.Version="5.5.0"local CHAT_URL="https://aether-chat.j6n7.workers.dev"Lib.DefaultChatUrl=CHAT_URL local function HubHash(s)
 		local h=5381 for i=1,#s do h=(h*33+s:byte(i))%4294967296 end return string.format("%08x",h):sub(1,6)
 end local function CleanName(s)
 		s=tostring(s or ""):gsub("%c"," ")s=s:gsub("%s+"," ")return Trim(s):sub(1,24)
@@ -5296,7 +5391,7 @@ end Chat._RenderSidebar=STAGE.Chat__RenderSidebar_6 STAGE.Chat__PopMenu_3=functi
 	c in ipairs(Lib.Overlay:GetChildren())do if not before[c]and c.Name=="ConvoMenu"then menu=c end end if not menu then return end local av for _,d in ipairs(menu:GetDescendants())do if d:IsA(
 	"ImageLabel")and d.Size==UDim2.fromOffset(36,36)then av=d break end end if not av then return end local g=av:FindFirstChildWhichIsA("TextLabel")if g then g.Text=""end local col=self:
 	_Collage(av,ids,32,av.ZIndex+1)col.Position=UDim2.fromOffset(2,2)end)
-end Chat._PopMenu=STAGE.Chat__PopMenu_3 local BIND="ExternalHideKeybinds"local function FullscreenOpen()
+end Chat._PopMenu=STAGE.Chat__PopMenu_3 local BIND="AetherHideKeybinds"local function FullscreenOpen()
 	local w,c=Lib.MainWindow,Lib.ChatObj if w and w.Fullscreen then return true end if c and c.Full and c.PanelObj and c.PanelObj._shown then return true end return false
 end pcall(function ()RunService:UnbindFromRenderStep(BIND)end)
 RunService:BindToRenderStep(BIND,Enum.RenderPriority.Last.Value,function ()if Lib.Unloaded then return end local kl=Lib.KeybindList local f=kl and kl.Frame if not (f and f.Parent)then
@@ -6247,14 +6342,14 @@ end Chat.ShowProfile=STAGE.Chat_ShowProfile_7 local function MoveSub(sub,dst,win
 	sub.Pill=pill pill.Activated:Connect(function ()dst:SelectSub(sub)end)table.insert(dst.Subs,sub)sub:_SetColumns(win.OneCol)
 end function Lib:_ProfileExtras(tab,window)
 	local acc=tab.Subs[1]if not acc or acc._p66 then return end acc._p66=true local q=acc:AddRightGroupbox("Quick actions",{Icon="zap"})
-	q:AddButton({Text="Toggle chat panel",Icon="message-square",Func=function ()local p=Lib.Panels.Chat if p then p.UserSet=true p:Set(not p.Enabled)else Lib:Notify({Text=
+	q:AddButton({Text="Toggle chat panel",Icon="message-square",Func=function ()local p=Lib.Panels.GlobalChat or Lib.Panels.Chat if p then p.UserSet=true p:Set(not p.Enabled)else Lib:Notify({Text=
 	"Chat isn't loaded.",Type="warn"})end end})
 	q:AddButton({Text="Toggle ESP preview",Icon="scan-face",Func=function ()local p=Lib.Panels.ESPPreview if p then p.UserSet=true p:Set(not p.Enabled)else Lib:Notify({Text=
 	"The ESP preview is turned off for this hub.",Type="warn"})end end})
 	q:AddButton({Text="Chat user settings",Icon="settings",Func=function ()local c=Lib.ChatObj if c then c:OpenSettings()else Lib:Notify({Text="Chat isn't loaded.",Type="warn"})end end})
 	q:AddButton({Text="Fullscreen menu",Icon="maximize",Func=function ()window:ToggleFullscreen()end})local ab=acc:AddLeftGroupbox("About",{Icon="info",Collapsible=true})local h=Lib.Hub or {}
 	ab:AddStat(nil,{Text="Hub",Default=tostring(h.Name or Lib.Name)..((h.Version and h.Version~="")and (" v"..h.Version)or "")})
-	ab:AddStat(nil,{Text="External",Default="v"..tostring(Lib.Version)})ab:AddStat(nil,{Text="Menu key",Default=KeyName(Lib.ToggleKey)})ab:AddStat(nil,{Text="Search",Default="Ctrl + F"})
+	ab:AddStat(nil,{Text="Aether",Default="v"..tostring(Lib.Version)})ab:AddStat(nil,{Text="Menu key",Default=KeyName(Lib.ToggleKey)})ab:AddStat(nil,{Text="Search",Default="Ctrl + F"})
 end for _,n in ipairs({"TextSize","BoxThickness","SkeletonThickness","HealthSide"})do ESPOptionNames[n]=true end function ESP:SetBackdrop(name)
 	name=name or "Theme"self.Config.Backdrop=name local body=self.Body if not (body and body.Parent)then return end if not self._bdGrad then
 		self._bdGrad=New("UIGradient",{Rotation=90,Enabled=false,Parent=body})
@@ -7042,7 +7137,7 @@ end Chat._RenderSidebar=STAGE.Chat__RenderSidebar_10 do
 	end
 end function Lib:LoadExtraIconSources()
 	local list={}if getgenv then
-		pcall(function ()local g=getgenv().ExternalIconSources if type(g)=="table"then for _,u in ipairs(g)do list[#list+1]=tostring(u)end end end)
+		pcall(function ()local g=getgenv().AetherIconSources if type(g)=="table"then for _,u in ipairs(g)do list[#list+1]=tostring(u)end end end)
 	end if FsOk()then
 		pcall(function ()local p=self.ConfigFolder.."/iconsources.txt"if not isfile(p)then return end for line in (readfile(p).."\n"):gmatch("(.-)\n")do line=Trim(line)if line:match(
 		"^https?://")then list[#list+1]=line end end end)
@@ -8333,10 +8428,10 @@ end local function Authed(raw)
 	return function (req,...)
 		local base=Lib.DefaultChatUrl if type(req)~="table"or type(req.Url)~="string"or req.Url:sub(1,#base)~=base then return raw(req,...)end
 		if req.Url:sub(#base+1,#base+6)=="/auth/"then return raw(req,...)end LoadTokens()local uid=tostring(LocalPlayer.UserId)if not tokens[uid]and not Register()then return Denied()end
-		req.Headers=req.Headers or {}req.Headers["X-External-Token"]=tokens[uid]local res=raw(req,...)if res and res.StatusCode==401 then
+		req.Headers=req.Headers or {}req.Headers["X-Aether-Token"]=tokens[uid]local res=raw(req,...)if res and res.StatusCode==401 then
 			local d=Decode(res)if d and d.auth then
 				tokens[uid]=nil SaveTokens()if Register()then
-					req.Headers["X-External-Token"]=tokens[uid]return raw(req,...)
+					req.Headers["X-Aether-Token"]=tokens[uid]return raw(req,...)
 				end return Denied()
 			end
 		end return res
@@ -8344,8 +8439,8 @@ end local function Authed(raw)
 end local PrevGR=GetRequest GetRequest=function ()
 	local r=PrevGR()if not r then return nil end rawReq=r return Authed(r)
 end local Handle=setmetatable({Unload=function ()Lib:Unload()end},{__metatable="locked"})
-pcall(function ()local env=getgenv and getgenv()if env and env.__ExternalUI==Lib then env.__ExternalUI=Handle end end)STAGE.Lib_Unload_4=function (self)
-	pcall(function ()local env=getgenv and getgenv()if env and env.__ExternalUI==Handle then env.__ExternalUI=nil end end)pcall(function ()if self._lrn81 then self._lrn81:Destroy()end end)
+pcall(function ()local env=getgenv and getgenv()if env and env.__AetherUI==Lib then env.__AetherUI=Handle end end)STAGE.Lib_Unload_4=function (self)
+	pcall(function ()local env=getgenv and getgenv()if env and env.__AetherUI==Handle then env.__AetherUI=nil end end)pcall(function ()if self._lrn81 then self._lrn81:Destroy()end end)
 	return STAGE.Lib_Unload_3(self)
 end Lib.Unload=STAGE.Lib_Unload_4 function Lib:_P81Box(box)
 	local head=box and box.Frame and box.Frame:FindFirstChild("Head")if not head or head:GetAttribute("p81")then return end head:SetAttribute("p81",true)
@@ -8491,7 +8586,7 @@ end STAGE.Chat_OpenSettings_5=function (self,page)
 	end
 end Chat.OpenSettings=STAGE.Chat_OpenSettings_5 STAGE.Lib_CreateWindow_10=function (self,cfg)
 	local win=STAGE.Lib_CreateWindow_9(self,cfg)
-	pcall(function ()local env=getgenv and getgenv()if env then env.__ExternalUI=Handle if type(cfg)=="table"and cfg.EnvKey then env[cfg.EnvKey]=Handle end end end)
+	pcall(function ()local env=getgenv and getgenv()if env then env.__AetherUI=Handle if type(cfg)=="table"and cfg.EnvKey then env[cfg.EnvKey]=Handle end end end)
 	pcall(function ()Lib:LoadPtrCal()end)pcall(function ()Lib:_P81Learner()end)task.delay(1.5,function ()if not Lib.Unloaded then pcall(Lib._P81Sweep,Lib)end end)
 	task.delay(4,function ()if not Lib.Unloaded then pcall(Lib._P81Sweep,Lib)end end)return win
 end Lib.CreateWindow=STAGE.Lib_CreateWindow_10 end do
@@ -8740,7 +8835,7 @@ end Lib.GifKeys={Giphy="",Tenor=""}local function KeyPath()return Lib.ConfigFold
 		if type(d)~="table"then return end for _,k in ipairs({"Giphy","Tenor"})do
 			local v=d[k]if type(v)=="string"and #v>=8 and #v<=80 and v:match("^[%w_%-]+$")then self.GifKeys[k]=v end
 		end
-	end pcall(function ()Take(getgenv and getgenv().ExternalGifKeys)end)if FsOk()then
+	end pcall(function ()Take(getgenv and getgenv().AetherGifKeys)end)if FsOk()then
 		pcall(function ()local p=KeyPath()if isfile(p)then Take(HttpService:JSONDecode(readfile(p)))end end)
 	end return self.GifKeys
 end function Lib:SaveGifKeys()
@@ -8779,7 +8874,7 @@ end local function JGet(url)
 	if ok and type(d)=="table"then return d end return nil,"bad answer"
 end local Prov={}
 Prov.t2={name="Tenor",run=function (term,fmt,pos)local key=Lib:LoadGifKeys().Tenor if key==""then return nil,nil,"no Tenor key"end local d,
-e=JGet("https://tenor.googleapis.com/v2/search?key="..key.."&q="..UrlEncode(term).."&limit="..PER.."&contentfilter=medium&client_key=External&media_filter=tinygif,tinywebm,tinymp4"..(pos~=""and (
+e=JGet("https://tenor.googleapis.com/v2/search?key="..key.."&q="..UrlEncode(term).."&limit="..PER.."&contentfilter=medium&client_key=aether&media_filter=tinygif,tinywebm,tinymp4"..(pos~=""and (
 "&pos="..UrlEncode(pos))or ""))if not d then return nil,nil,e end if type(d.results)~="table"then return nil,nil,(type(d.error)=="table"and d.error.message)or "no results"end
 local out={}for _,r in ipairs(d.results)do local f=r.media_formats or {}local vid=fmt=="mp4"and (f.tinymp4 or f.tinywebm)or (f.tinywebm or f.tinymp4)if vid then local row=GRow(vid
 .url,f.tinygif and f.tinygif.url,vid.dims and vid.dims[1],vid.dims and vid.dims[2],r.content_description)if row then out[#out+1]=row end end end return out,(#out>0 and d.next and tostring(d.next)or "")end}
@@ -8905,7 +9000,7 @@ end local function JGet(url)
 	local ok0,body=pcall(Fetch,url)if not ok0 or type(body)~="string"or body==""then return nil,"no answer (rate limited?)"end
 	local ok,d=pcall(function ()return HttpService:JSONDecode(body)end)if ok and type(d)=="table"then return d end return nil,"bad answer"
 end local function Tenor2(term,fmt,pos,key)
-	local d,e=JGet("https://tenor.googleapis.com/v2/search?key="..key.."&q="..UrlEncode(term).."&limit="..PER.."&contentfilter=medium&client_key=External&media_filter=tinygif,tinywebm,tinymp4"..(pos~=
+	local d,e=JGet("https://tenor.googleapis.com/v2/search?key="..key.."&q="..UrlEncode(term).."&limit="..PER.."&contentfilter=medium&client_key=aether&media_filter=tinygif,tinywebm,tinymp4"..(pos~=
 	""and ("&pos="..UrlEncode(pos))or ""))
 	if not d then return nil,nil,e end if type(d.results)~="table"then return nil,nil,(type(d.error)=="table"and d.error.message)or "no results"end local out={}for _,r in ipairs(d.results)do
 		local f=r.media_formats or {}local vid=fmt=="mp4"and (f.tinymp4 or f.tinywebm)or (f.tinywebm or f.tinymp4)if vid then
@@ -9221,7 +9316,7 @@ end function Chat:JoinCode(code)
 	function ()local i=self:_RoomIndex("grp:"..tostring(d.id))if i then self:SetChannel(i)end end)else Lib:Notify({Title="Group chat",Text=(d and d.error)or "Couldn't join.",
 	Type="error",Duration=5})end end)
 end function Chat:AskJoinCode()
-	Lib:Prompt({Title="Join with invite",Text="Paste an invite code (External:XXXXXXXX).",Placeholder="External:ABCD1234",Confirm="Join"},function (t)self:JoinCode(t)end)
+	Lib:Prompt({Title="Join with invite",Text="Paste an invite code (aether:XXXXXXXX).",Placeholder="aether:ABCD1234",Confirm="Join"},function (t)self:JoinCode(t)end)
 end function Chat:InviteLinkMenu(ch,anchor)
 	local function Mk(h,u,label)
 		return {Text=label,Callback=function ()task.spawn(function ()local d=Decode(self:_Do("/group/invlink",nil,"POST",HttpService:JSONEncode({id=ch.gid,hours=h,
@@ -9258,7 +9353,7 @@ end STAGE.Chat__MenuItems_6=function (self,msg)
 	local groups=STAGE.Chat__MenuItems_5(self,msg)
 	pcall(function ()if type(msg)~="table"or not msg.id then return end local N=Lib:LoadNine()local mine=tostring(msg.uid)==tostring(LocalPlayer.UserId)table.insert(groups[1],
 	{Text=N.saved[SKey(self.Room,msg.id)]and "Unsave Message"or "Save Message",Icon="bookmark",Cb=function ()self:SaveMsg(msg)end})local code=tostring(msg.text or ""):match(
-	"External:[0-9A-Za-z]+")if code and #code==15 then table.insert(groups[1],{Text="Join Group (invite)",Icon="link",Cb=function ()self:JoinCode(code)end})end local ch=self.Channels[
+	"aether:[0-9A-Za-z]+")if code and #code==15 then table.insert(groups[1],{Text="Join Group (invite)",Icon="link",Cb=function ()self:JoinCode(code)end})end local ch=self.Channels[
 	self.ChIndex]if not mine and ch and ch.kind=="grp"and IsMod(ch,LocalPlayer.UserId)and not IsOwner(ch,tonumber(msg.uid))then table.insert(groups[3],{Text="Delete Message (mod)",
 	Icon="trash-2",Danger=true,Cb=function ()self:DeleteMessage(msg)end})end if not mine and msg.uid then table.insert(groups[4],{Text="Set Nickname",Icon="pencil",
 	Cb=function ()self:AskNick(msg.uid,tostring(msg.display or msg.name or ""))end})end end)
@@ -9469,10 +9564,10 @@ function Lib:SetAnim(kind,r,after)
 -- SECTION 9.2 - EXPANDABLE TOGGLE OPTIONS PATCH
 end task.delay(3,function ()if Lib.Unloaded then return end for _,k in ipairs({"pfp","banner","ui","chat"})do pcall(Lib._P83Sync,Lib,k)end end)end
 -- SECTION 9.3 - PATCH 2: CHANGED DOTS, REMEMBERED PANELS, LOADING SCREEN
-xpcall(function ()local External=Lib local Elements=External.Elements if type(Elements)~="table"or Elements.__ToggleOptions then return end Elements.__ToggleOptions=true local New,Corner,Pad,
-List,Tween,Icon=External.New,External.Corner,External.Pad,External.List,External.Tween,External.Icon local AutoX,AutoY=Enum.AutomaticSize.X,
-Enum.AutomaticSize.Y local Boxes=setmetatable({},{__mode="k"})local function px(v)return External.Touch and math.floor(v*1.1+0.5)or v end local function setKey(inst,prop,
-key)for i=#External.Registry,1,-1 do local r=External.Registry[i]if r[1]==inst and r[2]==prop then r[3]=key break end end Tween(inst,{[prop]=External.Theme[key]},
+xpcall(function ()local Aether=Lib local Elements=Aether.Elements if type(Elements)~="table"or Elements.__ToggleOptions then return end Elements.__ToggleOptions=true local New,Corner,Pad,
+List,Tween,Icon=Aether.New,Aether.Corner,Aether.Pad,Aether.List,Aether.Tween,Aether.Icon local AutoX,AutoY=Enum.AutomaticSize.X,
+Enum.AutomaticSize.Y local Boxes=setmetatable({},{__mode="k"})local function px(v)return Aether.Touch and math.floor(v*1.1+0.5)or v end local function setKey(inst,prop,
+key)for i=#Aether.Registry,1,-1 do local r=Aether.Registry[i]if r[1]==inst and r[2]==prop then r[3]=key break end end Tween(inst,{[prop]=Aether.Theme[key]},
 0.14)end local function addonFrame(t)if t.AddonFrame then return t.AddonFrame end local f=New("Frame",{Name="Addons",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,
 -(t.AddonOffset or 0),0,0),Size=UDim2.new(0,0,1,0),AutomaticSize=AutoX,BackgroundTransparency=1,ZIndex=3,Parent=t.Row,})List(f,5,Enum.FillDirection.Horizontal,
 Enum.HorizontalAlignment.Right,Enum.VerticalAlignment.Center)t.AddonFrame=f f:GetPropertyChangedSignal("AbsoluteSize"):Connect(function ()local l=t.Label if l and l.Parent then l.Size
@@ -9484,11 +9579,11 @@ Theme={BackgroundColor3="Stroke"},Parent=holder,})Corner(line,1)local tint=New("
 Theme={BackgroundColor3="Accent"},Parent=line,})Corner(tint,1)local inner=New(canvas and "CanvasGroup"or "Frame",{Name="Inner",BorderSizePixel=0,BackgroundTransparency=1,
 Position=UDim2.fromOffset(px(24),0),Size=UDim2.new(1,-px(24),0,0),AutomaticSize=AutoY,Parent=holder,})Pad(inner,0,6,0,2)List(inner,
 6)local box=setmetatable({Order=0,Toggle=t,Holder=holder,Frame=inner,Container=inner,Groupbox=parent.Groupbox,},{__index=Elements})function box:_NextOrder()self.Order=self.
-Order+10 return self.Order end Boxes[inner]=box local af=addonFrame(t)local badge=New("TextLabel",{Name="OptionsCount",Text="0",Font=External.FontBold,TextSize=11,
+Order+10 return self.Order end Boxes[inner]=box local af=addonFrame(t)local badge=New("TextLabel",{Name="OptionsCount",Text="0",Font=Aether.FontBold,TextSize=11,
 BackgroundTransparency=0,AutomaticSize=AutoX,Size=UDim2.fromOffset(0,px(16)),LayoutOrder=99,ZIndex=4,Visible=info.Count~=false,Theme={BackgroundColor3="Field",
 TextColor3="Dim"},Parent=af,})Corner(badge,5)Pad(badge,5,0,5,0)local btn=New("TextButton",{Name="OptionsToggle",Text="",Size=UDim2.fromOffset(px(20),px(20)),
 LayoutOrder=100,ZIndex=4,Parent=af,})local chev=Icon("chevron-down",14,"Dim",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),ZIndex=5,Parent=btn,
-},"v")pcall(function ()External:AddTooltip(btn,"Options")end)local expanded,animating,token,tween=false,false,0,nil local function height()local s=probe.AbsoluteSize.X/100 if s<=
+},"v")pcall(function ()Aether:AddTooltip(btn,"Options")end)local expanded,animating,token,tween=false,false,0,nil local function height()local s=probe.AbsoluteSize.X/100 if s<=
 0 then s=1 end return math.ceil(inner.AbsoluteSize.Y/s)end local function sync()holder.Visible=(t.Visible~=false)and (expanded or animating)end local function animateTo(h,
 dur)token=token+1 local my=token if tween then tween:Cancel()end animating=true sync()tween=Tween(holder,{Size=UDim2.new(1,0,0,h)},dur,
 Enum.EasingStyle.Quint)tween.Completed:Connect(function ()if my~=token then return end animating=false if expanded then local nh=height()if nh>0 then holder.Size=UDim2.new(1,0,0,
@@ -9510,13 +9605,13 @@ err=pcall(builder,box)if not ok then warn("[External] toggle options: "..tostrin
 AddToggle function Elements:AddToggle(idx,info,...)local t=origAddToggle(self,idx,info,...)if type(t)=="table"and t.Row and not t.AddOptions then local parent=self function t:
 AddOptions(oinfo,builder)if type(oinfo)=="function"then builder,oinfo=oinfo,nil end if self.OptionsBox then if builder then pcall(builder,
 self.OptionsBox)end return self.OptionsBox end return attach(self,parent,oinfo,builder)end if type(info)=="table"and type(info.Options)=="function"then t:AddOptions({Open=info.
-OptionsOpen,Dim=info.OptionsDim,Count=info.OptionsCount},info.Options)end end return t end local Window=External.Window if Window and Window.Goto then local origGoto=Window.Goto function Window
+OptionsOpen,Dim=info.OptionsDim,Count=info.OptionsCount},info.Options)end end return t end local Window=Aether.Window if Window and Window.Goto then local origGoto=Window.Goto function Window
 :Goto(group,row)pcall(function ()local chain,p={},row and row.Parent while p do local b=Boxes[p]if b then table.insert(chain,1,b)end p=p.Parent end for _,
-b in ipairs(chain)do b:SetExpanded(true,true)end end)return origGoto(self,group,row)end end function External:ExpandAllOptions(v)for _,b in pairs(Boxes)do b:SetExpanded(v)end end end,
+b in ipairs(chain)do b:SetExpanded(true,true)end end)return origGoto(self,group,row)end end function Aether:ExpandAllOptions(v)for _,b in pairs(Boxes)do b:SetExpanded(v)end end end,
 function (e)warn("[External] toggle options patch failed: "..tostring(e))end);
 -- SECTION 9.4 - PATCH 3: SHARE CODES, UNDO, HOLD TO CONFIRM
-xpcall(function ()local External=Lib if type(External)~="table"or External.__Patch2 then return end External.__Patch2=true local New,Corner,Stroke,Icon=External.New,External.Corner,External.Stroke,
-External.Icon local TweenService=game:GetService("TweenService")local HttpService=game:GetService("HttpService")local opts={ChangedDots=true,RememberPanels=true}local function same(a,
+xpcall(function ()local Aether=Lib if type(Aether)~="table"or Aether.__Patch2 then return end Aether.__Patch2=true local New,Corner,Stroke,Icon=Aether.New,Aether.Corner,Aether.Stroke,
+Aether.Icon local TweenService=game:GetService("TweenService")local HttpService=game:GetService("HttpService")local opts={ChangedDots=true,RememberPanels=true}local function same(a,
 b)if typeof(a)~=typeof(b)then return false end if type(a)=="table"then for k,v in pairs(a)do if not same(v,b[k])then return false end end for k in pairs(b)do if a[k]==nil then
 return false end end return true end if typeof(a)=="Color3"then return math.abs(a.R-b.R)+math.abs(a.G-b.G)+math.abs(a.B-b.B)<0.01 end return a==b end local function tracked(id,e)return e._def~=nil and e.Row and e.Type~="KeyPicker"and not (e.Info and e.Info.IgnoreConfig)and not tostring(id):find("^__")end local function reset(e)pcall(function ()if e
 .Type=="ColorPicker"then e:SetRainbow(false)end local d=e._def if type(d)=="table"then d=table.clone(d)end e:SetValue(d)end)end local dots=setmetatable({},
@@ -9529,57 +9624,57 @@ Theme={BackgroundColor3="Accent"},Parent=button,})Corner(dot,3)local data={butto
 end end)dots[row]=data return data end local panelButtons=setmetatable({},{__mode="k"})local function panelButton(t)if panelButtons[t]then return panelButtons[t]end local button=New(
 "TextButton",{Name="ResetPanel",Text="",Size=UDim2.fromOffset(20,20),LayoutOrder=100,ZIndex=4,Visible=false,Parent=t.AddonFrame,})Icon("rotate-ccw",13,"Dim",
 {AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),ZIndex=5,Parent=button,},"R")button.Activated:Connect(function ()for id,
-e in pairs(External.Options)do if tracked(id,e)and e.Row:IsDescendantOf(t.OptionsBox.Frame)then reset(e)end end end)panelButtons[t]=button return button end local saved,loaded,
-applied={},false,setmetatable({},{__mode="k"})local function path()return External.ConfigFolder.."/panels.json"end local function load()if loaded then return end loaded=true pcall(function (
-)if isfile(path())then saved=HttpService:JSONDecode(readfile(path()))end end)end local function save()pcall(function ()if not isfolder(External.ConfigFolder)then makefolder(External.
+e in pairs(Aether.Options)do if tracked(id,e)and e.Row:IsDescendantOf(t.OptionsBox.Frame)then reset(e)end end end)panelButtons[t]=button return button end local saved,loaded,
+applied={},false,setmetatable({},{__mode="k"})local function path()return Aether.ConfigFolder.."/panels.json"end local function load()if loaded then return end loaded=true pcall(function (
+)if isfile(path())then saved=HttpService:JSONDecode(readfile(path()))end end)end local function save()pcall(function ()if not isfolder(Aether.ConfigFolder)then makefolder(Aether.
 ConfigFolder)end writefile(path(),HttpService:JSONEncode(saved))end)end local function step()local dirty=false local changedRows,changedList={},{}for id,
-e in pairs(External.Options)do if opts.ChangedDots and tracked(id,e)and not same(e.Value,e._def)then changedRows[e.Row]=changedRows[e.Row]or {}table.insert(changedRows[e.Row],
+e in pairs(Aether.Options)do if opts.ChangedDots and tracked(id,e)and not same(e.Value,e._def)then changedRows[e.Row]=changedRows[e.Row]or {}table.insert(changedRows[e.Row],
 e)table.insert(changedList,e)end if opts.RememberPanels and e.OptionsBox then load()local key=tostring(id)if not applied[e]then applied[e]=true if saved[key]~=nil then e:
 SetExpanded(saved[key],true)end elseif saved[key]~=e.Expanded then saved[key]=e.Expanded dirty=true end end end for row,list in pairs(changedRows)do local data=dots[row]or makeDot(
-row)data.list=list placeDot(row,data.button)end for row,data in pairs(dots)do data.button.Visible=changedRows[row]~=nil end for _,e in pairs(External.Options)do if e.OptionsBox and
+row)data.list=list placeDot(row,data.button)end for row,data in pairs(dots)do data.button.Visible=changedRows[row]~=nil end for _,e in pairs(Aether.Options)do if e.OptionsBox and
 e.AddonFrame then local any=false for _,c in ipairs(changedList)do if c.Row:IsDescendantOf(e.OptionsBox.Frame)then any=true break end end if any or panelButtons[e]then panelButton(e).
-Visible=any end end end if dirty then save()end end local origSetVisible=External.SetVisible function External:SetVisible(v,...)if self.__Loading then v=false end return origSetVisible(self,v,
-...)end local function loadingScreen(info)local duration=math.max(tonumber(info.LoadingDuration)or 3,0.1)External.__Loading=true External:SetVisible(false)local gui local function finish()
-if not External.__Loading then return end External.__Loading=false if gui then gui:Destroy()end if not External.Unloaded then External:SetVisible(true)end end local ok,
-err=pcall(function ()gui=Instance.new("ScreenGui")gui.Name="ExternalLoading"gui.ResetOnSpawn=false gui.IgnoreGuiInset=true gui.DisplayOrder=External.Gui.DisplayOrder
-+10 gui.Parent=External.Gui.Parent local card=New("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromOffset(250,134),
+Visible=any end end end if dirty then save()end end local origSetVisible=Aether.SetVisible function Aether:SetVisible(v,...)if self.__Loading then v=false end return origSetVisible(self,v,
+...)end local function loadingScreen(info)local duration=math.max(tonumber(info.LoadingDuration)or 3,0.1)Aether.__Loading=true Aether:SetVisible(false)local gui local function finish()
+if not Aether.__Loading then return end Aether.__Loading=false if gui then gui:Destroy()end if not Aether.Unloaded then Aether:SetVisible(true)end end local ok,
+err=pcall(function ()gui=Instance.new("ScreenGui")gui.Name="AetherLoading"gui.ResetOnSpawn=false gui.IgnoreGuiInset=true gui.DisplayOrder=Aether.Gui.DisplayOrder
++10 gui.Parent=Aether.Gui.Parent local card=New("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromOffset(250,134),
 Theme={BackgroundColor3="Bg"},Parent=gui,})Corner(card,10)Stroke(card)Icon(info.Icon or "external",34,"Accent",{AnchorPoint=Vector2.new(0.5,0),
-Position=UDim2.new(0.5,0,0,16),Parent=card,},"E")New("TextLabel",{Text=info.Title or "External",Font=External.FontBold,TextSize=16,Position=UDim2.fromOffset(0,56),
+Position=UDim2.new(0.5,0,0,16),Parent=card,},"E")New("TextLabel",{Text=info.Title or "External",Font=Aether.FontBold,TextSize=16,Position=UDim2.fromOffset(0,56),
 Size=UDim2.new(1,0,0,20),Parent=card,})local status=New("TextLabel",{Text="Loading... 0%",TextSize=12,Position=UDim2.fromOffset(0,80),Size=UDim2.new(1,0,0,16),
 Theme={TextColor3="Dim"},Parent=card,})local track=New("Frame",{Position=UDim2.fromOffset(24,108),Size=UDim2.new(1,-48,0,5),Theme={BackgroundColor3="Field"},
 Parent=card,})Corner(track,3)local fill=New("Frame",{Size=UDim2.fromScale(0,1),Theme={BackgroundColor3="Accent"},Parent=track,})Corner(fill,
-3)TweenService:Create(fill,TweenInfo.new(duration,Enum.EasingStyle.Linear),{Size=UDim2.fromScale(1,1)}):Play()task.spawn(function ()local start=os.clock()while External.
-__Loading and not External.Unloaded and os.clock()-start<duration do status.Text="Loading... "..math.floor((os.clock()-start)/duration*100).."%"task.wait()end finish()end)end)
-if not ok then warn("[External] loading screen: "..tostring(err))finish()end end local origCreateWindow=External.CreateWindow function External:CreateWindow(info,
+3)TweenService:Create(fill,TweenInfo.new(duration,Enum.EasingStyle.Linear),{Size=UDim2.fromScale(1,1)}):Play()task.spawn(function ()local start=os.clock()while Aether.
+__Loading and not Aether.Unloaded and os.clock()-start<duration do status.Text="Loading... "..math.floor((os.clock()-start)/duration*100).."%"task.wait()end finish()end)end)
+if not ok then warn("[External] loading screen: "..tostring(err))finish()end end local origCreateWindow=Aether.CreateWindow function Aether:CreateWindow(info,
 ...)info=info or {}opts.ChangedDots=info.ChangedDots~=false opts.RememberPanels=info.RememberPanels~=false local window=origCreateWindow(self,info,
-...)if info.LoadingScreen==true then loadingScreen(info)end task.spawn(function ()while not External.Unloaded do task.wait(0.25)local ok,err=pcall(step)if not ok then warn("[External] patch 2: "
+...)if info.LoadingScreen==true then loadingScreen(info)end task.spawn(function ()while not Aether.Unloaded do task.wait(0.25)local ok,err=pcall(step)if not ok then warn("[External] patch 2: "
 ..tostring(err))break end end end)return window end end,function (e)warn("[External] patch 2 failed: "..tostring(e))end);
 -- SECTION 9.5 - PATCH 4: REMOVE VERIFICATION POPUP AND SCREEN
-xpcall(function ()local External=Lib if type(External)~="table"or External.__Patch3 then return end External.__Patch3=true local New=External.New local HttpService=game:GetService("HttpService")local
+xpcall(function ()local Aether=Lib if type(Aether)~="table"or Aether.__Patch3 then return end Aether.__Patch3=true local New=Aether.New local HttpService=game:GetService("HttpService")local
 UserInputService=game:GetService("UserInputService")local TweenService=game:GetService("TweenService")local function usable(id,e)return e._def~=nil and e.Type~="KeyPicker"and not (e.Info
 and e.Info.IgnoreConfig)and not tostring(id):find("^__")end local function copy(v)if type(v)=="table"then return table.clone(v)end return v end local function same(a,
 b)if typeof(a)~=typeof(b)then return false end if type(a)=="table"then for k,v in pairs(a)do if not same(v,b[k])then return false end end for k in pairs(b)do if a[k]==nil then return
 false end end return true end if typeof(a)=="Color3"then return a:ToHex()==b:ToHex()end return a==b end local function set(e,value)pcall(function ()if e.Type=="ColorPicker"then e:
-SetRainbow(false)end e:SetValue(copy(value))end)end local function notify(text,kind)External:Notify({Title="External",Text=text,Type=kind or "info",
+SetRainbow(false)end e:SetValue(copy(value))end)end local function notify(text,kind)Aether:Notify({Title="External",Text=text,Type=kind or "info",
 Duration=4})end local B="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"local function encode(data)return ((data:gsub(".",function (x)local r,byte="",x:byte()for i=8,1,
 -1 do r=r..(byte%2^i-byte%2^(i-1)>0 and "1"or "0")end return r end).."0000"):gsub("%d%d%d?%d?%d?%d?",function (x)if #x<6 then return ""end local c=0 for i=1,
 6 do c=c+(x:sub(i,i)=="1"and 2^(6-i)or 0)end return B:sub(c+1,c+1)end)..({"","==","="})[#data%3+1])end local function decode(data)data=data:gsub("[^"..B
 .."=]","")return (data:gsub(".",function (x)if x=="="then return ""end local r,f="",B:find(x,1,true)-1 for i=6,1,-1 do r=r..(f%2^i-f%2^(i-1)>0 and "1"or
-"0")end return r end):gsub("%d%d%d?%d?%d?%d?%d?%d?",function (x)if #x~=8 then return ""end local c=0 for i=1,8 do c=c+(x:sub(i,i)=="1"and 2^(8-i)or 0)end return string.char(c)end))end function External:ExportCode()local data={}for id,e in pairs(self.Options)do if usable(id,e)and e.Value~=nil and not same(e.Value,e._def)then if typeof(e.Value)
+"0")end return r end):gsub("%d%d%d?%d?%d?%d?%d?%d?",function (x)if #x~=8 then return ""end local c=0 for i=1,8 do c=c+(x:sub(i,i)=="1"and 2^(8-i)or 0)end return string.char(c)end))end function Aether:ExportCode()local data={}for id,e in pairs(self.Options)do if usable(id,e)and e.Value~=nil and not same(e.Value,e._def)then if typeof(e.Value)
 =="Color3"then data[tostring(id)]={hex=e.Value:ToHex()}else data[tostring(id)]={v=e.Value}end end end return "AE1:"..encode(HttpService:JSONEncode(data
-))end function External:ImportCode(code)code=tostring(code or ""):gsub("%s","")if code:sub(1,4)~="AE1:"then return false,"That is not an External code."end local ok,
+))end function Aether:ImportCode(code)code=tostring(code or ""):gsub("%s","")if code:sub(1,4)~="AE1:"then return false,"That is not an Aether code."end local ok,
 data=pcall(function ()return HttpService:JSONDecode(decode(code:sub(5)))end)if not ok or type(data)~="table"then return false,"The code is damaged."end for id,
 e in pairs(self.Options)do if usable(id,e)then local item,value=data[tostring(id)],e._def if type(item)=="table"then if item.hex then local good,color=pcall(Color3.fromHex,
 item.hex)if good then value=color end elseif item.v~=nil and (e._def==nil or type(item.v)==type(e._def))then value=item.v end end if not same(e.Value,value)then set(e,
-value)end end end return true end local history,snapshot,batch={},{},nil local function record()local moved=false for id,e in pairs(External.Options)do if usable(id,
+value)end end end return true end local history,snapshot,batch={},{},nil local function record()local moved=false for id,e in pairs(Aether.Options)do if usable(id,
 e)and not e.RainbowOn then local old=snapshot[id]if not old then snapshot[id]={copy(e.Value)}elseif not same(e.Value,old[1])then batch=batch or {}batch[id]=batch[id]or old
 snapshot[id]={copy(e.Value)}moved=true end end end if batch and not moved then table.insert(history,batch)if #history>30 then table.remove(history,
-1)end batch=nil end end function External:Undo()record()record()local step=table.remove(history)if not step then return false end for id,old in pairs(step)do local e=self.Options[id]if e
-then set(e,old[1])snapshot[id]={copy(e.Value)}end end return true end function External:AddShareControls(groupbox)local input=groupbox:AddInput("__ShareCode",{Text="Share Code",
-Placeholder="Paste a code here",MaxLength=16000,IgnoreConfig=true,})groupbox:AddButton({Text="Copy My Code",Func=function ()local code=External:ExportCode()if setclipboard and pcall(
+1)end batch=nil end end function Aether:Undo()record()record()local step=table.remove(history)if not step then return false end for id,old in pairs(step)do local e=self.Options[id]if e
+then set(e,old[1])snapshot[id]={copy(e.Value)}end end return true end function Aether:AddShareControls(groupbox)local input=groupbox:AddInput("__ShareCode",{Text="Share Code",
+Placeholder="Paste a code here",MaxLength=16000,IgnoreConfig=true,})groupbox:AddButton({Text="Copy My Code",Func=function ()local code=Aether:ExportCode()if setclipboard and pcall(
 setclipboard,code)then notify("Code copied.","success")else input:SetValue(code)notify("Copy it from the Share Code box.")end end})groupbox:AddButton({Text="Import Code",Hold=1,
-Func=function ()local ok,err=External:ImportCode(input.Value)notify(ok and "Settings imported."or err,ok and "success"or "error")end})groupbox:AddButton({Text="Undo",
-Func=function ()if not External:Undo()then notify("Nothing to undo.")end end})end local Elements=External.Elements local origAddButton=Elements.AddButton function Elements:AddButton(a,
+Func=function ()local ok,err=Aether:ImportCode(input.Value)notify(ok and "Settings imported."or err,ok and "success"or "error")end})groupbox:AddButton({Text="Undo",
+Func=function ()if not Aether:Undo()then notify("Nothing to undo.")end end})end local Elements=Aether.Elements local origAddButton=Elements.AddButton function Elements:AddButton(a,
 b)if type(a)~="table"or not a.Hold then return origAddButton(self,a,b)end local func=a.Func or function ()end local duration=type(a.Hold)=="number"and a.Hold or 1 local info=table.
 clone(a)info.Func=function ()end info.DoubleClick=false info.Text=info.Text or "Button"local element=origAddButton(self,info)local button=element.Row:FindFirstChildOfClass(
 "TextButton")local fill=New("Frame",{Name="HoldFill",Size=UDim2.new(0,0,0,3),Position=UDim2.new(0,0,1,-3),ZIndex=3,Theme={BackgroundColor3="Accent"},
@@ -9589,26 +9684,26 @@ then return end cancel()local mine,start=token,input.Position tween=TweenService
 3)})tween:Play()task.delay(duration,function ()if mine~=token then return end local moved=(input.Position-start).Magnitude cancel()if moved<12 and button.Parent then local ok,
 err=pcall(func)if not ok then warn("[External] button: "..tostring(err))end end end)end)button.InputEnded:Connect(function (input)local kind=input.UserInputType if kind==Enum.
 UserInputType.MouseButton1 or kind==Enum.UserInputType.Touch then cancel()end end)button.MouseLeave:Connect(cancel)function element:Click()pcall(func)end return element end local
-origCreateWindow=External.CreateWindow function External:CreateWindow(info,...)local window=origCreateWindow(self,info,...)self:Connect(UserInputService.InputBegan,
+origCreateWindow=Aether.CreateWindow function Aether:CreateWindow(info,...)local window=origCreateWindow(self,info,...)self:Connect(UserInputService.InputBegan,
 function (input)if input.KeyCode==Enum.KeyCode.Z and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl)and self.Visible and not UserInputService:GetFocusedTextBox()then self:Undo()end end
-)task.delay(1.5,function ()while not External.Unloaded do local ok,err=pcall(record)if not ok then warn("[External] undo: "..tostring(err))break end task.wait(0.3)end end)return window end
+)task.delay(1.5,function ()while not Aether.Unloaded do local ok,err=pcall(record)if not ok then warn("[External] undo: "..tostring(err))break end task.wait(0.3)end end)return window end
 end,function (e)warn("[External] patch 3 failed: "..tostring(e))end);
 -- SECTION 9.6 - PATCH 5: EXTRAS (right-click menus, radial wheel, tabs,
-xpcall(function ()local External=Lib if type(External)~="table"or External.__Patch4 then return end External.__Patch4=true function External:AuthRecover()end local origCreateChat=External.CreateChat
-function External:CreateChat(...)local chat=origCreateChat(self,...)if type(chat)=="table"then chat._P81AccountCards=function ()end end return chat end end,
+xpcall(function ()local Aether=Lib if type(Aether)~="table"or Aether.__Patch4 then return end Aether.__Patch4=true function Aether:AuthRecover()end local origCreateChat=Aether.CreateChat
+function Aether:CreateChat(...)local chat=origCreateChat(self,...)if type(chat)=="table"then chat._P81AccountCards=function ()end end return chat end end,
 function (e)warn("[External] patch 4 failed: "..tostring(e))end);
 -- SECTION 10 - FINALIZE
-xpcall(function ()local External=Lib if type(External)~="table"or External.__Patch5 then return end External.__Patch5=true local New,Corner,Stroke,List,
-Pad=External.New,External.Corner,External.Stroke,External.List,External.Pad local Elements=External.Elements local UIS=game:GetService("UserInputService")local Http=game:GetService("HttpService")
-local Options=function ()return External.Options end local data={wheel={},rules={},links={},layout={},games={}}local loaded,ownerGames=false,
-{}local function file()return External.ConfigFolder.."/extras.json"end local function load()if loaded then return end loaded=true pcall(function ()if isfile(file())then for k,
-v in pairs(Http:JSONDecode(readfile(file())))do data[k]=v end end end)end local function save()pcall(function ()if not isfolder(External
-.ConfigFolder)then makefolder(External.ConfigFolder)end writefile(file(),Http:JSONEncode(data))end)end local function note(text)External:Notify({Title="External",Text=text,
+xpcall(function ()local Aether=Lib if type(Aether)~="table"or Aether.__Patch5 then return end Aether.__Patch5=true local New,Corner,Stroke,List,
+Pad=Aether.New,Aether.Corner,Aether.Stroke,Aether.List,Aether.Pad local Elements=Aether.Elements local UIS=game:GetService("UserInputService")local Http=game:GetService("HttpService")
+local Options=function ()return Aether.Options end local data={wheel={},rules={},links={},layout={},games={}}local loaded,ownerGames=false,
+{}local function file()return Aether.ConfigFolder.."/extras.json"end local function load()if loaded then return end loaded=true pcall(function ()if isfile(file())then for k,
+v in pairs(Http:JSONDecode(readfile(file())))do data[k]=v end end end)end local function save()pcall(function ()if not isfolder(Aether
+.ConfigFolder)then makefolder(Aether.ConfigFolder)end writefile(file(),Http:JSONEncode(data))end)end local function note(text)Aether:Notify({Title="External",Text=text,
 Duration=3})end local function copy(v)if type(v)=="table"then return table.clone(v)end return v end local function set(e,v)pcall(function ()e:SetValue(copy(v))end)end local function
 pack(v)if typeof(v)=="Color3"then return {hex=v:ToHex()}end return {v=v}end local function unpackValue(p)if p.hex then return Color3.fromHex(p.hex)end return p.v end local function
 idOf(e)for id,o in pairs(Options())do if o==e then return tostring(id)end end end local function nameOf(e)return (e.Info and e.Info.Text)or idOf(e)or "?"end local gui local function
-layer()if gui and gui.Parent then return gui end gui=Instance.new("ScreenGui")gui.Name,gui.ResetOnSpawn,gui.IgnoreGuiInset="ExternalExtras",false,
-true gui.DisplayOrder=External.Gui.DisplayOrder+5 gui.Parent=External.Gui.Parent return gui end local function pressed(i)return i.UserInputType==Enum.
+layer()if gui and gui.Parent then return gui end gui=Instance.new("ScreenGui")gui.Name,gui.ResetOnSpawn,gui.IgnoreGuiInset="AetherExtras",false,
+true gui.DisplayOrder=Aether.Gui.DisplayOrder+5 gui.Parent=Aether.Gui.Parent return gui end local function pressed(i)return i.UserInputType==Enum.
 UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch end local function drag(handle,frame)handle.InputBegan:Connect(function (i)if not pressed(i)then return end local start,
 origin=i.Position,frame.Position local move=UIS.InputChanged:Connect(function (m)if m.UserInputType==Enum.UserInputType.MouseMovement or m==i then local d=m.Position-start frame.
 Position=UDim2.new(origin.X.Scale,origin.X.Offset+d.X,origin.Y.Scale,origin.Y.Offset+d.Y)end end)local stop stop=i.Changed:Connect(function ()if i.UserInputState==
@@ -9616,17 +9711,17 @@ Enum.UserInputState.End then move:Disconnect()stop:Disconnect()end end)end)end l
 Size=UDim2.new(1,0,0,28),LayoutOrder=order or 0,BackgroundTransparency=0,Theme={BackgroundColor3="Field"},Parent=parent,})Corner(b,6)if fn then b.Activated:Connect(fn)
 end return b end local function panel(title,width,height)local frame=New("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),
 Size=UDim2.fromOffset(width,height),Theme={BackgroundColor3="Card"},Parent=layer(),})Corner(frame,8)Stroke(frame)local head=New("TextButton",{Text=title,
-Font=External.FontBold,TextSize=13,Size=UDim2.new(1,-30,0,30),Parent=frame})drag(head,frame)local x=New("TextButton",{Text="X",TextSize=12,Position=UDim2.new(1,
+Font=Aether.FontBold,TextSize=13,Size=UDim2.new(1,-30,0,30),Parent=frame})drag(head,frame)local x=New("TextButton",{Text="X",TextSize=12,Position=UDim2.new(1,
 -30,0,0),Size=UDim2.fromOffset(30,30),Parent=frame})local body=New("ScrollingFrame",{Position=UDim2.fromOffset(8,32),Size=UDim2.new(1,-16,1,-40),
 BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,Parent=frame,})List(body,5)return frame,body,
 x end local menuFrame local function closeMenu()if menuFrame then menuFrame:Destroy()menuFrame=nil end end local function menu(items)closeMenu()local m=UIS:GetMouseLocation()local screen=
 workspace.CurrentCamera.ViewportSize local h=math.min(#items*33+45,320)local frame,body,x=panel("Options",190,h)frame.AnchorPoint=Vector2.new()frame.Position=UDim2.
 fromOffset(math.clamp(m.X,0,screen.X-190),math.clamp(m.Y,0,screen.Y-h))menuFrame=frame x.Activated:Connect(closeMenu)for i,item in ipairs(items)do button(body,
 item[1],function ()closeMenu()item[2]()end,i)end end local function onMenu(obj,fn)obj.InputBegan:Connect(function (i)if i.UserInputType==Enum.UserInputType.MouseButton2 then fn()elseif i.UserInputType==Enum.UserInputType.Touch then local start,held=i.Position,true local c=i.Changed:Connect(function ()if i.UserInputState==Enum.UserInputState.End then held=
-false end end)task.delay(0.55,function ()c:Disconnect()if held and (i.Position-start).Magnitude<10 then External._PinHold=i UIS.InputEnded:Once(function ()task.delay(0.15,function ()External._PinHold=nil end)end)fn()end end)end end)end local clipValue,clipPanel,
+false end end)task.delay(0.55,function ()c:Disconnect()if held and (i.Position-start).Magnitude<10 then Aether._PinHold=i UIS.InputEnded:Once(function ()task.delay(0.15,function ()Aether._PinHold=nil end)end)fn()end end)end end)end local clipValue,clipPanel,
 ruleSource local function inside(box)local list={}for _,e in pairs(Options())do if e.Row and e.Row:IsDescendantOf(box.Frame)then list[#list+1]=e end end return list end local function
 toggleMenu(e)load()local id=e.Index and tostring(e.Index)local items={{"Reset",function ()set(e,e._def)end}}if id then table.insert(items,
-{External:IsPinned(e.Index)and "Unpin from screen"or "Pin to screen",function ()if External:IsPinned(e.Index)then External:Unpin(e.Index)else External:Pin(e)end end})local at=table.find(data
+{Aether:IsPinned(e.Index)and "Unpin from screen"or "Pin to screen",function ()if Aether:IsPinned(e.Index)then Aether:Unpin(e.Index)else Aether:Pin(e)end end})local at=table.find(data
 .wheel,id)table.insert(items,{at and "Remove from wheel"or "Add to wheel",function ()if at then table.remove(data.wheel,at)elseif #data.wheel<8 then table.insert(data.wheel,
 id)else note("The wheel is full.")end save()end})table.insert(items,{"Use as rule source",function ()ruleSource=id note("Now right-click the toggle it should turn on.")end})if ruleSource
 and ruleSource~=id then table.insert(items,{"Turn on with source",function ()table.insert(data.rules,{from=ruleSource,to=id})save()note("Rule added.")end})end table.insert(
@@ -9634,7 +9729,7 @@ items,{"Auto off: 30s",function ()table.insert(data.rules,{to=id,after=30})save(
 after=300})save()end})table.insert(items,{"Clear rules",function ()for i=#data.rules,1,-1 do if data.rules[i].to==id or data.rules[i].from==id then table.remove(data
 .rules,i)end end save()end})end local box=e.OptionsBox if box then table.insert(items,{"Copy settings",function ()clipPanel={}for _,c in ipairs(inside(box))do clipPanel[c.Type
 ..nameOf(c)]=copy(c.Value)end note("Settings copied.")end})if clipPanel then table.insert(items,{"Paste settings",function ()for _,c in ipairs(inside(box))do local v=clipPanel[
-c.Type..nameOf(c)]if v~=nil then set(c,v)end end end})end end menu(items)end function External:_AttachPinMenu(hit,e)onMenu(hit,function ()if e.Type=="KeyPicker"then if e.Index
+c.Type..nameOf(c)]if v~=nil then set(c,v)end end end})end end menu(items)end function Aether:_AttachPinMenu(hit,e)onMenu(hit,function ()if e.Type=="KeyPicker"then if e.Index
 then menu({{self:IsPinned(e.Index)and "Unpin from screen"or "Pin to screen",function ()if self:IsPinned(e.Index)then self:Unpin(e.Index)else self:Pin(e)end end}})end else
 toggleMenu(e)end end)end local function valueMenu(e)load()local items={{"Reset",function ()set(e,e._def)end},{"Copy value",function ()clipValue={type=e.Type,
 value=copy(e.Value)}end},}if clipValue and clipValue.type==e.Type then table.insert(items,{"Paste value",function ()set(e,clipValue.value)end})end if e.Type=="Slider"then local
@@ -9657,9 +9752,9 @@ then return e.Value end return fallback end local color=get("Color",Color3.new(1
 2)local sign=color:ToHex()..size..gap..thick if sign==p.sign then return end p.sign=sign for _,c in ipairs(p.canvas:GetChildren())do if c:IsA("Frame")then c:Destroy()end end if p
 .kind=="crosshair"then local o=gap+size/2 line(p.canvas,-o,0,size,2,color)line(p.canvas,o,0,size,2,color)line(p.canvas,0,-o,2,size,color)line(p.canvas,0,
 o,2,size,color)else line(p.canvas,0,-32,40,thick,color)line(p.canvas,0,32,40,thick,color)line(p.canvas,-20,0,thick,64,color)line(p.canvas,20,0,thick,
-64,color)end end function External:AddInfo(e,text)local row=e.Row local tip=New("TextLabel",{Text=text,TextSize=11,TextWrapped=true,Visible=false,
+64,color)end end function Aether:AddInfo(e,text)local row=e.Row local tip=New("TextLabel",{Text=text,TextSize=11,TextWrapped=true,Visible=false,
 AutomaticSize=Enum.AutomaticSize.Y,Size=UDim2.new(1,0,0,0),LayoutOrder=row.LayoutOrder+3,Theme={TextColor3="Dim"},Parent=row.Parent,})local b=New("TextButton",
-{Text="i",Font=External.FontBold,TextSize=12,Size=UDim2.fromOffset(16,16),ZIndex=8,Theme={TextColor3="Accent"},Parent=row})local label=row:FindFirstChildOfClass("TextLabel")
+{Text="i",Font=Aether.FontBold,TextSize=12,Size=UDim2.fromOffset(16,16),ZIndex=8,Theme={TextColor3="Accent"},Parent=row})local label=row:FindFirstChildOfClass("TextLabel")
 b.Position=UDim2.new(0,label and (label.Position.X.Offset+label.TextBounds.X+18)or 0,0.5,-8)b.Activated:Connect(function ()tip.Visible=not tip.Visible end)end function
 Elements:AddMasterSwitch(id,info)info=table.clone(info or {})info.Default=info.Default~=false local master=self:AddToggle(id,info)master.Row.LayoutOrder=-1 local group,
 memory=self.Groupbox,{}master:OnChanged(function (on)for _,e in pairs(Options())do if e~=master and e.Type=="Toggle"and e.Groupbox==group then if on then if memory[e]then set(e,
@@ -9668,28 +9763,28 @@ true)end else memory[e]=e.Value set(e,false)end end end end)return master end lo
 TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=self.Row.LayoutOrder+2,Theme={TextColor3="Dim"},Parent=self.Row.Parent,})summaries[self]=label return self end function t:
 AddGear(builder)local frame,body,x=panel(nameOf(self),260,280)frame.Visible=false gears[#gears+1]=frame local box=container(parent,column(body,1))x.Activated:Connect(function ()frame.Visible=
 false end)local gear=New("TextButton",{Text="",Size=UDim2.fromOffset(20,20),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-(self.AddonOffset or 40),0.5,0),
-ZIndex=6,Parent=self.Row})External.Icon("settings",14,"Dim",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Parent=gear},
-"*")gear.Activated:Connect(function ()frame.Visible=not frame.Visible end)if builder then builder(box)end return box end return t end function External:LinkColors(...)load()for _,
+ZIndex=6,Parent=self.Row})Aether.Icon("settings",14,"Dim",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Parent=gear},
+"*")gear.Activated:Connect(function ()frame.Visible=not frame.Visible end)if builder then builder(box)end return box end return t end function Aether:LinkColors(...)load()for _,
 id in ipairs({...})do if not table.find(data.links,id)then table.insert(data.links,id)end end end local island,wheel,wheelItems local function openWheel()load()if wheel then return end
 if #data.wheel==0 then note("Right-click a toggle to add it to the wheel.")return end local m=UIS:GetMouseLocation()if UIS.TouchEnabled then m=workspace.CurrentCamera.ViewportSize/2 end wheel=
 New("Frame",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Parent=layer()})wheelItems={}for i,id in ipairs(data.wheel)do local e=Options()[id]if e then local a=(i-
 1)/#data.wheel*math.pi*2-math.pi/2 local b=button(wheel,nameOf(e)..(e.Value and ": on"or ": off"))b.AnchorPoint,b.Size=Vector2.new(0.5,0.5),UDim2.fromOffset(104,
 34)b.Position=UDim2.fromOffset(m.X+math.cos(a)*110,m.Y+math.sin(a)*110)b.Activated:Connect(function ()set(e,not e.Value)wheel:Destroy()wheel=nil end)wheelItems
 [#wheelItems+1]={b=b,e=e}end end local close=button(wheel,"X",function ()wheel:Destroy()wheel=nil end)close.AnchorPoint,close.Size,close.Position=Vector2.new(0.5,
-0.5),UDim2.fromOffset(34,34),UDim2.fromOffset(m.X,m.Y)end function External:SetMini(on)if island then island:Destroy()island=nil end self:SetVisible(not on)if not on then return
-end island=New("TextButton",{Text=self.Name or "External",TextSize=12,AutomaticSize=Enum.AutomaticSize.XY,Size=UDim2.fromOffset(110,30),Position=UDim2.fromOffset(20,90),
+0.5),UDim2.fromOffset(34,34),UDim2.fromOffset(m.X,m.Y)end function Aether:SetMini(on)if island then island:Destroy()island=nil end self:SetVisible(not on)if not on then return
+end island=New("TextButton",{Text=self.Name or "Aether",TextSize=12,AutomaticSize=Enum.AutomaticSize.XY,Size=UDim2.fromOffset(110,30),Position=UDim2.fromOffset(20,90),
 BackgroundTransparency=0,Theme={BackgroundColor3="Card"},Parent=layer(),})Corner(island,14)Stroke(island)Pad(island,12,7,12,7)drag(island,
 island)local held=false local from island.MouseButton1Down:Connect(function ()held,from=true,island.Position task.delay(0.55,function ()if held and island and island.Position==from then held
-=false openWheel()end end)end)island.MouseButton1Up:Connect(function ()if held and island.Position==from then held=false self:SetMini(false)end held=false end)end local origSetVisible=External.SetVisible function External:SetVisible(v,...)origSetVisible(self,v,...)if self.Visible then if island then island:Destroy()island=nil end else closeMenu()for _,f in ipairs(gears)do f.Visible=false end end end
-External:Connect(UIS.InputBegan,function (i)if not menuFrame or not pressed(i)then return end local p,s,at=menuFrame.AbsolutePosition,menuFrame.AbsoluteSize,i.Position if at.X<p.X or at.Y<p.Y or at.X>p.X+s.X or at.Y>p.Y+s.Y then closeMenu()end end)
-External:Connect(UIS.InputBegan,function(i,typing)if not typing and i.KeyCode==(External.WheelKey or Enum.KeyCode.LeftAlt)then openWheel()end end)External:Connect(UIS.InputEnded,
-function (i)if i.KeyCode~=(External.WheelKey or Enum.KeyCode.LeftAlt)or not wheel then return end local m=UIS:GetMouseLocation()for _,item in ipairs(wheelItems)do local p,
+=false openWheel()end end)end)island.MouseButton1Up:Connect(function ()if held and island.Position==from then held=false self:SetMini(false)end held=false end)end local origSetVisible=Aether.SetVisible function Aether:SetVisible(v,...)origSetVisible(self,v,...)if self.Visible then if island then island:Destroy()island=nil end else closeMenu()for _,f in ipairs(gears)do f.Visible=false end end end
+Aether:Connect(UIS.InputBegan,function (i)if not menuFrame or not pressed(i)then return end local p,s,at=menuFrame.AbsolutePosition,menuFrame.AbsoluteSize,i.Position if at.X<p.X or at.Y<p.Y or at.X>p.X+s.X or at.Y>p.Y+s.Y then closeMenu()end end)
+Aether:Connect(UIS.InputBegan,function(i,typing)if not typing and i.KeyCode==(Aether.WheelKey or Enum.KeyCode.LeftAlt)then openWheel()end end)Aether:Connect(UIS.InputEnded,
+function (i)if i.KeyCode~=(Aether.WheelKey or Enum.KeyCode.LeftAlt)or not wheel then return end local m=UIS:GetMouseLocation()for _,item in ipairs(wheelItems)do local p,
 s=item.b.AbsolutePosition+game:GetService("GuiService"):GetGuiInset(),item.b.AbsoluteSize if m.X>=p.X and m.X<=p.X+s.X and m.Y>=p.Y and m.Y<=p.Y+s.Y then set(item
 .e,not item.e.Value)end end wheel:Destroy()wheel=nil end)local function changed()local list={}for id,e in pairs(Options())do if e._def~=nil and e.Type~="KeyPicker"and not (e.
 Info and e.Info.IgnoreConfig)and not tostring(id):find("^__")then if Http:JSONEncode(pack(e.Value))~=Http:JSONEncode(pack(e._def))then list[#list+1]={id=tostring(id),
 e=e}end end end return list end local function inputBox(parent,hint,order)local b=New("TextBox",{Text="",PlaceholderText=hint,TextSize=12,ClearTextOnFocus=false,
 ClipsDescendants=true,Size=UDim2.new(1,0,0,28),LayoutOrder=order,BackgroundTransparency=0,Theme={BackgroundColor3="Field"},Parent=parent,})Corner(b,
-6)return b end function External:OpenShare()local frame,body,x=panel("Share settings",280,340)x.Activated:Connect(function ()frame:Destroy()end)local out=inputBox(body,
+6)return b end function Aether:OpenShare()local frame,body,x=panel("Share settings",280,340)x.Activated:Connect(function ()frame:Destroy()end)local out=inputBox(body,
 "Your code appears here / paste one",1)local pick={}button(body,"Copy selected",function ()local payload={}for id,item in pairs(pick)do if item.on then payload[id]=pack(item.e.Value
 )end end out.Text="AE2:"..Http:JSONEncode(payload)if setclipboard then pcall(setclipboard,out.Text)note("Copied.")end end,2)button(body,"Review pasted code",function ()local ok,
 payload=pcall(function ()return Http:JSONDecode(out.Text:match("^%s*AE2:(.+)$"))end)if not ok or type(payload)~="table"then note("That code is not valid.")return end local view,list,
@@ -9697,7 +9792,7 @@ close=panel("Will change",260,300)close.Activated:Connect(function ()view:Destro
 v=pcall(unpackValue,p)if e and good and typeof(v)==typeof(e._def)then apply[#apply+1]={e,v}button(list,nameOf(e).."  →  "..(p.hex and "#"..p.hex or tostring(v)),nil,
 1)end end button(list,"Apply "..#apply.." changes",function ()for _,a in ipairs(apply)do set(a[1],a[2])end view:Destroy()end,2)end,3)for _,
 c in ipairs(changed())do local item={e=c.e,on=true}pick[c.id]=item local b=button(body,"[x] "..nameOf(c.e),nil,4)b.Activated:Connect(function ()item.on=not item.on b
-.Text=(item.on and "[x] "or "[ ] ")..nameOf(c.e)end)end end function External:SetGameProfiles(map)ownerGames=map end function External:AddExtraControls(group)load()local gameId=group:
+.Text=(item.on and "[x] "or "[ ] ")..nameOf(c.e)end)end end function Aether:SetGameProfiles(map)ownerGames=map end function Aether:AddExtraControls(group)load()local gameId=group:
 AddInput("__GameId",{Text="Game ID",Default=tostring(game.PlaceId),IgnoreConfig=true})local cfg=group:AddInput("__GameCfg",{Text="Config for that game",Placeholder="config name",
 IgnoreConfig=true})group:AddButton({Text="Save game profile",Func=function ()data.games[tostring(gameId.Value)]=cfg.Value~=""and cfg.Value or nil save()note("Game profile saved."
 )end})group:AddButton({Text="Mini mode",Func=function ()self:SetMini(true)end})group:AddButton({Text="Share settings...",Func=function ()self:OpenShare()end})end local seen
@@ -9706,7 +9801,7 @@ g.LayoutOrder local other for _,s in ipairs(home.Parent:GetChildren())do if s~=h
 Parent=(s and s.other and other)or home g.LayoutOrder=s and s.order or order end local function change(delta,swap)local s=data.layout[key]or {order=order,
 other=false}s.order=s.order+delta if swap then s.other=not s.other end data.layout[key]=s apply()save()end apply()onMenu(head,function ()menu({{"Move up",
 function ()change(-1)end},{"Move down",function ()change(1)end},{"Switch column",function ()change(0,true)end},{"Reset position",function ()data.layout[key]=nil apply()save(
-)end},})end)end local was,onSince={},{}local function step()load()for _,d in ipairs(External.Gui:GetDescendants())do if not seen[d]and d.Name:sub(1,
+)end},})end)end local was,onSince={},{}local function step()load()for _,d in ipairs(Aether.Gui:GetDescendants())do if not seen[d]and d.Name:sub(1,
 9)=="Groupbox_"then seen[d]=true hookGroup(d)end end for _,e in pairs(Options())do if e.Row and e.Type~="Toggle"and e.Type~="KeyPicker"and e._def~=nil and not seen[e]then seen[e]
 =true onMenu(e.Row,function ()valueMenu(e)end)end end for _,r in ipairs(data.rules)do local to,from=Options()[r.to],r.from and Options()[r.from]if to and from and from.
 Value and was[r.from]==false then set(to,true)end if to and r.after then if not to.Value then onSince[r]=nil else onSince[r]=onSince[r]or os.clock()if os.clock()-onSince[r]>=
@@ -9715,8 +9810,8 @@ false end end local newest for _,id in ipairs(data.links)do local e=Options()[id
 end end for _,id in ipairs(data.links)do local e=Options()[id]if e then if newest and e.Value:ToHex()~=newest:ToHex()then set(e,newest)end was["c"..id]=e.Value:ToHex()end
 end for t,label in pairs(summaries)do local parts={}if t.OptionsBox then for _,e in pairs(Options())do if #parts<3 and e.Row and e.Row:IsDescendantOf(t.OptionsBox.Frame)and e.Value
 ~=nil and type(e.Value)~="table"then local v=typeof(e.Value)=="Color3"and "#"..e.Value:ToHex()or tostring(e.Value)parts[#parts+1]=nameOf(e).." "..v end end end label.
-Text="    "..table.concat(parts," · ")label.Visible=not t.Expanded and #parts>0 end for _,p in ipairs(previews)do draw(p)end if island then local on={}for id,e in pairs(Options())do if e.Type=="Toggle"and e.Value and not tostring(id):find("^__")then on[#on+1]=nameOf(e)end end table.sort(on)local text=External.Name or "External"for n=1,math.min(#on,3)do text=text.."  ·  "..on[n]end if #on>3 then text=text.."  +"..(#on-3)end island.Text=text end end local origCreateWindow=External.CreateWindow function
-External:CreateWindow(...)local window=origCreateWindow(self,...)task.spawn(function ()task.wait(2)load()local place=game.PlaceId local name=data.games[tostring(place)]or data.games[tostring(game.GameId)]or ownerGames[place]or ownerGames[tostring(place)]or ownerGames[game.GameId]or ownerGames[tostring(game.GameId)]if name then pcall(function ()self:LoadConfig(name)end)end while not self.Unloaded do local ok,err=pcall(step)if not ok then warn("[External] patch 5: "..tostring(err))
+Text="    "..table.concat(parts," · ")label.Visible=not t.Expanded and #parts>0 end for _,p in ipairs(previews)do draw(p)end if island then local on={}for id,e in pairs(Options())do if e.Type=="Toggle"and e.Value and not tostring(id):find("^__")then on[#on+1]=nameOf(e)end end table.sort(on)local text=Aether.Name or "Aether"for n=1,math.min(#on,3)do text=text.."  ·  "..on[n]end if #on>3 then text=text.."  +"..(#on-3)end island.Text=text end end local origCreateWindow=Aether.CreateWindow function
+Aether:CreateWindow(...)local window=origCreateWindow(self,...)task.spawn(function ()task.wait(2)load()local place=game.PlaceId local name=data.games[tostring(place)]or data.games[tostring(game.GameId)]or ownerGames[place]or ownerGames[tostring(place)]or ownerGames[game.GameId]or ownerGames[tostring(game.GameId)]if name then pcall(function ()self:LoadConfig(name)end)end while not self.Unloaded do local ok,err=pcall(step)if not ok then warn("[External] patch 5: "..tostring(err))
 task.wait(5)end task.wait(0.3)end if gui then gui:Destroy()end end)return window end end,function (e)warn("[External] patch 5 failed: "..tostring(e))end);
 
 -- SECTION 11 - EXTERNAL API COMPATIBILITY BRIDGE
@@ -10205,7 +10300,6 @@ do
 end
 
 
--- SECTION 12 - GLOBAL CHAT (External Cloudflare Worker backend: WebSocket + HTTP polling, Discord identity)
 do
     local New, Corner, Stroke, Pad, List, Tween = Lib.New, Lib.Corner, Lib.Stroke, Lib.Pad, Lib.List, Lib.Tween
 
