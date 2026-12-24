@@ -2576,8 +2576,22 @@ end local function CPath(n)return Lib.ConfigFolder.."/configs/"..n..".json"end f
 								data[idx]={Type=t,Key=KeyName(obj.Key),Mode=obj.Mode}
 						end
 				end
-		end return data
+		end
+		local mk=self.Options.__MenuKey
+		local mkName=(mk and KeyName(mk.Key))or (self.ToggleKey and self.ToggleKey.Name)or "RightShift"
+		data["MenuKeybind"]={Type="KeyPicker",Key=mkName,Mode="Always"}
+		return data
 end function Lib:ApplyConfig(data)
+		local mkSaved=data["MenuKeybind"]or data["__MenuKey"]
+		if type(mkSaved)=="table"and mkSaved.Key then
+				local kStr=tostring(mkSaved.Key):gsub("^Enum%.KeyCode%.","")
+				local okKc,kc=pcall(function ()return Enum.KeyCode[kStr]end)
+				if okKc and kc then
+						self.ToggleKey=kc self.MenuKeybind=tostring(kc)
+						self.Flags["MenuKeybind"]={Mode="Toggle",Key=tostring(kc),Toggled=false}
+						if self.Options.__MenuKey and self.Options.__MenuKey.SetValue then pcall(function ()self.Options.__MenuKey:SetValue({Key=kStr,Mode="Always"})end)end
+				end
+		end
 		for idx,saved in pairs(data)do
 				local obj=self.Options[idx]if obj and obj.Type==saved.Type then
 						pcall(function ()local t=obj.Type if t=="Dropdown"then if saved.Value==nil and not obj.Info.AllowNull then return end obj:SetValue(saved.Value)elseif t=="Toggle"or t=="Slider"or t
