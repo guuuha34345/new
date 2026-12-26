@@ -1,3 +1,4 @@
+
 local cloneref=cloneref or function (o)return o end local function Svc(n)return cloneref(game:GetService(n))end local Players=Svc("Players")local RunService=Svc("RunService")
 local UIS=Svc("UserInputService")local TweenService=Svc("TweenService")local HttpService=Svc("HttpService")local CoreGui=Svc("CoreGui")local Stats=Svc("Stats")
 local GuiService=Svc("GuiService")local Market=Svc("MarketplaceService")local Teleport=Svc("TeleportService")local TextService=Svc("TextService")local LocalPlayer=Players.LocalPlayer
@@ -1628,8 +1629,43 @@ end local Reserve={Toggle=52,Button=64,Segmented=128,Dropdown=128,Slider=90}STAG
 end Window._BuildSearch=STAGE.Window__BuildSearch_3
 end
 
--- SECTION 8.5 - RESPONSIVE METRICS, TYPOGRAPHY & BUILTINS
+-- SECTION 8.5 - RESPONSIVE METRICS, DRAGGING, TYPOGRAPHY & BUILTINS
 do
+	function Lib:MakeDraggable(handle,target,opts)
+		opts=opts or {}
+		handle.InputBegan:Connect(function (input)
+			if not IsPress(input)then return end
+			if opts.Check and not opts.Check()then return end
+			local isTouch=input.UserInputType==Enum.UserInputType.Touch
+			local function Raw(i)if isTouch then return Vector2.new(i.Position.X,i.Position.Y)end return UIS:GetMouseLocation()end
+			local start,startPos,abs0=Raw(input),target.Position,target.AbsolutePosition
+			local hBot=(handle.AbsolutePosition.Y-abs0.Y)+handle.AbsoluteSize.Y
+			local threshold=isTouch and 6 or 3
+			local moved,mc,ec=false,nil,nil
+			mc=UIS.InputChanged:Connect(function (i)
+				if isTouch then if i~=input then return end elseif i.UserInputType~=Enum.UserInputType.MouseMovement then return end
+				local d=Raw(i)-start
+				if not moved then
+					if d.Magnitude<threshold then return end
+					moved=true
+					if opts.OnMove then Safe(opts.OnMove)end
+				end
+				local vp,sz=GetViewport(),target.AbsoluteSize
+				local nx=Clamp(abs0.X+d.X,40-sz.X,vp.X-40)
+				local ny=Clamp(abs0.Y+d.Y,12-hBot,vp.Y-24)
+				target.Position=UDim2.new(startPos.X.Scale,startPos.X.Offset+(nx-abs0.X),startPos.Y.Scale,startPos.Y.Offset+(ny-abs0.Y))
+			end)
+			ec=UIS.InputEnded:Connect(function (i)
+				local fin=isTouch and (i==input)or (not isTouch and i.UserInputType==Enum.UserInputType.MouseButton1)
+				if fin then
+					mc:Disconnect()ec:Disconnect()
+					if moved and opts.OnEnd then Safe(opts.OnEnd)end
+					if not moved and opts.OnTap then Safe(opts.OnTap)end
+				end
+			end)
+		end)
+	end
+
 	function Lib:_Metrics()
 		local vp=GetViewport()local scale,w,h
 		if self.Touch then
