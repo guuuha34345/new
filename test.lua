@@ -2582,10 +2582,10 @@ end local function CPath(n)return Lib.ConfigFolder.."/configs/"..n..".json"end f
 		return data
 end function Lib:ApplyConfig(data)
 		local mkSaved=data["MenuKeybind"]or data["__MenuKey"]
-		if type(mkSaved)=="table"and mkSaved.Key then
+		if type(mkSaved)=="table"and mkSaved.Key~=nil then
 				local kStr=tostring(mkSaved.Key):gsub("^Enum%.KeyCode%.","")
-				local okKc,kc=pcall(function ()return Enum.KeyCode[kStr]end)
-				if okKc and kc then
+				local kc=(kStr=="None"or kStr=="Unknown")and Enum.KeyCode.Unknown or ResolveKey(kStr)
+				if kc then
 						self.ToggleKey=kc self.MenuKeybind=tostring(kc)
 						self.Flags["MenuKeybind"]={Mode="Toggle",Key=tostring(kc),Toggled=false}
 						if self.Options.__MenuKey and self.Options.__MenuKey.SetValue then pcall(function ()self.Options.__MenuKey:SetValue({Key=kStr,Mode="Always"})end)end
