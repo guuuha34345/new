@@ -1532,6 +1532,101 @@ end Lib.BuildSettingsTab=STAGE.Lib_BuildSettingsTab_1 STAGE.Lib_Unload_1=functio
 		pcall(function ()self.Gui:Destroy()end)pcall(function ()self.Overlay:Destroy()end)pcall(function ()if self.ProbeGui then self.ProbeGui:Destroy()end end)
 		if getgenv and getgenv().__AetherUI==self then getgenv().__AetherUI=nil end
 end Lib.Unload=STAGE.Lib_Unload_1
+do
+local function SFmt(o,v)
+		local i=o.Info or {}if i.Display then
+				local ok,r=pcall(i.Display,v)return ok and tostring(r)or tostring(v)
+		end local rd=i.Rounding or 0 local s=rd>0 and string.format("%."..rd.."f",v)or tostring(math.floor(v+0.5))return (i.Prefix or "")..s..(i.Suffix or "")
+end local Reserve={Toggle=52,Button=64,Segmented=128,Dropdown=128,Slider=90}STAGE.Window__BuildSearch_3=function (self,field,clear)
+		local win,box=self,self.SearchBox local results=Sink(New("Frame",{Visible=false,BackgroundTransparency=0,ZIndex=90,Theme={BackgroundColor3="Surface"},Parent=Lib.Overlay}))
+		Corner(results,6)Stroke(results)
+		local rlist=New("ScrollingFrame",{Size=UDim2.new(1,-8,1,-8),Position=UDim2.fromOffset(4,4),ZIndex=91,ScrollBarThickness=2,AutomaticCanvasSize=Y,Parent=results})List(rlist,2)
+		local first,live,total,pressAt=nil,{},8,0 local function Drop()for _,c in ipairs(live)do pcall(function ()c:Disconnect()end)end live={}end
+		local function Hide()results.Visible=false rlist.ScrollingEnabled=true Drop()end local function Place()
+				local w=Clamp(math.max(field.AbsoluteSize.X,290),220,Lib.Overlay.AbsoluteSize.X-8)local bounds if UIS.OnScreenKeyboardVisible then
+						local kp=UIS.OnScreenKeyboardPosition if kp.Y>0 then
+								local o,vp=OverlayOrigin(),Lib.Overlay.AbsoluteSize bounds={4,4,vp.X-4,math.max(140,kp.Y-o.Y-6)}
+						end
+				end local pos,hh=PlaceBelow(field,w,math.min(total,340),4,true,bounds)results.Size=UDim2.fromOffset(w,hh)results.Position=UDim2.fromOffset(pos.X,pos.Y)
+		end local function Pick(gb,e)
+				Hide()if Lib.Popup and Lib.Popup.Frame==results then Lib.Popup=nil end box.Text=""pcall(function ()box:ReleaseFocus()end)task.defer(function ()pcall(function ()win:Goto(gb,e.row)end)end)
+		end local function Build(n,tab,sub,gb,e)
+				local o=e.obj local kind,info=o.Type,o.Info or {}
+				local can=not info.Disabled and (kind=="Toggle"or kind=="Slider"or kind=="Button"or kind=="Segmented"or (kind=="Dropdown"and not info.Multi))
+				local hgt=(can and kind=="Slider")and 58 or 38 local reserve=can and Reserve[kind]or 12
+				local b=New("TextButton",{Text="",Size=UDim2.new(1,0,0,hgt),LayoutOrder=n,ZIndex=92,Theme={BackgroundColor3="Field"},Parent=rlist})Corner(b,4)
+				New("TextLabel",{Text=e.name,TextSize=13,Size=UDim2.new(1,-(8+reserve),0,16),Position=UDim2.fromOffset(8,3),TextXAlignment=LEFT,ZIndex=93,TextTruncate=Enum.TextTruncate.AtEnd,Parent=b})
+				New("TextLabel",{Text=tab.Name.." › "..sub.Name.." › "..gb.Name,TextSize=10,Size=UDim2.new(1,-(8+reserve),0,12),Position=UDim2.fromOffset(8,20),
+				TextXAlignment=LEFT,ZIndex=93,TextTruncate=Enum.TextTruncate.AtEnd,Theme={TextColor3="Dim"},Parent=b})
+				b.MouseEnter:Connect(function ()Tween(b,{BackgroundColor3=Lib.Theme.FieldHover},0.06)end)b.MouseLeave:Connect(function ()Tween(b,{BackgroundColor3=Lib.Theme.Field},0.08)end)
+				local fired=false b.InputBegan:Connect(function (i)if IsPress(i)then pressAt=os.clock()end end)b.Activated:Connect(function ()if fired then return end fired=true Pick(gb,e)end)
+				if not can then return hgt end if kind=="Toggle"then
+						local tw,th=30,16 local kn=th-6 local sw=New("TextButton",{Text="",Size=UDim2.fromOffset(tw+12,26),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-4,0.5,0),ZIndex=93,Parent=b})
+						local tr=New("Frame",{Size=UDim2.fromOffset(tw,th),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),ZIndex=94,BackgroundColor3=Lib.Theme.Stroke,Parent=sw})
+						Corner(tr,th/2)local kb=New("Frame",{Size=UDim2.fromOffset(kn,kn),AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,3,0.5,0),ZIndex=95,BackgroundColor3=Lib.Theme.Dim,Parent=tr})
+						Corner(kb,kn/2)local function Paint(anim)
+								local on=o.Value==true local tc=on and Lib.Theme.Accent or Lib.Theme.Stroke local kp=UDim2.new(0,on and (tw-kn-3)or 3,0.5,0)local kc=on and Lib.KnobOn()or Lib.Theme.Dim if anim then
+										Tween(tr,{BackgroundColor3=tc},0.14)Tween(kb,{Position=kp,BackgroundColor3=kc},0.18,Enum.EasingStyle.Quint)
+								else
+										tr.BackgroundColor3,kb.Position,kb.BackgroundColor3=tc,kp,kc
+								end
+						end Paint(false)table.insert(live,o.Changed:Connect(function ()Paint(true)end))sw.InputBegan:Connect(function (i)if IsPress(i)then pressAt=os.clock()end end)
+						sw.Activated:Connect(function ()o:SetValue(not o.Value)end)
+				elseif kind=="Slider"then
+						local vl=New("TextLabel",{Text="",TextSize=12,Size=UDim2.fromOffset(78,16),AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-8,0,3),TextXAlignment=RIGHT,ZIndex=93,Parent=b})
+						local tr=New("Frame",{Size=UDim2.new(1,-16,0,4),Position=UDim2.new(0,8,1,-14),ZIndex=93,BackgroundColor3=Lib.Theme.Stroke,Parent=b})Corner(tr,2)
+						local fl=New("Frame",{Size=UDim2.fromScale(0,1),ZIndex=94,Theme={BackgroundColor3="Accent"},Parent=tr})Corner(fl,2)
+						local kn=New("Frame",{Size=UDim2.fromOffset(6,14),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0,0.5),ZIndex=95,BackgroundColor3=WHITE,Parent=tr})Corner(kn,2)
+						local function Paint(anim)
+								local r=Clamp(Map(o.Value,o.Min,o.Max,0,1),0,1)vl.Text=SFmt(o,o.Value)if anim then
+										Tween(fl,{Size=UDim2.fromScale(r,1)},0.1)Tween(kn,{Position=UDim2.fromScale(r,0.5)},0.1)
+								else
+										fl.Size,kn.Position=UDim2.fromScale(r,1),UDim2.fromScale(r,0.5)
+								end
+						end Paint(false)table.insert(live,o.Changed:Connect(function ()Paint(true)end))
+						local hit=New("TextButton",{Text="",Size=UDim2.new(1,-8,0,24),Position=UDim2.fromOffset(4,32),ZIndex=96,Parent=b})
+						hit.InputBegan:Connect(function (input)if not IsPress(input)then return end pressAt=os.clock()local isTouch=input.UserInputType==Enum.UserInputType.Touch rlist.ScrollingEnabled=
+						false local function From(pos)o:SetValue(Lerp(o.Min,o.Max,Clamp((pos.X-tr.AbsolutePosition.X)/math.max(tr.AbsoluteSize.X,1),0,1)))end From(Pointer(input))
+						local mc,ec mc=UIS.InputChanged:Connect(function (i)pressAt=os.clock()if isTouch then if i==input then From(Pointer(i))end elseif i.UserInputType==Enum.UserInputType.
+						MouseMovement then From(Pointer(i))end end)ec=UIS.InputEnded:Connect(function (i)local fin=isTouch and (i==input)or (not isTouch and i.UserInputType==Enum.UserInputType.
+						MouseButton1)if fin then rlist.ScrollingEnabled=true mc:Disconnect()ec:Disconnect()end end)end)
+				elseif kind=="Button"then
+						local armed=false
+						local rb=New("TextButton",{Text="Run",TextSize=12,Size=UDim2.fromOffset(52,22),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-6,0.5,0),
+						BackgroundTransparency=0,ZIndex=93,Theme={BackgroundColor3="Accent",TextColor3="OnAccent"},Parent=b})
+						Corner(rb,4)rb.InputBegan:Connect(function (i)if IsPress(i)then pressAt=os.clock()end end)
+						rb.Activated:Connect(function ()if info.DoubleClick and not armed then armed=true rb.Text="Sure?"task.delay(2,function ()if armed and rb.Parent then armed=false rb.Text="Run"end
+						end)return end armed=false o:Click()rb.Text="Done"task.delay(0.9,function ()if rb.Parent then rb.Text="Run"end end)end)
+				else
+						local holder=New("Frame",{Size=UDim2.fromOffset(118,24),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-6,0.5,0),BackgroundTransparency=1,ZIndex=93,Parent=b})
+						local val=New("TextLabel",{Text="",TextSize=12,Size=UDim2.new(1,-44,1,0),Position=UDim2.fromOffset(22,0),ZIndex=94,TextTruncate=Enum.TextTruncate.AtEnd,Parent=holder})
+						local function Paint()val.Text=o.Value~=nil and tostring(o.Value)or "-"end Paint()table.insert(live,o.Changed:Connect(Paint))local function Step(d)
+								local list=o.Values or {}if #list==0 then return end local i=IndexOf(list,o.Value)or (d>0 and 0 or 1)o:SetValue(list[(i-1+d)%#list+1])
+						end for _,def in ipairs({{"<",0,-1},{">",1,1}})do
+								local sb=New("TextButton",{Text=def[1],TextSize=13,Size=UDim2.fromOffset(20,22),AnchorPoint=Vector2.new(def[2],0.5),Position=UDim2.new(def[2],0,0.5,0),
+								BackgroundTransparency=0,ZIndex=94,Theme={BackgroundColor3="FieldHover",TextColor3="SubText"},Parent=holder})
+								Corner(sb,4)sb.InputBegan:Connect(function (i)if IsPress(i)then pressAt=os.clock()end end)sb.Activated:Connect(function ()Step(def[3])end)
+						end
+				end return hgt
+		end local function Rebuild()
+				Drop()for _,c in ipairs(rlist:GetChildren())do if not c:IsA("UIListLayout")then c:Destroy()end end first=nil local q=box.Text:lower()clear.Visible=q~=""if q==""then Hide()return end
+				local n=0 total=8 for _,tab in ipairs(win.Tabs)do for _,sub in ipairs(tab.Subs)do for _,gb in ipairs(sub.Groupboxes)do
+						for _,e in ipairs(gb.Entries)do
+								if n<12 and not e.static and (e.text:find(q,1,true)or gb.Name:lower():find(q,1,true))then
+										n=n+1 if not first then first={gb,e}end local hgt=Build(n,tab,sub,gb,e)if n<=7 then total=total+hgt+2 end
+								end
+						end
+				end end end if n==0 then
+						New("TextLabel",{Text="No matches",TextSize=12,Size=UDim2.new(1,0,0,30),ZIndex=92,Theme={TextColor3="Dim"},Parent=rlist})total=46
+				end Place()if not results.Visible then
+						results.Visible=true Lib:OpenPopup(results,Hide,field,true)
+				end
+		end box:GetPropertyChangedSignal("Text"):Connect(Rebuild)box.FocusLost:Connect(function (enter)if enter and first then Pick(first[1],first[2])end end)local function Refit()
+				task.delay(0.3,function ()if results.Visible and os.clock()-pressAt>0.8 then Place()end end)
+		end Lib:Connect(UIS:GetPropertyChangedSignal("OnScreenKeyboardVisible"),Refit)Lib:Connect(UIS:GetPropertyChangedSignal("OnScreenKeyboardSize"),Refit)
+
+end Window._BuildSearch=STAGE.Window__BuildSearch_3
+end
 
 -- SECTION 8.5 - RESPONSIVE METRICS, TYPOGRAPHY & BUILTINS
 do
