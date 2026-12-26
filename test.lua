@@ -2973,7 +2973,7 @@ end function Lib:_JoinFail(j,result,detail)
 end pcall(function ()Lib:Connect(Teleport.TeleportInitFailed,function (_,result,msg)local j=Lib._join2 if j then Lib:_JoinFail(j,result,msg)end end)end)function Lib:_BuildNameStyleUI(tab)
 	self:LoadNameStyle()
 end STAGE.Lib_BuildSettingsTab_2=function (self,window)
-		local tab=STAGE.Lib_BuildSettingsTab_1(self,window)pcall(function ()Lib:_BuildNameStyleUI(tab)end)return tab
+		return STAGE.Lib_BuildSettingsTab_1(self,window)
 end Lib.BuildSettingsTab=STAGE.Lib_BuildSettingsTab_2 end do
 local P={}STAGE.Lib_CreateESPPreview_2=function (self,cfg)
 		if self._noPreview then return nil end return STAGE.Lib_CreateESPPreview_1(self,cfg)
@@ -3861,15 +3861,7 @@ end STAGE.Lib_CreateChat_6=function (self,cfg)
 				chat._p47=true Lib:LoadChatPrefs()pcall(function ()chat:_InitReactUI()end)pcall(function ()chat:_InitAutoCorrect()end)
 		end return chat
 end Lib.CreateChat=STAGE.Lib_CreateChat_6 STAGE.Lib_BuildSettingsTab_7=function (self,window)
-		local tab=STAGE.Lib_BuildSettingsTab_6(self,window)if tab and not tab._p47 then
-				tab._p47=true
-				pcall(function ()local prefs=Lib:LoadChatPrefs()local sub=tab.Subs[1]local gb for _,g in ipairs(sub.Groupboxes)do if g.Name=="Chat"then gb=g end end gb=gb or sub:AddRightGroupbox("Chat",{Icon="message-square",Collapsible=true})gb:AddToggle("ReadReceipts",{Text="Read receipts (DMs only)",Default=prefs.ReadReceipts,IgnoreConfig=true,
-				Tooltip="Shows \"Read\" under your last DM once they've seen it, and lets them see when you've read theirs. Off hides both ways.",Callback=function (v)prefs.ReadReceipts=v and true or false Lib:
-				SaveChatPrefs()local c=Lib.ChatObj if c then if not v then c.ReadMark=nil end c:_PlaceRead()end end})gb:AddToggle("AutoCorrect",{Text="Auto correct",Default=prefs.AutoCorrect,
-				IgnoreConfig=true,Tooltip="Fixes typos as you type (and when you send). Backspace right after a fix to undo it.",Callback=function (v)prefs.AutoCorrect=v and true or false Lib:SaveChatPrefs()end
-				})gb:AddDropdown("DoubleTapReact",{Text="Double-tap reaction",Values={"👍","❤️","😂","💀","🔥","😮","✅","❌"},Default=prefs.DoubleTap,IgnoreConfig=true,
-				Callback=function (v)if v then prefs.DoubleTap=v Lib:SaveChatPrefs()end end})end)
-		end return tab
+	return STAGE.Lib_BuildSettingsTab_6(self,window)
 end Lib.BuildSettingsTab=STAGE.Lib_BuildSettingsTab_7 end do
 local P={}Lib.Version="4.8.0"do
 		local loaded,tick=false,0 local function Path()return Lib.ConfigFolder.."/chatprefs.json"end Lib.ChatPrefs.AutoCorrect=false function Lib:LoadChatPrefs()
@@ -4127,14 +4119,7 @@ end Chat.Menu=STAGE.Chat_Menu_3 STAGE.Lib_CreateChat_8=function (self,cfg)
 				pcall(function ()chat:_InitChatName()end)pcall(function ()chat:_InitPins()end)pcall(function ()chat:_InitLeave()end)
 		end return chat
 end Lib.CreateChat=STAGE.Lib_CreateChat_8 STAGE.Lib_BuildSettingsTab_8=function (self,window)
-		local tab=STAGE.Lib_BuildSettingsTab_7(self,window)if tab and not tab._p49 then
-				tab._p49=true
-				pcall(function ()local sub=tab.Subs[1]local gb for _,g in ipairs(sub.Groupboxes)do if g.Name=="Chat"then gb=g end end gb=gb or sub:AddRightGroupbox("Chat",
-				{Icon="message-square",Collapsible=true})gb:AddInput("__ChatName",{Text="Chat display name",Placeholder="What people should call you",Default=Lib:LoadChatName(),MaxLength=24,
-				IgnoreConfig=true,Tooltip="The name shown on your chat messages. Empty = your Roblox display name.",Callback=function (v)Lib:SetChatName(v)end})gb:AddButton({Text="Use my Roblox name",
-				Func=function ()Lib:SetChatName("")local o=Lib.Options.__ChatName if o then o:SetValue("",true)end Lib:Notify({Title="Chat",Text="Using your Roblox display name again.",
-				Type="success",Duration=2.5})end})gb:AddLabel("New messages use this name. Messages you already sent keep the name they had.")end)
-		end return tab
+	return STAGE.Lib_BuildSettingsTab_7(self,window)
 end Lib.BuildSettingsTab=STAGE.Lib_BuildSettingsTab_8 end do
 local P={}Lib.Version="5.0.0"Lib.ChatState={drafts={},favs={},reads={},layout="Discord"}do
 	local loaded,tick=false,0 local function Path()return Lib.ConfigFolder.."/chatstate.json"end function Lib:LoadChatState()
@@ -4369,13 +4354,7 @@ end Chat._HookItem=STAGE.Chat__HookItem_2 STAGE.Lib_CreateChat_9=function (self,
 		chat._p50=true local ok,err=pcall(function ()chat:_InitSidebar()end)if not ok then warn("[External] sidebar: "..tostring(err))end
 	end return chat
 end Lib.CreateChat=STAGE.Lib_CreateChat_9 STAGE.Lib_BuildSettingsTab_9=function (self,window)
-	local tab=STAGE.Lib_BuildSettingsTab_8(self,window)if tab and not tab._p50 then
-		tab._p50=true
-		pcall(function ()local S=Lib:LoadChatState()local sub=tab.Subs[1]local gb for _,g in ipairs(sub.Groupboxes)do if g.Name=="Chat"then gb=g end end gb=gb or sub:AddRightGroupbox(
-		"Chat",{Icon="message-square",Collapsible=true})gb:AddDropdown("ChatLayout",{Text="Chat layout",Values={"Discord","Compact"},Default=S.layout,IgnoreConfig=true,
-		Tooltip="Discord: channel sidebar on the left. Compact: the small single-column chat.",Callback=function (v)S.layout=v=="Compact"and "Compact"or "Discord"Lib:SaveChatState()local c=Lib.
-		ChatObj if c and c._sb then c:_ApplyLayout()end end})end)
-	end return tab
+	return STAGE.Lib_BuildSettingsTab_8(self,window)
 end Lib.BuildSettingsTab=STAGE.Lib_BuildSettingsTab_9 end do
 local P={}Lib.Version="5.1.0"Lib.GroupIcons={}do
 	local loaded,tick=false,0 local function Path()return Lib.ConfigFolder.."/groupicons.json"end function Lib:SaveGroupIcons()
@@ -5221,13 +5200,7 @@ end Chat._RenderSidebar=STAGE.Chat__RenderSidebar_5 STAGE.Lib_CreateChat_13=func
 		end Try("slash commands",function ()chat:_InitSlash()end)Try("presence",function ()chat:_InitPresence()end)
 	end return chat
 end Lib.CreateChat=STAGE.Lib_CreateChat_13 STAGE.Lib_BuildSettingsTab_10=function (self,window)
-	local tab=STAGE.Lib_BuildSettingsTab_9(self,window)if tab and not tab._p55 then
-		tab._p55=true
-		pcall(function ()local ex=Lib:LoadExtras()local sub=tab.Subs[1]local gb for _,g in ipairs(sub.Groupboxes)do if g.Name=="Chat"then gb=g end end gb=gb or sub:AddRightGroupbox(
-		"Chat",{Icon="message-square",Collapsible=true})gb:AddToggle("PresenceCards",{Text="Presence cards",Default=ex.presence,IgnoreConfig=true,
-		Tooltip="Shows what game a friend is in, the server size and a Join button (DM header + sidebar). Your own game is shared with \"Share my game in chat\".",Callback=function (v)ex.presence=v and true or
-		false Lib:SaveExtras()local c=Lib.ChatObj if c then pcall(function ()c:_UpdatePresence(true)end)c:_QueueSidebar()end end})end)
-	end return tab
+	return STAGE.Lib_BuildSettingsTab_9(self,window)
 end Lib.BuildSettingsTab=STAGE.Lib_BuildSettingsTab_10 end do
 local P={}Lib.Version="5.7.0"local LEFTA=Enum.HorizontalAlignment.Left Lib.Skin={MsgStyle="Discord",Independent=true,UiBg="",UiBgT=0.5,ChatBg="",ChatBgT=0.5}do
 		local loaded,tick=false,0 local function Path()return Lib.ConfigFolder.."/skin.json"end function Lib:LoadSkin()
@@ -5328,22 +5301,7 @@ end STAGE.Lib_CreateChat_14=function (self,cfg)
 				chat._p57=true Lib:LoadSkin()pcall(function ()chat:_InitDiscordKeys()end)pcall(function ()Lib:ApplyChatBg()end)
 		end return chat
 end Lib.CreateChat=STAGE.Lib_CreateChat_14 STAGE.Lib_BuildSettingsTab_11=function (self,window)
-		local tab=STAGE.Lib_BuildSettingsTab_10(self,window)if tab and not tab._p57 then
-				tab._p57=true
-				pcall(function ()local sk=Lib:LoadSkin()local sub=tab.Subs[1]local function Box(name,side,icon)for _,g in ipairs(sub.Groupboxes)do if g.Name==name then return g end end return
-				sub:AddGroupbox(name,side,{Icon=icon,Collapsible=true})end local function BgControls(gb,key,tkey,title,id,apply,glass)gb:AddInput("__"..id.."BgId",
-				{Text=title.." background (asset id)",Placeholder="123456789 or rbxassetid://123456789",Default=sk[key],IgnoreConfig=true,MaxLength=120})gb:AddSlider("__"..id.."BgT",
-				{Text=title.." background visibility",Min=5,Max=100,Default=math.floor(sk[tkey]*100+0.5),Suffix="%",IgnoreConfig=true,Callback=function (v)sk[tkey]=v/100 Lib:
-				SaveSkin()apply()end})gb:AddButtonRow({{Text="Apply",Func=function ()local raw=Trim(Lib.Options["__"..id.."BgId"].Value or "")if not BgAsset(raw)then Lib:Notify({Title
-				="Background",Text="That doesn't look like an asset id.",Type="error"})return end sk[key]=raw Lib:SaveSkin()apply()if glass then Lib:_BgGlass()end Lib:Notify({Title="Background",
-				Text=title.." background applied.",Type="success",Duration=2.5})end},{Text="Default",Func=function ()sk[key]=""Lib:SaveSkin()apply()Lib.Options["__"..id.."BgId"]:
-				SetValue("",true)Lib:Notify({Title="Background",Text=title.." background reset to default.",Type="success",Duration=2.5})end},})end local bg=Box("Backgrounds","Left",
-				"image")bg:AddLabel("Use an Image asset id. The menu's UI transparency is raised to 40% on Apply so the image can show.")BgControls(bg,"UiBg","UiBgT","Menu","Ui",
-				function ()Lib:ApplyUiBg()end,true)local cg=Box("Chat","Right","message-square")cg:AddDropdown("ChatMsgStyle",{Text="Message style",Values={"Discord","Bubbles"},
-				Default=sk.MsgStyle,IgnoreConfig=true,Callback=function (v)sk.MsgStyle=v=="Bubbles"and "Bubbles"or "Discord"Lib:SaveSkin()local c=Lib.ChatObj if c then c:_ReloadMessages()end end}
-				)cg:AddToggle("ChatIndependent",{Text="Keep chat & ESP open when menu closes",Default=sk.Independent,IgnoreConfig=true,Callback=function (v)sk.Independent=v and true or false Lib:
-				SaveSkin()Lib:SetVisible(Lib.Visible)end})BgControls(cg,"ChatBg","ChatBgT","Chat","Chat",function ()Lib:ApplyChatBg()end,false)end)
-		end return tab
+	return STAGE.Lib_BuildSettingsTab_10(self,window)
 end Lib.BuildSettingsTab=STAGE.Lib_BuildSettingsTab_11 end do
 local P={}Lib.Version="5.8.0"STAGE.Chat__RenderSegments_2=function (self,item,meta)
 		STAGE.Chat__RenderSegments_1(self,item,meta)if meta.isCard then return end
@@ -6276,11 +6234,7 @@ end Chat.ShowProfile=STAGE.Chat_ShowProfile_6 STAGE.Chat__ProfilePreview_2=funct
 	.fromOffset(8,8)then c.ZIndex=1 end end end)
 	return card
 end Chat._ProfilePreview=STAGE.Chat__ProfilePreview_2 STAGE.Lib_BuildSettingsTab_12=function (self,window)
-	local tab=STAGE.Lib_BuildSettingsTab_11(self,window)if tab and not tab._p65 then
-		tab._p65=true
-		pcall(function ()for _,sub in ipairs(tab.Subs)do for _,gb in ipairs(sub.Groupboxes)do if gb.Name=="Backgrounds"then gb:AddButton({Text="Search images for the menu background",
-		Icon="search",Func=function ()local c=Lib.ChatObj if not c then Lib:Notify({Text="Image search needs the chat.",Type="warn"})return end c:BgSearch("ui")end})end end end end)
-	end return tab
+	return STAGE.Lib_BuildSettingsTab_11(self,window)
 end Lib.BuildSettingsTab=STAGE.Lib_BuildSettingsTab_12 end do
 local P={}Lib.Version="6.6.0"local preGlass,autoGlass,preLoaded=nil,nil,false local function PrePath()return Lib.ConfigFolder.."/bgglass.txt"end local function LoadPre()
 	if preLoaded then return end preLoaded=true if not FsOk()then return end
