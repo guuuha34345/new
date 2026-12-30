@@ -3858,7 +3858,7 @@ Library.Watermark = function(Self, Params, ExtraLogo)
 
             local ShowMobileToggle = Params.MobileButton
             if ShowMobileToggle == nil then
-                ShowMobileToggle = IsMobile
+                ShowMobileToggle = true
             end
 
             local Window = {
@@ -4017,7 +4017,7 @@ Library.Watermark = function(Self, Params, ExtraLogo)
             end
 
             do
-                local BtnPx = IsMobile and 64 or 44
+                local BtnPx = IsMobile and 72 or 46
                 local MobileBtn = Library:Create("TextButton", {
                     Name = "\0",
                     Parent = Library.Holder.Instance,
@@ -4050,8 +4050,9 @@ Library.Watermark = function(Self, Params, ExtraLogo)
                     Parent = MobileBtn.Instance,
                     AnchorPoint = Vector2.new(0.5, 0.5),
                     Position = UDim2.new(0.5, 0, 0.5, 0),
-                    Size = UDim2.new(0.72, 0, 0.72, 0),
+                    Size = UDim2.new(0.76, 0, 0.76, 0),
                     BackgroundTransparency = 1,
+                    ImageColor3 = Color3.fromRGB(255, 255, 255),
                     ScaleType = Enum.ScaleType.Fit,
                     Image = Window.Logo,
                     ZIndex = 201
@@ -4090,6 +4091,22 @@ Library.Watermark = function(Self, Params, ExtraLogo)
                 local mbActiveInput = nil
                 local mbDragStart = nil
                 local mbStartPos = nil
+                local mbInputChangedConn = nil
+
+                local function finishMobilePress()
+                    if not mbDragging then
+                        return
+                    end
+                    mbDragging = false
+                    mbActiveInput = nil
+                    if mbInputChangedConn then
+                        mbInputChangedConn:Disconnect()
+                        mbInputChangedConn = nil
+                    end
+                    if not mbMoved then
+                        Window:SetOpen(not Window.IsOpen)
+                    end
+                end
 
                 Library:Connect(MobileBtn.Instance.InputBegan, function(Input)
                     if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
@@ -4098,6 +4115,15 @@ Library.Watermark = function(Self, Params, ExtraLogo)
                         mbActiveInput = Input
                         mbDragStart = Input.Position
                         mbStartPos = MobileBtn.Instance.Position
+                        if mbInputChangedConn then
+                            mbInputChangedConn:Disconnect()
+                            mbInputChangedConn = nil
+                        end
+                        mbInputChangedConn = Input.Changed:Connect(function()
+                            if Input.UserInputState == Enum.UserInputState.End and mbActiveInput == Input then
+                                finishMobilePress()
+                            end
+                        end)
                     end
                 end)
 
@@ -4136,11 +4162,7 @@ Library.Watermark = function(Self, Params, ExtraLogo)
                     local isMouseEnd = mbActiveInput.UserInputType == Enum.UserInputType.MouseButton1 and Input.UserInputType == Enum.UserInputType.MouseButton1
                     local isTouchEnd = mbActiveInput.UserInputType == Enum.UserInputType.Touch and Input == mbActiveInput
                     if isMouseEnd or isTouchEnd then
-                        mbDragging = false
-                        mbActiveInput = nil
-                        if not mbMoved then
-                            Window:SetOpen(not Window.IsOpen)
-                        end
+                        finishMobilePress()
                     end
                 end)
             end
