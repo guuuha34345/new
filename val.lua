@@ -196,8 +196,8 @@ local Library = {
             ["Text"] = Color3.fromRGB(255, 255, 255),
             ["Inactive Text"] = Color3.fromRGB(152, 148, 154),
             ["Accent"] = Color3.fromRGB(229, 25, 43),
-            ["Outline"] = Color3.fromRGB(58, 18, 24),
-            ["Hovered Element"] = Color3.fromRGB(36, 16, 20),
+            ["Outline"] = Color3.fromRGB(64, 18, 24),
+            ["Hovered Element"] = Color3.fromRGB(38, 16, 20),
         },
         ["Light Pink"] = {
             ["Background"] = Color3.fromRGB(168, 126, 146),
@@ -4122,6 +4122,13 @@ Library.Section = function(Self, Params)
             Name = "\0",
             Parent = Items["Section"].Instance
         })
+
+        Library:Create("UIStroke", {
+            Name = "\0",
+            Parent = Items["Section"].Instance,
+            Color = Library.Theme["Outline"],
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        }):AddToTheme({Color = 'Outline'})
         
         Items["Top"] = Library:Create("Frame", {
             Name = "\0",
