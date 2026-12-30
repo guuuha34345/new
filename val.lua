@@ -460,10 +460,21 @@ local Library = {
             return
         end
 
+        local ColorElapsed = 0
         Library.ColorpickerAnimationConnection = Library:Connect(RunService.RenderStepped, function(DeltaTime)
             if next(Library.AnimatedColorpickers) == nil then
                 return
             end
+
+            if IsMobile then
+                ColorElapsed += DeltaTime
+                if ColorElapsed < 0.033 then
+                    return
+                end
+                DeltaTime = ColorElapsed
+                ColorElapsed = 0
+            end
+
             local RainbowSpeedSum = 0
             local RainbowCount = 0
 
@@ -733,10 +744,12 @@ local Library = {
             [Property] = Visibility and OldTransparency or 1
         }, nil, Object)
 
-        Library:Connect(NewTween.Completed, function()
+        NewTween.Completed:Once(function()
             if not Visibility then 
                 task.wait()
-                Object[Property] = OldTransparency
+                if Object and Object.Parent then
+                    Object[Property] = OldTransparency
+                end
             end
         end)
 
@@ -744,13 +757,27 @@ local Library = {
     end
 
     Library.FadeDescendants = function(Self, Visibility, Callback)
+        if not Self or not Self.Instance then
+            if Callback and type(Callback) == "function" then
+                Callback()
+            end
+            return
+        end
+
+        local Children = Self.Instance:GetDescendants()
+        if #Children > 24 then
+            Self.Instance.Visible = Visibility
+            if Callback and type(Callback) == "function" then
+                Callback()
+            end
+            return
+        end
+
         if Visibility then 
             Self.Instance.Visible = true 
         end
 
         local NewTween 
-
-        local Children = Self.Instance:GetDescendants()
         table.insert(Children, Self.Instance)
 
         for _, Child in Children do 
@@ -778,12 +805,14 @@ local Library = {
             return
         end
 
-        Library:Connect(NewTween.Completed, function()
+        NewTween.Completed:Once(function()
             if Callback and type(Callback) == "function" then 
                 Callback()
             end
 
-            Self.Instance.Visible = Visibility
+            if Self.Instance then
+                Self.Instance.Visible = Visibility
+            end
         end)
     end
 
@@ -799,46 +828,60 @@ local Library = {
         local StartPosition 
     
         local Set = function(Input)
-            local DragDelta = Input.Position - DragStart
+            local UiScaleObj = Gui.Parent and Gui.Parent:FindFirstChildOfClass("UIScale")
+            local UiScale = (UiScaleObj and UiScaleObj.Scale > 0) and UiScaleObj.Scale or 1
+
+            local DragDelta = (Input.Position - DragStart) / UiScale
             local NewX = StartPosition.X.Offset + DragDelta.X
             local NewY = StartPosition.Y.Offset + DragDelta.Y
 
-            local ScreenSize = Gui.Parent.AbsoluteSize
-            local GuiSize = Gui.AbsoluteSize
+            local ScreenSize = Gui.Parent and (Gui.Parent.AbsoluteSize / UiScale) or Vector2.new(1920, 1080)
+            local GuiSize = Gui.AbsoluteSize / UiScale
     
-            NewX = math.clamp(NewX, 0, ScreenSize.X - GuiSize.X)
-            NewY = math.clamp(NewY, 0, ScreenSize.Y - GuiSize.Y)
+            NewX = math.clamp(NewX, 0, math.max(0, ScreenSize.X - GuiSize.X))
+            NewY = math.clamp(NewY, 0, math.max(0, ScreenSize.Y - GuiSize.Y))
     
-            Self:Tween({Position = UDim2.new(0, NewX, 0, NewY)}, TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out))
+            Gui.Position = UDim2.new(0, NewX, 0, NewY)
         end
     
         local InputChanged
+        local ActiveInput = nil
     
         Library:Connect(HandleInstance.InputBegan, function(Input)
             if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
                 Dragging = true
+                ActiveInput = Input
                 DragStart = Input.Position
                 StartPosition = Gui.Position
     
                 if InputChanged then 
-                    return
+                    InputChanged:Disconnect()
+                    InputChanged = nil
                 end
     
                 InputChanged = Input.Changed:Connect(function()
                     if Input.UserInputState == Enum.UserInputState.End then
-                        Dragging = false
-                        InputChanged:Disconnect()
-                        InputChanged = nil
+                        if ActiveInput == Input then
+                            Dragging = false
+                            ActiveInput = nil
+                        end
+                        if InputChanged then
+                            InputChanged:Disconnect()
+                            InputChanged = nil
+                        end
                     end
                 end)
             end
         end)
     
         Library:Connect(UserInputService.InputChanged, function(Input)
-            if Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then
-                if Dragging then
-                    Set(Input)
-                end
+            if not Dragging or not ActiveInput then
+                return
+            end
+            local isMouseMove = ActiveInput.UserInputType == Enum.UserInputType.MouseButton1 and Input.UserInputType == Enum.UserInputType.MouseMovement
+            local isTouchMove = ActiveInput.UserInputType == Enum.UserInputType.Touch and Input == ActiveInput
+            if isMouseMove or isTouchMove then
+                Set(Input)
             end
         end)
     
@@ -852,10 +895,13 @@ local Library = {
 
         local Gui = Self.Instance
         local AbsPos = Gui.AbsolutePosition
+        local UiScaleObj = Gui.Parent and Gui.Parent:FindFirstChildOfClass("UIScale")
+        local UiScale = (UiScaleObj and UiScaleObj.Scale > 0) and UiScaleObj.Scale or 1
+        local OffsetY = (Library.Holder and Library.Holder.Instance and Library.Holder.Instance.IgnoreGuiInset) and 0 or GuiInset
 
         Gui.AnchorPoint = Vector2.new(0, 0)
         task.wait()
-        Gui.Position = UDim2.new(0, AbsPos.X, 0, AbsPos.Y + GuiInset)
+        Gui.Position = UDim2.new(0, math.max(0, AbsPos.X / UiScale), 0, math.max(0, (AbsPos.Y + OffsetY) / UiScale))
     end
 
     Library.MakeResizeable = function(Self, Minimum)
@@ -959,14 +1005,21 @@ local Library = {
             end
         end)
 
-        Library:Connect(RunService.RenderStepped, function()
+        Library:Connect(UserInputService.InputChanged, function(Input)
             if not Resizing or not CurrentSide then 
                 return 
             end
 
+            if Input.UserInputType ~= Enum.UserInputType.MouseMovement and Input.UserInputType ~= Enum.UserInputType.Touch then
+                return
+            end
+
+            local UiScaleObj = Gui.Parent and Gui.Parent:FindFirstChildOfClass("UIScale")
+            local UiScale = (UiScaleObj and UiScaleObj.Scale > 0) and UiScaleObj.Scale or 1
+
             local MouseLocation = UserInputService:GetMouseLocation()
-            local dx = MouseLocation.X - StartMouse.X
-            local dy = MouseLocation.Y - StartMouse.Y
+            local dx = (MouseLocation.X - StartMouse.X) / UiScale
+            local dy = (MouseLocation.Y - StartMouse.Y) / UiScale
         
             local x, y = StartPosition.X, StartPosition.Y
             local w, h = StartSize.X, StartSize.Y
@@ -996,8 +1049,8 @@ local Library = {
                 h = Minimum.Y
             end
         
-            Self:Tween({Position = UDim2.fromOffset(x, y)}, TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out))
-            Self:Tween({Size = UDim2.fromOffset(w, h)}, TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out))
+            Gui.Position = UDim2.fromOffset(x, y)
+            Gui.Size = UDim2.fromOffset(w, h)
         end)
     end
 
@@ -3632,7 +3685,7 @@ Library.Watermark = function(Self, Params, ExtraLogo)
             local SpinSpeed = math.rad(35)
 
             local UpdateCamera = function()
-                Library:Tween({CFrame = CFrame.new(Vector3.new(0, 2, Zoom), Vector3.new(0, 1, 0))}, nil, ViewportCamera)
+                ViewportCamera.CFrame = CFrame.new(Vector3.new(0, 2, Zoom), Vector3.new(0, 1, 0))
             end
 
             local SetupModel = function(Character)
@@ -3733,6 +3786,18 @@ Library.Watermark = function(Self, Params, ExtraLogo)
             end)
 
             Library:Connect(RunService.RenderStepped, function(DeltaTime)
+                if not Items["ESPPreview"].Instance.Visible then
+                    return
+                end
+
+                if ESPPreview.Window and not ESPPreview.Window.IsOpen then
+                    return
+                end
+
+                if not IsRotating and not ESPPreview.Spinning and YawVelocity == 0 and PitchVelocity == 0 then
+                    return
+                end
+
                 if not IsRotating then
                     if ESPPreview.Spinning then
                         Yaw = Yaw + SpinSpeed * DeltaTime
@@ -3791,6 +3856,11 @@ Library.Watermark = function(Self, Params, ExtraLogo)
         Library.Window = function(Self, Params)
             Params = Params or { }
 
+            local ShowMobileToggle = Params.MobileButton
+            if ShowMobileToggle == nil then
+                ShowMobileToggle = IsMobile
+            end
+
             local Window = {
                 Name = Params.Name or Params.name or "Window",
                 SubName = Params.SubName or Params.subname or "",
@@ -3798,15 +3868,19 @@ Library.Watermark = function(Self, Params, ExtraLogo)
                 ScreenGui = Library.Holder.Instance,
 
                 IsOpen = true,
+                HasNativeMobileToggle = true,
                 Pages = { },
                 Items = { }
             }
 
             local Items = { } do 
                 if IsMobile then 
+                    local Cam = workspace.CurrentCamera
+                    local ViewY = (Cam and Cam.ViewportSize.Y > 0) and Cam.ViewportSize.Y or 500
+                    local FitScale = math.clamp((ViewY - 40) / 560, 0.45, 0.65)
                     Library:Create("UIScale", {
                         Parent = Library.Holder.Instance,
-                        Scale = 0.65
+                        Scale = FitScale
                     })
                 end
 
@@ -3942,7 +4016,142 @@ Library.Watermark = function(Self, Params, ExtraLogo)
                 Window.Items = Items
             end
 
+            do
+                local BtnPx = IsMobile and 64 or 44
+                local MobileBtn = Library:Create("TextButton", {
+                    Name = "\0",
+                    Parent = Library.Holder.Instance,
+                    Position = UDim2.new(0, 16, 0, IsMobile and 110 or 76),
+                    Size = UDim2.fromOffset(BtnPx, BtnPx),
+                    BackgroundColor3 = Library.Theme["Background"],
+                    BorderSizePixel = 0,
+                    AutoButtonColor = false,
+                    Text = "",
+                    Visible = ShowMobileToggle,
+                    ZIndex = 200
+                }):AddToTheme({BackgroundColor3 = "Background"})
+
+                Library:Create("UICorner", {
+                    Name = "\0",
+                    Parent = MobileBtn.Instance,
+                    CornerRadius = UDim.new(0, 10)
+                })
+
+                local MobileStroke = Library:Create("UIStroke", {
+                    Name = "\0",
+                    Parent = MobileBtn.Instance,
+                    Color = Library.Theme.Accent,
+                    Thickness = 1.6,
+                    ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                }):AddToTheme({Color = "Accent"})
+
+                local MobileIcon = Library:Create("ImageLabel", {
+                    Name = "\0",
+                    Parent = MobileBtn.Instance,
+                    AnchorPoint = Vector2.new(0.5, 0.5),
+                    Position = UDim2.new(0.5, 0, 0.5, 0),
+                    Size = UDim2.new(0.72, 0, 0.72, 0),
+                    BackgroundTransparency = 1,
+                    ScaleType = Enum.ScaleType.Fit,
+                    Image = Window.Logo,
+                    ZIndex = 201
+                })
+
+                Library:Create("UICorner", {
+                    Name = "\0",
+                    Parent = MobileIcon.Instance,
+                    CornerRadius = UDim.new(0, 6)
+                })
+
+                local StatusDot = Library:Create("Frame", {
+                    Name = "\0",
+                    Parent = MobileBtn.Instance,
+                    AnchorPoint = Vector2.new(1, 0),
+                    Position = UDim2.new(1, -5, 0, 5),
+                    Size = UDim2.fromOffset(IsMobile and 9 or 7, IsMobile and 9 or 7),
+                    BackgroundColor3 = Library.Theme.Accent,
+                    BorderSizePixel = 0,
+                    ZIndex = 202
+                }):AddToTheme({BackgroundColor3 = "Accent"})
+
+                Library:Create("UICorner", {
+                    Name = "\0",
+                    Parent = StatusDot.Instance,
+                    CornerRadius = UDim.new(1, 0)
+                })
+
+                Window.MobileButton = MobileBtn
+                Window.Items["MobileButton"] = MobileBtn
+                Window.Items["MobileButtonStroke"] = MobileStroke
+                Window.Items["MobileButtonDot"] = StatusDot
+
+                local mbDragging = false
+                local mbMoved = false
+                local mbActiveInput = nil
+                local mbDragStart = nil
+                local mbStartPos = nil
+
+                Library:Connect(MobileBtn.Instance.InputBegan, function(Input)
+                    if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+                        mbDragging = true
+                        mbMoved = false
+                        mbActiveInput = Input
+                        mbDragStart = Input.Position
+                        mbStartPos = MobileBtn.Instance.Position
+                    end
+                end)
+
+                Library:Connect(UserInputService.InputChanged, function(Input)
+                    if not mbDragging or not mbActiveInput then
+                        return
+                    end
+                    local isMouseMove = mbActiveInput.UserInputType == Enum.UserInputType.MouseButton1 and Input.UserInputType == Enum.UserInputType.MouseMovement
+                    local isTouchMove = mbActiveInput.UserInputType == Enum.UserInputType.Touch and Input == mbActiveInput
+                    if not isMouseMove and not isTouchMove then
+                        return
+                    end
+
+                    local RawDelta = Input.Position - mbDragStart
+                    if RawDelta.Magnitude > 8 then
+                        mbMoved = true
+                    end
+
+                    if mbMoved then
+                        local Gui = MobileBtn.Instance
+                        local UiScaleObj = Gui.Parent and Gui.Parent:FindFirstChildOfClass("UIScale")
+                        local UiScale = (UiScaleObj and UiScaleObj.Scale > 0) and UiScaleObj.Scale or 1
+                        local Delta = RawDelta / UiScale
+                        local ScreenSize = Gui.Parent and (Gui.Parent.AbsoluteSize / UiScale) or Vector2.new(1920, 1080)
+                        local GuiSize = Gui.AbsoluteSize / UiScale
+                        local NewX = math.clamp(mbStartPos.X.Offset + Delta.X, 0, math.max(0, ScreenSize.X - GuiSize.X))
+                        local NewY = math.clamp(mbStartPos.Y.Offset + Delta.Y, 0, math.max(0, ScreenSize.Y - GuiSize.Y))
+                        Gui.Position = UDim2.new(0, NewX, 0, NewY)
+                    end
+                end)
+
+                Library:Connect(UserInputService.InputEnded, function(Input)
+                    if not mbDragging or not mbActiveInput then
+                        return
+                    end
+                    local isMouseEnd = mbActiveInput.UserInputType == Enum.UserInputType.MouseButton1 and Input.UserInputType == Enum.UserInputType.MouseButton1
+                    local isTouchEnd = mbActiveInput.UserInputType == Enum.UserInputType.Touch and Input == mbActiveInput
+                    if isMouseEnd or isTouchEnd then
+                        mbDragging = false
+                        mbActiveInput = nil
+                        if not mbMoved then
+                            Window:SetOpen(not Window.IsOpen)
+                        end
+                    end
+                end)
+            end
+
             local Debounce = false
+
+            function Window:SetMobileButtonVisible(Bool)
+                if Window.MobileButton and Window.MobileButton.Instance then
+                    Window.MobileButton.Instance.Visible = Bool and true or false
+                end
+            end
 
             function Window:SetOpen(Bool)
                 if Debounce then 
@@ -3952,6 +4161,15 @@ Library.Watermark = function(Self, Params, ExtraLogo)
                 Debounce = true 
 
                 Window.IsOpen = Bool
+                if Window.Items["MobileButtonStroke"] and Window.Items["MobileButtonStroke"].Instance then
+                    Window.Items["MobileButtonStroke"]:ChangeItemTheme({Color = Bool and "Accent" or "Outline"})
+                    Window.Items["MobileButtonStroke"].Instance.Color = Bool and Library.Theme.Accent or Library.Theme.Outline
+                end
+                if Window.Items["MobileButtonDot"] and Window.Items["MobileButtonDot"].Instance then
+                    Window.Items["MobileButtonDot"]:ChangeItemTheme({BackgroundColor3 = Bool and "Accent" or "Inactive Text"})
+                    Window.Items["MobileButtonDot"].Instance.BackgroundColor3 = Bool and Library.Theme.Accent or Library.Theme["Inactive Text"]
+                end
+
                 Items["MainFrame"]:FadeDescendants(Bool, function()
                     Debounce = false
                 end)
@@ -4923,6 +5141,7 @@ end
                 local Start = Slider.DisplayValue
                 local Goal = NewValue
                 local Duration = 0.18
+                local LastText = nil
 
                 local Clock = tick()
 
@@ -4933,8 +5152,11 @@ end
                     local Current = Start + (Goal - Start) * Alpha
 
                     local Rounded = Library:Round(Current, Slider.Decimals)
-
-                    Items["Value"].Instance.Text = string.format("%s%s", Rounded, Slider.Suffix)
+                    local Formatted = string.format("%s%s", Rounded, Slider.Suffix)
+                    if Formatted ~= LastText then
+                        LastText = Formatted
+                        Items["Value"].Instance.Text = Formatted
+                    end
 
                     if Alpha >= 1 then
                         Slider.DisplayValue = Goal
