@@ -1,4 +1,4 @@
---[[
+]--[[
     Made by samet
     Example is at the bottom.
 
@@ -186,6 +186,101 @@ local Library = {
 
     if isfile and not isfile(Library.Directory .. "/autoload.json") then
         SafeLibraryWriteFile(Library.Directory .. "/autoload.json", "")
+    end
+
+    Library.Images = {
+        ["TravelExplore"] = { "TravelExplore.png", "https://github.com/xdomestos1-art/innnnnnn/blob/main/icons/TravelExplore.png?raw=true" },
+        ["Forward"] = { "Forward.png", "https://github.com/xdomestos1-art/innnnnnn/blob/main/icons/Forward.png?raw=true" },
+        ["DeployedCodeAccount"] = { "DeployedCodeAccount.png", "https://github.com/xdomestos1-art/innnnnnn/blob/main/icons/DeployedCodeAccount.png?raw=true" },
+        ["Tune"] = { "Tune.png", "https://github.com/xdomestos1-art/innnnnnn/blob/main/icons/Tune.png?raw=true" },
+        ["GlobePublic"] = { "GlobePublic.png", "https://github.com/xdomestos1-art/innnnnnn/blob/main/icons/GlobePublic.png?raw=true" },
+        ["GroupSearch"] = { "GroupSearch.png", "https://github.com/xdomestos1-art/innnnnnn/blob/main/icons/GroupSearch.png?raw=true" },
+        ["Pen"] = { "Pen.png", "https://github.com/xdomestos1-art/innnnnnn/blob/main/icons/Pen.png?raw=true" },
+    }
+
+    local function IsValidImagePayload(Data)
+        if type(Data) ~= "string" or #Data < 8 then
+            return false
+        end
+
+        local Sig4 = Data:sub(1, 4)
+        return Sig4 == "\137PNG" or Data:sub(1, 3) == "\255\216\255" or Sig4 == "RIFF"
+    end
+
+    Library.GetImage = function(Self, Image)
+        if type(Image) ~= "string" or Image == "" then
+            return nil
+        end
+
+        local ImageData = Self.Images and Self.Images[Image]
+        if not ImageData then
+            return nil
+        end
+
+        local AssetsFolder = Self.Directory .. Self.Folders.Assets
+        SafeLibraryMakeFolder(Self.Directory)
+        SafeLibraryMakeFolder(AssetsFolder)
+
+        local AssetPath = AssetsFolder .. "/" .. ImageData[1]
+        local HasValidFile = false
+
+        if isfile and readfile and isfile(AssetPath) then
+            local okRead, existing = pcall(readfile, AssetPath)
+            if okRead and IsValidImagePayload(existing) then
+                HasValidFile = true
+            end
+        end
+
+        if not HasValidFile and ImageData[2] and ImageData[2] ~= "" then
+            local okGet, body = pcall(function()
+                return game:HttpGet(ImageData[2])
+            end)
+            if okGet and IsValidImagePayload(body) then
+                if SafeLibraryWriteFile(AssetPath, body) then
+                    HasValidFile = true
+                end
+            end
+        end
+
+        if HasValidFile and getcustomasset then
+            local okAsset, assetUri = pcall(getcustomasset, AssetPath)
+            if okAsset and type(assetUri) == "string" and assetUri ~= "" then
+                return assetUri
+            end
+        end
+
+        return nil
+    end
+
+    Library.ResolveIcon = function(Self, Icon)
+        if Icon == nil or Icon == "" then
+            return ""
+        end
+
+        if type(Icon) == "number" then
+            return "rbxassetid://" .. tostring(Icon)
+        end
+
+        if type(Icon) ~= "string" then
+            return ""
+        end
+
+        if Self.Images and Self.Images[Icon] then
+            local Resolved = Self:GetImage(Icon)
+            if Resolved and Resolved ~= "" then
+                return Resolved
+            end
+        end
+
+        if Icon:find("://") or Icon:find("^https?://") or Icon:find("^rbxasset") then
+            return Icon
+        end
+
+        if Icon:match("^%d+$") then
+            return "rbxassetid://" .. Icon
+        end
+
+        return Icon
     end
 
     local Themes = {
@@ -3862,7 +3957,7 @@ Library.Watermark = function(Self, Params, ExtraLogo)
 
             local Page = {
                 Name = Params.Name or Params.name or "Page",
-                Icon = Params.Icon or Params.icon or "",
+                Icon = Library:ResolveIcon(Params.Icon or Params.icon or ""),
 
                 Window = Self,
                 ColumnsData = { },
@@ -3898,9 +3993,10 @@ Library.Watermark = function(Self, Params, ExtraLogo)
                     Parent = Items["Inactive"].Instance,
                     ImageColor3 = Library.Theme["Inactive Text"],
                     AnchorPoint = Vector2.new(0, 0.5),
+                    ScaleType = Enum.ScaleType.Fit,
                     Image = Page.Icon,
                     BackgroundTransparency = 1,
-                    Position = UDim2.new(0, 0, 0.5, 1),
+                    Position = UDim2.new(0, 0, 0.5, 0),
                     Size = UDim2.new(0, 20, 0, 20),
                     BorderSizePixel = 0
                 }):AddToTheme({ImageColor3 = 'Inactive Text'})
@@ -3925,8 +4021,8 @@ Library.Watermark = function(Self, Params, ExtraLogo)
                 Library:Create("UIPadding", {
                     Name = "\0",
                     Parent = Items["Inactive"].Instance,
-                    PaddingRight = UDim.new(0, 8),
-                    PaddingLeft = UDim.new(0, 8)
+                    PaddingRight = UDim.new(0, 7),
+                    PaddingLeft = UDim.new(0, 7)
                 })                
 
                 Items["Page"] = Library:Create("Frame", {
