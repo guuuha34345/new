@@ -1,4 +1,4 @@
-]--[[
+--[[
     Made by samet
     Example is at the bottom.
 
@@ -198,6 +198,26 @@ local Library = {
         ["Pen"] = { "Pen.png", "https://github.com/xdomestos1-art/innnnnnn/blob/main/icons/Pen.png?raw=true" },
     }
 
+    Library.LucideIcons = {
+        ["home"] = "rbxassetid://109841253338329",
+        ["main"] = "rbxassetid://109841253338329",
+        ["swords"] = "rbxassetid://99199363807265",
+        ["combat"] = "rbxassetid://99199363807265",
+        ["crosshair"] = "rbxassetid://83752373575368",
+        ["eye"] = "rbxassetid://127234874352422",
+        ["visuals"] = "rbxassetid://127234874352422",
+        ["user"] = "rbxassetid://114567720540659",
+        ["player"] = "rbxassetid://114567720540659",
+        ["car"] = "rbxassetid://91451724283877",
+        ["wrench"] = "rbxassetid://85345725497834",
+        ["misc"] = "rbxassetid://85345725497834",
+        ["globe"] = "rbxassetid://7733954760",
+        ["settings"] = "rbxassetid://77861834748434",
+        ["sliders"] = "rbxassetid://7734058803",
+        ["money"] = "rbxassetid://74567340201672",
+        ["map"] = "rbxassetid://137091405832737",
+    }
+
     local function IsValidImagePayload(Data)
         if type(Data) ~= "string" or #Data < 8 then
             return false
@@ -263,6 +283,13 @@ local Library = {
 
         if type(Icon) ~= "string" then
             return ""
+        end
+
+        if Self.LucideIcons then
+            local LucideHit = Self.LucideIcons[string.lower(Icon)]
+            if LucideHit then
+                return LucideHit
+            end
         end
 
         if Self.Images and Self.Images[Icon] then
@@ -6548,7 +6575,7 @@ end
         end
 
         Library.Init = function(Self)
-            local SettingsPage = Self:Page({Name = "Settings", Icon = "rbxassetid://71354798783833"})
+            local SettingsPage = Self:Page({Name = "Settings", Icon = "rbxassetid://77861834748434"})
 
             local ConfigName
             local ConfigSelected
