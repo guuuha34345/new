@@ -1987,6 +1987,7 @@ evenesce.GetConfig = function(p149, p150)
 
 	t10.Accent = evenesce.Theme.Accent:ToHex()
 	t9.__theme = t10
+	t9.__menuKeybind = typeof(evenesce.MenuKeybind) == "EnumItem" and evenesce.MenuKeybind.Name or nil
 	t9.__created = p150 or os.date("%d.%m.%Y")
 
 	return v5:JSONEncode(t9)
@@ -2019,6 +2020,20 @@ evenesce.LoadConfig = function(p151, p152)
 
 		v27()
 		evenesce.ThemeDirty = true
+	end
+
+	if type(data.__menuKeybind) == "string" then
+		local okK, kc = pcall(function()
+			return Enum.KeyCode[data.__menuKeybind]
+		end)
+
+		if okK and kc then
+			evenesce.MenuKeybind = kc
+
+			if evenesce.RefreshMenuKeybind then
+				pcall(evenesce.RefreshMenuKeybind)
+			end
+		end
 	end
 
 	evenesce.Silent = false
@@ -4184,6 +4199,10 @@ evenesce.Window = function(p284, p285)
 		end
 	end
 	evenesce:Connect(v3.InputBegan, function(p292, p293)
+		if evenesce.ListeningMenuKey or (evenesce.MenuKeybindCooldown and os.clock() - evenesce.MenuKeybindCooldown < 0.15) then
+			return
+		end
+
 		if p293 then
 			return
 		end
@@ -4192,7 +4211,7 @@ evenesce.Window = function(p284, p285)
 			return
 		end
 
-		if p292.KeyCode == evenesce.MenuKeybind then
+		if p292.UserInputType == Enum.UserInputType.Keyboard and p292.KeyCode == evenesce.MenuKeybind then
 			window:SetOpen(not window.IsOpen)
 		end
 	end)
@@ -5164,7 +5183,7 @@ evenesce.Window = function(p284, p285)
 	local v632 = v140({
 		Parent = evenesce.UnusedHolder.Instance,
 		Visible = false,
-		Size = UDim2.fromOffset(220, 264),
+		Size = UDim2.fromOffset(220, 296),
 		Color = "Section",
 		Round = 10,
 		Z = 45
@@ -5420,6 +5439,116 @@ evenesce.Window = function(p284, p285)
 			window.GlobalChatObj:SetVisibility(evenesce.GlobalChatEnabled)
 		end
 	end)
+
+	local keySetRow = v635(258, "key-round", "Menu Keybind")
+	local keyPill = v140({
+		Parent = keySetRow.Instance,
+		Anchor = Vector2.new(1, 0.5),
+		Pos = UDim2.new(1, 0, 0.5, 0),
+		Size = UDim2.fromOffset(66, 22),
+		Color = "Element",
+		Round = 6,
+		Z = 47
+	})
+	local keyPillStroke = evenesce:Create("UIStroke", {
+		Parent = keyPill.Instance,
+		Color = evenesce.Theme.Line,
+		Thickness = 1
+	}):AddToTheme({ Color = "Line" })
+	local keyPillLbl = v142({
+		Parent = keyPill.Instance,
+		Text = "",
+		TextSize = 11,
+		Pos = UDim2.fromOffset(4, 0),
+		Size = UDim2.new(1, -8, 1, 0),
+		Align = Enum.TextXAlignment.Center,
+		Color = "DimText",
+		Truncate = true,
+		Z = 48
+	})
+
+	local ShortMenuKeys = {
+		RightShift = "RShift",
+		LeftShift = "LShift",
+		RightControl = "RCtrl",
+		LeftControl = "LCtrl",
+		RightAlt = "RAlt",
+		LeftAlt = "LAlt",
+		Insert = "Ins",
+		Delete = "Del",
+		Backspace = "Back",
+		Return = "Enter",
+		CapsLock = "Caps",
+		PageUp = "PgUp",
+		PageDown = "PgDn",
+	}
+
+	local function FormatMenuKey(kc)
+		if typeof(kc) ~= "EnumItem" then
+			return "None"
+		end
+		return ShortMenuKeys[kc.Name] or kc.Name
+	end
+
+	local listenMenuStamp = 0
+	local function SetListeningMenuKey(state)
+		evenesce.ListeningMenuKey = state == true
+		if evenesce.ListeningMenuKey then
+			listenMenuStamp = os.clock()
+			keyPillLbl.Instance.Text = "..."
+			keyPillLbl:ChangeItemTheme({ TextColor3 = "Text" })
+			keyPillStroke:ChangeItemTheme({ Color = "Accent" })
+			evenesce:Tween({ TextColor3 = evenesce.Theme.Text }, nil, keyPillLbl.Instance)
+			evenesce:Tween({ Color = evenesce.Theme.Accent }, nil, keyPillStroke.Instance)
+		else
+			keyPillLbl.Instance.Text = FormatMenuKey(evenesce.MenuKeybind)
+			keyPillLbl:ChangeItemTheme({ TextColor3 = "DimText" })
+			keyPillStroke:ChangeItemTheme({ Color = "Line" })
+			evenesce:Tween({ TextColor3 = evenesce.Theme.DimText }, nil, keyPillLbl.Instance)
+			evenesce:Tween({ Color = evenesce.Theme.Line }, nil, keyPillStroke.Instance)
+		end
+	end
+
+	local function RefreshMenuKeyLabel()
+		if not evenesce.ListeningMenuKey then
+			keyPillLbl.Instance.Text = FormatMenuKey(evenesce.MenuKeybind)
+		end
+	end
+
+	evenesce.RefreshMenuKeybind = RefreshMenuKeyLabel
+	keyPillLbl.Instance.Text = FormatMenuKey(evenesce.MenuKeybind)
+
+	v147(keySetRow.Instance, 49):Connect("MouseButton1Down", function()
+		SetListeningMenuKey(not evenesce.ListeningMenuKey)
+	end)
+
+	evenesce:Connect(v3.InputBegan, function(inp)
+		if not evenesce.ListeningMenuKey then
+			return
+		end
+		if os.clock() - listenMenuStamp < 0.08 then
+			return
+		end
+		if inp.UserInputType == Enum.UserInputType.Keyboard then
+			if inp.KeyCode ~= Enum.KeyCode.Escape and inp.KeyCode ~= Enum.KeyCode.Unknown then
+				evenesce.MenuKeybind = inp.KeyCode
+				evenesce.MenuKeybindCooldown = os.clock()
+			end
+			SetListeningMenuKey(false)
+		elseif inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.MouseButton2 then
+			if not evenesce:IsMouseOverFrame(keySetRow) then
+				SetListeningMenuKey(false)
+			end
+		end
+	end)
+
+	v633.OnState = function(isOpen)
+		if isOpen then
+			RefreshMenuKeyLabel()
+		elseif evenesce.ListeningMenuKey then
+			SetListeningMenuKey(false)
+		end
+	end
 
 	window.GlobalChat = function(selfWin, Params)
 		if window.GlobalChatObj then
