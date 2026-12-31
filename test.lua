@@ -6,7 +6,7 @@ local function PickFont(...)
 				local ok,f=pcall(function ()return Enum.Font[n]end)if ok and f then return f end
 		end return Enum.Font.Gotham
 end
-local EXTERNAL_LOGO="rbxthumb://type=Asset&id=135413728780884&w=420&h=420"
+local EXTERNAL_LOGO="rbxassetid://115171463039162"
 local Lib={__IsAether=true,ExternalLogo=EXTERNAL_LOGO,Version="4.0.0",Name="External",ConfigFolder="External",Flags={},Options={},Toggles={},Registry={},Connections={},Keybinds={},Panels={},Rainbows={},
 Unloaded=false,Visible=true,Popup=nil,Scale=1,NotifyEnabled=true,UserScaled=false,ESPOptions={},ESPHooks={},PreviewTarget=nil,ImgAssets={},PreviewCache={},BlockList={},
 LinkPreviews=true,ShowImages=true,ShareServer=true,Touch=UIS.TouchEnabled and not UIS.KeyboardEnabled,ToggleKey=Enum.KeyCode.RightShift,Font=PickFont("BuilderSansMedium",
@@ -251,11 +251,11 @@ end local function ToAsset(i)if type(i)=="number"then return "rbxassetid://"..i 
 						end
 				end
 		end IconCache[name]=res return res or nil
-end local function IsBrandLogo(name)local s=tostring(name or "")return s=="external"or s=="logo"or s:find("135413728780884",1,true)~=nil end
+end local function IsBrandLogo(name)local s=tostring(name or "")return s=="external"or s=="logo"or s:find("115171463039162",1,true)~=nil end
 STAGE.Lib_Icon_1=function (name,size,key,props,fallback)
 		local isBrand=IsBrandLogo(name)
-		local baseProps=isBrand and {Size=UDim2.fromOffset(size,size),ImageColor3=Color3.new(1,1,1),ScaleType=Enum.ScaleType.Fit}or {Size=UDim2.fromOffset(size,size),Theme={ImageColor3=key or "SubText"}}
-		local img=New("ImageLabel",Merge(baseProps,props))if isBrand then img:SetAttribute("FullColorLogo",true)Corner(img,math.max(4,math.floor(size*0.24+0.5)))end local r=ResolveIcon(name)if r then
+		local baseProps=isBrand and {Size=UDim2.fromOffset(size,size),ImageColor3=Color3.new(1,1,1),ScaleType=Enum.ScaleType.Fit,ResampleMode=Enum.ResamplerMode.Default}or {Size=UDim2.fromOffset(size,size),Theme={ImageColor3=key or "SubText"}}
+		local img=New("ImageLabel",Merge(baseProps,props))if isBrand then img:SetAttribute("FullColorLogo",true)end local r=ResolveIcon(name)if r then
 				img.Image=ToAsset(r.Image)if r.Pos then img.ImageRectOffset=r.Pos end if r.Size then img.ImageRectSize=r.Size end
 		else
 				New("TextLabel",{Text=fallback or "•",Font=Lib.FontBold,TextSize=math.max(size-2,8),Size=UDim2.fromScale(1,1),Theme={TextColor3=key or "SubText"},Parent=img})
@@ -495,11 +495,11 @@ end STAGE.Lib_CreateWindow_1=function (self,cfg)
 		New("Frame",{Size=UDim2.new(0,1,1,0),Position=UDim2.fromOffset(SW,0),Theme={BackgroundColor3="Stroke"},Parent=main})
 		local brand=New("Frame",{Size=UDim2.new(1,0,0,52),BackgroundTransparency=1,Parent=side})
 		local dragOpts={Check=function ()return not win.Locked end,OnMove=function ()win.Dragged=true end,OnEnd=function ()win:Clamp()end}self:MakeDraggable(brand,main,dragOpts)
-		local logoSz=IsBrandLogo(cfg.Icon)and (win.Compact and 30 or 26)or 20
-		win.Logo=Lib.Icon(cfg.Icon,logoSz,"Accent",{AnchorPoint=Vector2.new(0.5,0.5),Position=win.Compact and UDim2.fromScale(0.5,0.5)or UDim2.new(0,24,0.5,0),Parent=brand},
+		local logoSz=IsBrandLogo(cfg.Icon)and (win.Compact and 40 or 36)or 20
+		win.Logo=Lib.Icon(cfg.Icon,logoSz,"Accent",{AnchorPoint=Vector2.new(0.5,0.5),Position=win.Compact and UDim2.fromScale(0.5,0.5)or UDim2.new(0,26,0.5,0),Parent=brand},
 		tostring(cfg.Title):sub(1,1):upper())
 		if not win.Compact then
-				win.BrandLabel=New("TextLabel",{Text=cfg.Title,Font=Lib.FontBold,TextSize=15,Size=UDim2.new(1,-52,1,0),Position=UDim2.fromOffset(42,0),TextXAlignment=LEFT,
+				win.BrandLabel=New("TextLabel",{Text=cfg.Title,Font=Lib.FontBold,TextSize=15,Size=UDim2.new(1,-56,1,0),Position=UDim2.fromOffset(48,0),TextXAlignment=LEFT,
 				TextTruncate=Enum.TextTruncate.AtEnd,Parent=brand})
 		end if win.Compact then Lib:AddTooltip(brand,cfg.Title)end win.TabList=New("Frame",{Position=UDim2.fromOffset(8,56),Size=UDim2.new(1,-16,1,-64),BackgroundTransparency=1,Parent=side})
 		List(win.TabList,3)
@@ -639,7 +639,7 @@ end function Lib:CreateMobileButton()
 		local btn=New("TextButton",{Name="MobileToggle",Text="",Size=UDim2.fromOffset(46,46),Position=UDim2.new(0,14,0.55,0),BackgroundTransparency=0,ZIndex=20,
 		Theme={BackgroundColor3="Surface"},Parent=self.Gui})
 		Corner(btn,12)Stroke(btn,"Accent",1.2,0.25)local win=self.MainWindow local ico=(win and win.Cfg.Icon)or "external"
-		Lib.Icon(ico,IsBrandLogo(ico)and 30 or 22,"Accent",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),ZIndex=21,Parent=btn})
+		Lib.Icon(ico,IsBrandLogo(ico)and 36 or 22,"Accent",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),ZIndex=21,Parent=btn})
 		self:MakeDraggable(btn,btn,{OnTap=function ()Lib:ToggleVisible()end})self.MobileButton=btn return btn
 end STAGE.Tab_AddSubTab_1=function (self,name,icon)
 		local win=self.Window local sub=setmetatable({Tab=self,Name=name,Groupboxes={}},SubTab)
