@@ -487,21 +487,21 @@ end STAGE.Lib_CreateWindow_1=function (self,cfg)
 		local win=setmetatable({Cfg=cfg,Tabs={},PanelButtons={},Locked=false,Auto=not explicit,UserSized=false,BaseW=explicit and cfg.Size.X.Offset or aw,
 		BaseH=explicit and cfg.Size.Y.Offset or ah},Window)
 		self.MainWindow=win local vp,s=GetViewport(),self.Scale local W,Hh=math.min(win.BaseW,(vp.X-16)/s),math.min(win.BaseH,(vp.Y-16)/s)win.W,win.H=W,Hh local compact=cfg.Sidebar~="full"
-		local SW=compact and 54 or 156 win.SW,win.Compact=SW,compact win.OneCol=(W-SW-24)*s<440
+		local SW=compact and 64 or 164 win.SW,win.Compact=SW,compact win.OneCol=(W-SW-24)*s<440
 		local main=Sink(New("Frame",{Name="Window",Size=UDim2.fromOffset(W,Hh),Position=UDim2.fromOffset((vp.X-W*s)/2,(vp.Y-Hh*s)/2),Theme={BackgroundColor3="Bg"},Parent=self.Gui}))
 		Corner(main,8)Stroke(main)win.Main=main self:_Glass(main,1)win.Panel=self:_NewPanel("Window",main,true)
 		local side=New("Frame",{Name="Sidebar",Size=UDim2.new(0,SW,1,0),Theme={BackgroundColor3="Surface"},Parent=main})Corner(side,8)win.Side=side
 		win.SideFill=New("Frame",{Size=UDim2.new(0,10,1,0),Position=UDim2.new(1,-10,0,0),Theme={BackgroundColor3="Surface"},Parent=side})self:_Glass(side,1)self:_Glass(win.SideFill,1)
 		New("Frame",{Size=UDim2.new(0,1,1,0),Position=UDim2.fromOffset(SW,0),Theme={BackgroundColor3="Stroke"},Parent=main})
-		local brand=New("Frame",{Size=UDim2.new(1,0,0,52),BackgroundTransparency=1,Parent=side})
+		local brand=New("Frame",{Size=UDim2.new(1,0,0,62),BackgroundTransparency=1,Parent=side})
 		local dragOpts={Check=function ()return not win.Locked end,OnMove=function ()win.Dragged=true end,OnEnd=function ()win:Clamp()end}self:MakeDraggable(brand,main,dragOpts)
-		local logoSz=IsBrandLogo(cfg.Icon)and (win.Compact and 40 or 36)or 20
-		win.Logo=Lib.Icon(cfg.Icon,logoSz,"Accent",{AnchorPoint=Vector2.new(0.5,0.5),Position=win.Compact and UDim2.fromScale(0.5,0.5)or UDim2.new(0,26,0.5,0),Parent=brand},
+		local logoSz=IsBrandLogo(cfg.Icon)and (win.Compact and 54 or 44)or 20
+		win.Logo=Lib.Icon(cfg.Icon,logoSz,"Accent",{AnchorPoint=Vector2.new(0.5,0.5),Position=win.Compact and UDim2.fromScale(0.5,0.5)or UDim2.new(0,28,0.5,0),Parent=brand},
 		tostring(cfg.Title):sub(1,1):upper())
 		if not win.Compact then
-				win.BrandLabel=New("TextLabel",{Text=cfg.Title,Font=Lib.FontBold,TextSize=15,Size=UDim2.new(1,-56,1,0),Position=UDim2.fromOffset(48,0),TextXAlignment=LEFT,
+				win.BrandLabel=New("TextLabel",{Text=cfg.Title,Font=Lib.FontBold,TextSize=15,Size=UDim2.new(1,-62,1,0),Position=UDim2.fromOffset(54,0),TextXAlignment=LEFT,
 				TextTruncate=Enum.TextTruncate.AtEnd,Parent=brand})
-		end if win.Compact then Lib:AddTooltip(brand,cfg.Title)end win.TabList=New("Frame",{Position=UDim2.fromOffset(8,56),Size=UDim2.new(1,-16,1,-64),BackgroundTransparency=1,Parent=side})
+		end if win.Compact then Lib:AddTooltip(brand,cfg.Title)end win.TabList=New("Frame",{Position=UDim2.fromOffset(8,66),Size=UDim2.new(1,-16,1,-74),BackgroundTransparency=1,Parent=side})
 		List(win.TabList,3)
 		win.Bottom=New("Frame",{AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,8,1,-8),Size=UDim2.new(1,-16,0,0),AutomaticSize=Y,BackgroundTransparency=1,ZIndex=2,Parent=side})
 		List(win.Bottom,6,Enum.FillDirection.Vertical,Enum.HorizontalAlignment.Left,Enum.VerticalAlignment.Bottom)
@@ -639,7 +639,7 @@ end function Lib:CreateMobileButton()
 		local btn=New("TextButton",{Name="MobileToggle",Text="",Size=UDim2.fromOffset(46,46),Position=UDim2.new(0,14,0.55,0),BackgroundTransparency=0,ZIndex=20,
 		Theme={BackgroundColor3="Surface"},Parent=self.Gui})
 		Corner(btn,12)Stroke(btn,"Accent",1.2,0.25)local win=self.MainWindow local ico=(win and win.Cfg.Icon)or "external"
-		Lib.Icon(ico,IsBrandLogo(ico)and 36 or 22,"Accent",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),ZIndex=21,Parent=btn})
+		Lib.Icon(ico,IsBrandLogo(ico)and 42 or 22,"Accent",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),ZIndex=21,Parent=btn})
 		self:MakeDraggable(btn,btn,{OnTap=function ()Lib:ToggleVisible()end})self.MobileButton=btn return btn
 end STAGE.Tab_AddSubTab_1=function (self,name,icon)
 		local win=self.Window local sub=setmetatable({Tab=self,Name=name,Groupboxes={}},SubTab)
