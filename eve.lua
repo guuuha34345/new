@@ -5808,7 +5808,7 @@ evenesce.Window = function(p284, p285)
 
 		cItems.Panel = v140({
 			Parent = evenesce.Holder.Instance,
-			Anchor = Vector2.new(1, 0),
+			Anchor = Vector2.new(0, 0),
 			Pos = UDim2.fromOffset(0, 0),
 			Size = UDim2.fromOffset(chatWidth, evenesce.WindowHeight),
 			Visible = false,
@@ -5830,10 +5830,30 @@ evenesce.Window = function(p284, p285)
 			local sc = math.max(evenesce:GetScreenScale(), 0.01)
 			local topLeftX = mf.AbsolutePosition.X / sc
 			local topLeftY = mf.AbsolutePosition.Y / sc
+			local mfW = mf.AbsoluteSize.X / sc
 			local h = mf.AbsoluteSize.Y / sc
 			if h <= 10 then h = evenesce.WindowHeight end
-			cp.Position = UDim2.fromOffset(math.max(chatWidth + 8, topLeftX - 12), topLeftY)
-			cp.Size = UDim2.fromOffset(chatWidth, h)
+			local gap = 12
+			local minWidth = 220
+			local screenW = evenesce.Holder.Instance.AbsoluteSize.X / sc
+			local leftRoom = topLeftX - gap
+			local rightRoom = screenW - (topLeftX + mfW + gap)
+			local x, w
+			if leftRoom >= chatWidth then
+				w = chatWidth
+				x = topLeftX - gap - w
+			elseif rightRoom >= chatWidth then
+				w = chatWidth
+				x = topLeftX + mfW + gap
+			elseif leftRoom >= rightRoom then
+				w = math.max(minWidth, leftRoom)
+				x = math.max(0, topLeftX - gap - w)
+			else
+				w = math.max(minWidth, rightRoom)
+				x = math.min(topLeftX + mfW + gap, math.max(0, screenW - w))
+			end
+			cp.Position = UDim2.fromOffset(x, topLeftY)
+			cp.Size = UDim2.fromOffset(w, h)
 		end
 
 		SyncChatAnchor()
