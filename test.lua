@@ -6,7 +6,7 @@ local function PickFont(...)
 				local ok,f=pcall(function ()return Enum.Font[n]end)if ok and f then return f end
 		end return Enum.Font.Gotham
 end
-local EXTERNAL_LOGO="rbxthumb://type=Asset&id=115171463039162&w=420&h=420"
+local EXTERNAL_LOGO="rbxthumb://type=Asset&id=124477644056200&w=420&h=420"
 local Lib={__IsAether=true,ExternalLogo=EXTERNAL_LOGO,Version="4.0.0",Name="External",ConfigFolder="External",Flags={},Options={},Toggles={},Registry={},Connections={},Keybinds={},Panels={},Rainbows={},
 Unloaded=false,Visible=true,Popup=nil,Scale=1,NotifyEnabled=true,UserScaled=false,ESPOptions={},ESPHooks={},PreviewTarget=nil,ImgAssets={},PreviewCache={},BlockList={},
 LinkPreviews=true,ShowImages=true,ShareServer=true,Touch=UIS.TouchEnabled and not UIS.KeyboardEnabled,ToggleKey=Enum.KeyCode.RightShift,Font=PickFont("BuilderSansMedium",
@@ -251,7 +251,7 @@ end local function ToAsset(i)if type(i)=="number"then return "rbxassetid://"..i 
 						end
 				end
 		end IconCache[name]=res return res or nil
-end local function IsBrandLogo(name)local s=tostring(name or "")return s=="external"or s=="logo"or s:find("115171463039162",1,true)~=nil end
+end local function IsBrandLogo(name)local s=tostring(name or "")return s=="external"or s=="logo"or s:find("124477644056200",1,true)~=nil end
 STAGE.Lib_Icon_1=function (name,size,key,props,fallback)
 		local isBrand=IsBrandLogo(name)
 		local baseProps=isBrand and {Size=UDim2.fromOffset(size,size),ImageColor3=Color3.new(1,1,1),ScaleType=Enum.ScaleType.Fit}or {Size=UDim2.fromOffset(size,size),Theme={ImageColor3=key or "SubText"}}
