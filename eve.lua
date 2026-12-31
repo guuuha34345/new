@@ -3925,8 +3925,8 @@ evenesce.Window = function(p284, p285)
 	items.HubIcon = v145({
 		Parent = items.TabsHolder.Instance,
 		Icon = window.Icon,
-		Pos = UDim2.fromOffset(15, 12),
-		Size = UDim2.fromOffset(26, 26),
+		Pos = UDim2.fromOffset(14, 14),
+		Size = UDim2.fromOffset(28, 28),
 		Transparency = 1,
 		Z = 3
 	})
@@ -3934,15 +3934,15 @@ evenesce.Window = function(p284, p285)
 		Parent = items.TabsHolder.Instance,
 		Text = window.Name,
 		TextSize = 21,
-		Pos = UDim2.fromOffset(51, 15),
-		Size = UDim2.fromOffset(144, 26),
+		Pos = UDim2.fromOffset(49, 14),
+		Size = UDim2.fromOffset(144, 28),
 		Transparency = 1,
 		Z = 3
 	})
 	items.HubName.Instance.FontFace = evenesce.TitleFont
 	evenesce:Create("UIPadding", {
 		Parent = items.HubName.Instance,
-		PaddingTop = UDim.new(0, 6)
+		PaddingTop = UDim.new(0, 2)
 	})
 	items.SearchBar = v140({
 		Parent = items.TabsHolder.Instance,
@@ -5835,10 +5835,11 @@ evenesce.Window = function(p284, p285)
 			local h = mf.AbsoluteSize.Y / sc
 			if h <= 10 then h = evenesce.WindowHeight end
 			local gap = 12
+			local edge = 8
 			local minWidth = 220
 			local screenW = evenesce.Holder.Instance.AbsoluteSize.X / sc
-			local leftRoom = topLeftX - gap
-			local rightRoom = screenW - (topLeftX + mfW + gap)
+			local leftRoom = topLeftX - gap - edge
+			local rightRoom = screenW - (topLeftX + mfW + gap + edge)
 			local x, w
 			if leftRoom >= chatWidth then
 				w = chatWidth
@@ -5848,10 +5849,10 @@ evenesce.Window = function(p284, p285)
 				x = topLeftX + mfW + gap
 			elseif leftRoom >= rightRoom then
 				w = math.max(minWidth, leftRoom)
-				x = math.max(0, topLeftX - gap - w)
+				x = math.max(edge, topLeftX - gap - w)
 			else
 				w = math.max(minWidth, rightRoom)
-				x = math.min(topLeftX + mfW + gap, math.max(0, screenW - w))
+				x = math.min(topLeftX + mfW + gap, math.max(edge, screenW - edge - w))
 			end
 			cp.Position = UDim2.fromOffset(x, topLeftY)
 			cp.Size = UDim2.fromOffset(w, h)
@@ -5861,6 +5862,7 @@ evenesce.Window = function(p284, p285)
 		evenesce:Connect(items.MainFrame.Instance:GetPropertyChangedSignal("Position"), SyncChatAnchor)
 		evenesce:Connect(items.MainFrame.Instance:GetPropertyChangedSignal("AbsolutePosition"), SyncChatAnchor)
 		evenesce:Connect(items.MainFrame.Instance:GetPropertyChangedSignal("AbsoluteSize"), SyncChatAnchor)
+		evenesce:Connect(evenesce.Holder.Instance:GetPropertyChangedSignal("AbsoluteSize"), SyncChatAnchor)
 
 		-- Header
 		cItems.Header = v140({
@@ -5891,8 +5893,8 @@ evenesce.Window = function(p284, p285)
 			Parent = cItems.Header.Instance,
 			Name = "\0",
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 14, 0.5, 0),
-			Size = UDim2.fromOffset(28, 28),
+			Position = UDim2.new(0, 12, 0.5, 0),
+			Size = UDim2.fromOffset(30, 30),
 			BackgroundColor3 = evenesce.Theme.Accent,
 			BackgroundTransparency = 0.85,
 			ZIndex = 3,
@@ -5919,8 +5921,8 @@ evenesce.Window = function(p284, p285)
 			Parent = cItems.Header.Instance,
 			Text = Chat.Name,
 			TextSize = 15,
-			Pos = UDim2.fromOffset(50, 9),
-			Size = UDim2.new(1, -136, 0, 18),
+			Pos = UDim2.fromOffset(50, 10),
+			Size = UDim2.new(1, -104, 0, 17),
 			Truncate = true,
 			Z = 3
 		})
@@ -5929,8 +5931,8 @@ evenesce.Window = function(p284, p285)
 		local statusRow = v140({
 			Parent = cItems.Header.Instance,
 			Transparency = 1,
-			Pos = UDim2.fromOffset(50, 29),
-			Size = UDim2.new(1, -136, 0, 14),
+			Pos = UDim2.fromOffset(50, 28),
+			Size = UDim2.new(1, -104, 0, 14),
 			Z = 3
 		})
 		cItems.StatusDot = v140({
@@ -5956,7 +5958,7 @@ evenesce.Window = function(p284, p285)
 			Parent = cItems.Header.Instance,
 			Anchor = Vector2.new(1, 0.5),
 			Pos = UDim2.new(1, -12, 0.5, 0),
-			Size = UDim2.fromOffset(28, 28),
+			Size = UDim2.fromOffset(30, 30),
 			Color = "Element",
 			Round = 8,
 			Z = 3
@@ -6001,10 +6003,10 @@ evenesce.Window = function(p284, p285)
 
 		evenesce:Create("UIPadding", {
 			Parent = cItems.Messages.Instance,
-			PaddingTop = UDim.new(0, 10),
-			PaddingBottom = UDim.new(0, 10),
-			PaddingLeft = UDim.new(0, 12),
-			PaddingRight = UDim.new(0, 12)
+			PaddingTop = UDim.new(0, 8),
+			PaddingBottom = UDim.new(0, 8),
+			PaddingLeft = UDim.new(0, 10),
+			PaddingRight = UDim.new(0, 14)
 		})
 		local msgLayout = evenesce:Create("UIListLayout", {
 			Parent = cItems.Messages.Instance,
@@ -6140,14 +6142,15 @@ evenesce.Window = function(p284, p285)
 			Placeholder = "Message...",
 			TextSize = 13,
 			Pos = UDim2.fromOffset(12, 0),
-			Size = UDim2.new(1, -120, 1, 0),
+			Size = UDim2.new(1, -126, 1, 0),
 			Z = 5
 		})
+		cItems.Input.Instance.ClipsDescendants = true
 
 		local emojiBtn = v140({
 			Parent = cItems.InputBox.Instance,
 			Anchor = Vector2.new(1, 0.5),
-			Pos = UDim2.new(1, -74, 0.5, 0),
+			Pos = UDim2.new(1, -82, 0.5, 0),
 			Size = UDim2.fromOffset(28, 28),
 			Transparency = 1,
 			Color = "Element",
@@ -6245,30 +6248,45 @@ evenesce.Window = function(p284, p285)
 			Parent = cItems.InputBox.Instance,
 			Anchor = Vector2.new(1, 0.5),
 			Pos = UDim2.new(1, -5, 0.5, 0),
-			Size = UDim2.fromOffset(64, 30),
+			Size = UDim2.fromOffset(72, 30),
 			Color = "Accent",
-			Round = 8,
+			Round = 7,
 			Z = 5
 		})
-		v145({
+		local sendContent = v140({
 			Parent = sendBtn.Instance,
+			Transparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			Z = 6
+		})
+		evenesce:Create("UIListLayout", {
+			Parent = sendContent.Instance,
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 5),
+			SortOrder = Enum.SortOrder.LayoutOrder
+		})
+		local sendIco = v145({
+			Parent = sendContent.Instance,
 			Icon = "127751956873796",
-			Anchor = Vector2.new(0, 0.5),
-			Pos = UDim2.new(0, 11, 0.5, 0),
-			Size = UDim2.fromOffset(12, 12),
+			Size = UDim2.fromOffset(13, 13),
 			Color = "Text",
 			Z = 6
 		})
+		sendIco.Instance.LayoutOrder = 1
 		local sendLbl = v142({
-			Parent = sendBtn.Instance,
+			Parent = sendContent.Instance,
 			Text = "Send",
 			TextSize = 12,
-			Pos = UDim2.fromOffset(28, 0),
-			Size = UDim2.new(1, -30, 1, 0),
+			Size = UDim2.fromOffset(0, 16),
+			Align = Enum.TextXAlignment.Center,
+			YAlign = Enum.TextYAlignment.Center,
 			Color = "Text",
 			Z = 6
 		})
-		sendLbl.Instance.FontFace = evenesce.TitleFont
+		sendLbl.Instance.AutomaticSize = Enum.AutomaticSize.X
+		sendLbl.Instance.LayoutOrder = 2
 		local sendHit = v147(sendBtn.Instance, 7)
 		sendHit:OnHover(function()
 			evenesce:Tween({ BackgroundTransparency = 0.16 }, nil, sendBtn.Instance)
@@ -6444,32 +6462,41 @@ evenesce.Window = function(p284, p285)
 				})
 				banner.Instance.AutomaticSize = Enum.AutomaticSize.Y
 				evenesce:Create("UIStroke", { Parent = banner.Instance, Color = evenesce.Theme.Accent, Transparency = 0.55, Thickness = 1 }):AddToTheme({ Color = "Accent" })
-				v140({ Parent = banner.Instance, Size = UDim2.new(0, 3, 1, 0), Color = "Accent", Z = 4 })
+				v140({ Parent = banner.Instance, Pos = UDim2.fromOffset(4, 7), Size = UDim2.new(0, 3, 1, -14), Color = "Accent", Round = true, Z = 4 })
 
 				local body = v140({ Parent = banner.Instance, Transparency = 1, Size = UDim2.new(1, 0, 0, 0), Z = 4 })
 				body.Instance.AutomaticSize = Enum.AutomaticSize.Y
 				evenesce:Create("UIPadding", {
 					Parent = body.Instance,
 					PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8),
-					PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 10)
+					PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 10)
 				})
 
 				local meta = v140({ Parent = body.Instance, Transparency = 1, Size = UDim2.new(1, 0, 0, 16), Z = 5 })
+				local annLeft = v140({ Parent = meta.Instance, Transparency = 1, Clips = true, Size = UDim2.new(1, -46, 1, 0), Z = 5 })
+				evenesce:Create("UIListLayout", {
+					Parent = annLeft.Instance, FillDirection = Enum.FillDirection.Horizontal,
+					VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6),
+					SortOrder = Enum.SortOrder.LayoutOrder
+				})
 				local tag = evenesce:Create("TextLabel", {
-					Parent = meta.Instance, Name = "\0", FontFace = evenesce.TitleFont, TextSize = 10,
+					Parent = annLeft.Instance, Name = "\0", FontFace = evenesce.TitleFont, TextSize = 10,
 					Text = "ANNOUNCEMENT", TextColor3 = evenesce.Theme.Accent, BackgroundColor3 = evenesce.Theme.Accent,
 					BackgroundTransparency = 0.84, Size = UDim2.fromOffset(0, 15), AutomaticSize = Enum.AutomaticSize.X,
-					ZIndex = 5, BorderSizePixel = 0
+					LayoutOrder = 1, ZIndex = 5, BorderSizePixel = 0
 				}):AddToTheme({ TextColor3 = "Accent", BackgroundColor3 = "Accent" })
 				v139(tag, 4)
 				evenesce:Create("UIPadding", { Parent = tag.Instance, PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) })
-				v142({
-					Parent = meta.Instance, Text = senderDisplay, TextSize = 12,
-					Pos = UDim2.fromOffset(92, 0), Size = UDim2.new(1, -134, 1, 0), Truncate = true, Z = 5
+				local annSender = v142({
+					Parent = annLeft.Instance, Text = senderDisplay, TextSize = 12,
+					Size = UDim2.fromOffset(0, 16), Truncate = true, Z = 5
 				})
+				annSender.Instance.AutomaticSize = Enum.AutomaticSize.X
+				annSender.Instance.LayoutOrder = 2
+				evenesce:Create("UISizeConstraint", { Parent = annSender.Instance, MaxSize = Vector2.new(115, 16) })
 				v142({
 					Parent = meta.Instance, Text = FormatTimestamp(createdAtMs), TextSize = 11,
-					Pos = UDim2.new(1, -38, 0, 0), Size = UDim2.fromOffset(38, 16),
+					Pos = UDim2.new(1, -42, 0, 0), Size = UDim2.fromOffset(42, 16),
 					Align = Enum.TextXAlignment.Right, Color = "DimText", Z = 5
 				})
 
@@ -6479,6 +6506,7 @@ evenesce.Window = function(p284, p285)
 					Wrapped = true, YAlign = Enum.TextYAlignment.Top, Z = 5
 				})
 				msgLbl.Instance.AutomaticSize = Enum.AutomaticSize.Y
+				msgLbl.Instance.LineHeight = 1.2
 				table.insert(Chat.RenderedRows, row)
 				while #Chat.RenderedRows > Chat.MaxMessages do
 					local old = table.remove(Chat.RenderedRows, 1)
@@ -6566,13 +6594,13 @@ evenesce.Window = function(p284, p285)
 			if isGrouped then
 				hoverTime = v142({
 					Parent = rowSurf.Instance, Text = FormatTimestamp(createdAtMs), TextSize = 10,
-					Pos = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(34, 14),
+					Pos = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(36, 14),
 					Color = "DimText", Align = Enum.TextXAlignment.Right, Transparency = 1, Z = 4
 				})
 				BuildBody(rowSurf.Instance, 40, 0)
 			else
 				local avImg = evenesce:Create("ImageLabel", {
-					Parent = rowSurf.Instance, Name = "\0", Position = UDim2.fromOffset(0, 2),
+					Parent = rowSurf.Instance, Name = "\0", Position = UDim2.fromOffset(1, 2),
 					Size = UDim2.fromOffset(30, 30), BackgroundColor3 = evenesce.Theme.Element,
 					ScaleType = Enum.ScaleType.Crop, ZIndex = 4, BorderSizePixel = 0
 				}):AddToTheme({ BackgroundColor3 = "Element" })
@@ -6592,7 +6620,7 @@ evenesce.Window = function(p284, p285)
 				})
 				local metaLeft = v140({
 					Parent = metaRow.Instance, Transparency = 1, Clips = true,
-					Size = UDim2.new(1, -38, 1, 0), Z = 4
+					Size = UDim2.new(1, -46, 1, 0), Z = 4
 				})
 				evenesce:Create("UIListLayout", {
 					Parent = metaLeft.Instance, FillDirection = Enum.FillDirection.Horizontal,
@@ -6605,6 +6633,10 @@ evenesce.Window = function(p284, p285)
 					TextColor3 = (msgRole ~= "" and msgRoleCol) or (isSelf and evenesce.Theme.Accent) or evenesce.Theme.Text,
 					Text = senderDisplay, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1,
 					BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.XY, ZIndex = 4, BorderSizePixel = 0
+				})
+				evenesce:Create("UISizeConstraint", {
+					Parent = nameLbl.Instance,
+					MaxSize = Vector2.new(msgRole ~= "" and 138 or 185, 20)
 				})
 				if msgRole == "" then
 					nameLbl:AddToTheme({ TextColor3 = isSelf and "Accent" or "Text" })
@@ -6623,8 +6655,8 @@ evenesce.Window = function(p284, p285)
 
 				v142({
 					Parent = metaRow.Instance, Text = FormatTimestamp(createdAtMs), TextSize = 11,
-					Anchor = Vector2.new(1, 0.5), Pos = UDim2.new(1, 0, 0.5, 0),
-					Size = UDim2.fromOffset(36, 16), Align = Enum.TextXAlignment.Right,
+					Pos = UDim2.new(1, -42, 0, 0), Size = UDim2.fromOffset(42, 17),
+					Align = Enum.TextXAlignment.Right, YAlign = Enum.TextYAlignment.Center,
 					Color = "DimText", Transparency = 0.25, Z = 4
 				})
 
@@ -7043,15 +7075,15 @@ evenesce.Window = function(p284, p285)
 		}, tweenInfo, items.HolderPatch.Instance)
 		evenesce:StampResting(items.HubIcon.Instance, "ImageTransparency", 0)
 		evenesce:StampResting(items.HubName.Instance, "TextTransparency", 0)
-		items.HubIcon.Instance.Position = UDim2.fromOffset(-8, 12)
+		items.HubIcon.Instance.Position = UDim2.fromOffset(-8, 14)
 		evenesce:Tween({
-			Position = UDim2.fromOffset(15, 12),
+			Position = UDim2.fromOffset(14, 14),
 			ImageTransparency = 0
 		}, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), items.HubIcon.Instance)
 		task.delay(0.06, function()
-			items.HubName.Instance.Position = UDim2.fromOffset(31, 15)
+			items.HubName.Instance.Position = UDim2.fromOffset(29, 14)
 			evenesce:Tween({
-				Position = UDim2.fromOffset(51, 15),
+				Position = UDim2.fromOffset(49, 14),
 				TextTransparency = 0
 			}, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), items.HubName.Instance)
 		end)
