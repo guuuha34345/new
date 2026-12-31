@@ -4677,7 +4677,7 @@ evenesce.Window = function(p284, p285)
 	local v575 = v140({
 		Parent = v572.Instance,
 		Pos = UDim2.fromOffset(10, 10),
-		Size = UDim2.fromOffset(90, 30),
+		Size = UDim2.fromOffset(84, 30),
 		Color = "Element",
 		Round = 5,
 		Z = 46
@@ -4695,12 +4695,46 @@ evenesce.Window = function(p284, p285)
 		Parent = v575.Instance,
 		Text = "Presets",
 		TextSize = 13,
-		Pos = UDim2.fromOffset(28, 0),
-		Size = UDim2.fromOffset(58, 30),
+		Pos = UDim2.fromOffset(27, 0),
+		Size = UDim2.fromOffset(53, 30),
 		Z = 47
 	})
 
 	local v576 = v147(v575.Instance, 48)
+	local owBtn = v140({
+		Parent = v572.Instance,
+		Clips = true,
+		Pos = UDim2.fromOffset(100, 10),
+		Size = UDim2.fromOffset(84, 30),
+		Color = "Element",
+		Round = 5,
+		Z = 46
+	})
+	local owIcon = v145({
+		Parent = owBtn.Instance,
+		Icon = "save",
+		Pos = UDim2.fromOffset(8, 8),
+		Size = UDim2.fromOffset(13, 13),
+		Color = "DimText",
+		Z = 47
+	})
+	v142({
+		Parent = owBtn.Instance,
+		Text = "Overwrite",
+		TextSize = 12,
+		Pos = UDim2.fromOffset(25, 0),
+		Size = UDim2.fromOffset(55, 30),
+		Z = 47
+	})
+
+	local owHit = v147(owBtn.Instance, 48)
+	owHit:OnHover(function()
+		evenesce:Tween({ BackgroundColor3 = evenesce.Theme.Selected }, nil, owBtn.Instance)
+		evenesce:Tween({ ImageColor3 = evenesce.Theme.Accent }, nil, owIcon.Instance)
+	end, function()
+		evenesce:Tween({ BackgroundColor3 = evenesce.Theme.Element }, nil, owBtn.Instance)
+		evenesce:Tween({ ImageColor3 = evenesce.Theme.DimText }, nil, owIcon.Instance)
+	end)
 	local v577 = v140({
 		Parent = v572.Instance,
 		Clips = true,
@@ -4823,6 +4857,40 @@ evenesce.Window = function(p284, p285)
 
 	local u593
 	local v594
+	local function OverwriteConfig(cfgName)
+		if not cfgName or cfgName == "" then
+			evenesce:Notification({
+				Name = "Configs",
+				Description = "Select a config to overwrite first.",
+				Icon = "save"
+			})
+
+			return
+		end
+
+		local path = v582(cfgName)
+		local __created
+
+		pcall(function()
+			if isfile(path) then
+				__created = v5:JSONDecode(readfile(path)).__created
+			end
+		end)
+		writefile(path, evenesce:GetConfig(__created))
+		evenesce.SelectedConfig = cfgName
+		v585()
+		evenesce:Notification({
+			Name = "Configs",
+			Description = "Overwrote \"" .. cfgName .. "\".",
+			Icon = "save"
+		})
+	end
+
+	owHit:Connect("MouseButton1Down", function()
+		ripple(owBtn.Instance)
+		OverwriteConfig(evenesce.SelectedConfig)
+	end)
+
 	local v595 = v210({
 		{
 			Icon = "10734933222",
@@ -4845,25 +4913,10 @@ evenesce.Window = function(p284, p285)
 			end
 		},
 		{
-			Icon = "10723344270",
-			Text = "Download",
+			Icon = "save",
+			Text = "Overwrite",
 			Callback = function()
-				if not u593 then
-					return
-				end
-
-				local v597 = v582(u593)
-				local __created
-
-				pcall(function()
-					__created = v5:JSONDecode(readfile(v597)).__created
-				end)
-				writefile(v597, evenesce:GetConfig(__created))
-				evenesce:Notification({
-					Name = "Configs",
-					Description = "Saved current values into \"" .. u593 .. "\".",
-					Icon = "download"
-				})
+				OverwriteConfig(u593)
 			end
 		},
 		{
@@ -5037,12 +5090,41 @@ evenesce.Window = function(p284, p285)
 			Parent = v610.Instance,
 			Text = p303,
 			Pos = UDim2.fromOffset(10, 0),
-			Size = UDim2.new(1, -44, 1, 0),
+			Size = UDim2.new(1, -60, 1, 0),
 			Truncate = true,
 			Z = 48
 		})
 
 		local v612 = v147(v610.Instance, 49)
+		local rowSave = v140({
+			Parent = v610.Instance,
+			Pos = UDim2.new(1, -50, 0, 3),
+			Size = UDim2.fromOffset(24, 24),
+			Transparency = 1,
+			Color = "Selected",
+			Round = 5,
+			Z = 50
+		})
+		local rowSaveIcon = v145({
+			Parent = rowSave.Instance,
+			Icon = "save",
+			Anchor = Vector2.new(0.5, 0.5),
+			Pos = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(13, 13),
+			Color = "DimText",
+			Z = 51
+		})
+		local rowSaveHit = v147(rowSave.Instance, 52)
+		rowSaveHit:OnHover(function()
+			evenesce:Tween({ BackgroundTransparency = 0 }, nil, rowSave.Instance)
+			evenesce:Tween({ ImageColor3 = evenesce.Theme.Accent }, nil, rowSaveIcon.Instance)
+		end, function()
+			evenesce:Tween({ BackgroundTransparency = 1 }, nil, rowSave.Instance)
+			evenesce:Tween({ ImageColor3 = evenesce.Theme.DimText }, nil, rowSaveIcon.Instance)
+		end)
+		rowSaveHit:Connect("MouseButton1Down", function()
+			OverwriteConfig(p303)
+		end)
 		local v613 = evenesce:Create("TextButton", {
 			Parent = v610.Instance,
 			Name = "\0",
@@ -5052,8 +5134,8 @@ evenesce.Window = function(p284, p285)
 			TextSize = 16,
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
-			Position = UDim2.new(1, -28, 0, -3),
-			Size = UDim2.fromOffset(28, 30),
+			Position = UDim2.new(1, -26, 0, -3),
+			Size = UDim2.fromOffset(24, 30),
 			ZIndex = 50,
 			BorderSizePixel = 0
 		}):AddToTheme({
