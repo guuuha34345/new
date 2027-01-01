@@ -1,241 +1,301 @@
+local DiscordInvite = "https://discord.gg/XG2xZkDbaF"
+
 if getgenv().Evenesce and getgenv().Evenesce.Unload then
 	getgenv().Evenesce:Unload()
 end
 
-local evenesce = {}
-local v2 = cloneref(game:GetService("Players"))
-local v3 = cloneref(game:GetService("UserInputService"))
-local v4 = cloneref(game:GetService("RunService"))
-local v5 = cloneref(game:GetService("HttpService"))
-local v6 = cloneref(game:GetService("TweenService"))
-local v7 = cloneref(game:GetService("GuiService"))
-local v8 = cloneref(game:GetService("MarketplaceService"))
-local v9 = cloneref(game:GetService("ContentProvider"))
-local v10 = cloneref(game:GetService("Stats"))
-local v11 = cloneref(game:GetService("TextService"))
-local LocalPlayer = v2.LocalPlayer
-local Y = v7:GetGuiInset().Y
-local v14 = v3.TouchEnabled and not v3.MouseEnabled
-local lib
+local Evenesce = {}
+local ref = cloneref or function(object) return object end
+local Players = ref(game:GetService("Players"))
+local UserInput = ref(game:GetService("UserInputService"))
+local RunService = ref(game:GetService("RunService"))
+local HttpService = ref(game:GetService("HttpService"))
+local TweenService = ref(game:GetService("TweenService"))
+local GuiService = ref(game:GetService("GuiService"))
+local Marketplace = ref(game:GetService("MarketplaceService"))
+local Stats = ref(game:GetService("Stats"))
+local TextService = ref(game:GetService("TextService"))
+local LocalPlayer = Players.LocalPlayer
+local InsetY = GuiService:GetGuiInset().Y
+local Touch = UserInput.TouchEnabled and not UserInput.MouseEnabled
+
+Evenesce.__index = Evenesce
+Evenesce.WindowWidth = 800
+Evenesce.WindowHeight = 500
+Evenesce.SidebarWidth = 168
+Evenesce.Directory = "Evenesce"
+Evenesce.ConfigFolder = "Evenesce/Configs"
+Evenesce.AssetsFolder = "Evenesce/Assets"
+
+if isfolder and makefolder then
+	for _, path in { Evenesce.Directory, Evenesce.ConfigFolder, Evenesce.AssetsFolder } do
+		if not isfolder(path) then
+			makefolder(path)
+		end
+	end
+end
+
+local MEMORY = Evenesce.Directory .. "/settings.json"
+local Memory = {}
+local remembering = false
 
 pcall(function()
-	lib = loadstring(game:HttpGetAsync("https://raw.githubusercontent.com/Footagesus/Icons/main/Main-v2.lua"))()
-	lib.SetIconsType("lucide")
+	if isfile and isfile(MEMORY) then
+		Memory = HttpService:JSONDecode(readfile(MEMORY))
+	end
 end)
 
-local function v16(p1)
-	if type(p1) == "number" then
-		return "rbxassetid://" .. p1
-	end
-
-	if type(p1) == "string" then
-		if string.match(p1, "^rbxassetid://") then
-			return p1
-		end
-
-		if string.match(p1, "^%d+$") then
-			return "rbxassetid://" .. p1
-		end
-
-		if lib then
-			local ok, result = pcall(function()
-				return lib.GetIcon(p1)
-			end)
-
-			if ok and result and result ~= "rbxassetid://0" then
-				return result
-			end
-		end
-	end
-
-	return "rbxassetid://0"
+if type(Memory) ~= "table" then
+	Memory = {}
 end
-local function v19(p2)
-	if typeof(p2) == "Vector2" then
-		return p2
-	end
 
-	if type(p2) == "table" then
-		return Vector2.new(p2[1] or p2.X or 0, p2[2] or p2.Y or 0)
-	end
+local function Remember(key, value)
+	Memory[key] = value
 
-	return Vector2.new(0, 0)
-end
-local function v20(p3, p4)
-	if not p4 then
+	if remembering or not writefile then
 		return
 	end
 
-	local v21, v22, v23 = v16(p4)
-
-	p3.Image = v21
-	p3.ImageRectOffset = v19(v22)
-	p3.ImageRectSize = v19(v23)
-end
-local function v24(p5, p6, p7, p8)
-	local ok, result = pcall(function()
-		return v11:GetTextBoundsAsync({
-			Text = p5,
-			Font = p8,
-			Size = p6,
-			Width = p7
-		})
+	remembering = true
+	task.delay(0.4, function()
+		remembering = false
+		pcall(function()
+			writefile(MEMORY, HttpService:JSONEncode(Memory))
+		end)
 	end)
+end
 
-	if ok and result then
-		return result
+local ICONS = {
+	search = "121018724060431",
+	x = "110786993356448",
+	check = "93898873302694",
+	plus = "111774323017047",
+	["chevron-down"] = "134243273101015",
+	["chevron-right"] = "92473583511724",
+	copy = "78979572434545",
+	["sliders-horizontal"] = "85538382643347",
+	ellipsis = "140019550645825",
+	pin = "120978111007514",
+	["pin-off"] = "127696372451750",
+	smile = "105880397565283",
+	["refresh-cw"] = "138133190015277",
+	save = "126116963775616",
+}
+local IconPack
+
+local function LoadIconPack()
+	if IconPack then
+		return
 	end
 
-	return Vector2.new(p7, p6 * 1.2)
+	IconPack = {}
+	pcall(function()
+		local path = Evenesce.AssetsFolder .. "/lucide.txt"
+		local body = isfile and isfile(path) and readfile(path)
+
+		if not body or #body < 1000 then
+			body = game:HttpGetAsync("https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/lucide/dist/Icons.lua")
+
+			if writefile and #body > 1000 then
+				writefile(path, body)
+			end
+		end
+
+		for name, id in string.gmatch(body, '%["([%w%-]+)"%]%s*=%s*"rbxassetid://(%d+)"') do
+			IconPack[name] = id
+		end
+	end)
 end
 
-evenesce.__index = evenesce
-evenesce.WindowWidth = 800
-evenesce.WindowHeight = 500
-evenesce.SidebarWidth = 210
-evenesce.Theme = {
-	Background = Color3.fromRGB(11, 12, 16),
-	Sidebar = Color3.fromRGB(15, 16, 22),
-	Section = Color3.fromRGB(20, 22, 30),
-	Element = Color3.fromRGB(30, 34, 46),
-	ElementAlt = Color3.fromRGB(24, 27, 38),
-	Selected = Color3.fromRGB(40, 45, 62),
-	Line = Color3.fromRGB(46, 51, 70),
-	Text = Color3.fromRGB(246, 248, 255),
-	DimText = Color3.fromRGB(154, 160, 182),
-	Accent = Color3.fromRGB(134, 98, 255),
-	Ripple = Color3.fromRGB(156, 126, 255)
-}
-evenesce.Presets = {
-	External = {
-		Background = Color3.fromRGB(11, 12, 16),
-		Sidebar = Color3.fromRGB(15, 16, 22),
-		Section = Color3.fromRGB(20, 22, 30),
-		Element = Color3.fromRGB(30, 34, 46),
-		ElementAlt = Color3.fromRGB(24, 27, 38),
-		Selected = Color3.fromRGB(40, 45, 62),
-		Line = Color3.fromRGB(46, 51, 70),
-		Text = Color3.fromRGB(246, 248, 255),
-		DimText = Color3.fromRGB(154, 160, 182),
-		Accent = Color3.fromRGB(134, 98, 255),
-		Ripple = Color3.fromRGB(156, 126, 255)
-	},
-	Evenesce = {
-		Background = Color3.fromRGB(19, 19, 20),
-		Sidebar = Color3.fromRGB(20, 20, 20),
-		Section = Color3.fromRGB(23, 23, 26),
-		Element = Color3.fromRGB(30, 30, 36),
-		ElementAlt = Color3.fromRGB(27, 27, 32),
-		Selected = Color3.fromRGB(25, 24, 26),
-		Line = Color3.fromRGB(29, 29, 37),
-		Text = Color3.fromRGB(255, 255, 255),
-		DimText = Color3.fromRGB(84, 86, 101),
-		Accent = Color3.fromRGB(134, 134, 255),
-		Ripple = Color3.fromRGB(146, 146, 255)
-	},
-	Crimson = {
-		Background = Color3.fromRGB(20, 17, 18),
-		Sidebar = Color3.fromRGB(21, 18, 19),
-		Section = Color3.fromRGB(26, 22, 24),
-		Element = Color3.fromRGB(36, 29, 32),
-		ElementAlt = Color3.fromRGB(32, 26, 29),
-		Selected = Color3.fromRGB(28, 23, 25),
-		Line = Color3.fromRGB(37, 29, 33),
-		Text = Color3.fromRGB(255, 245, 247),
-		DimText = Color3.fromRGB(120, 92, 100),
-		Accent = Color3.fromRGB(245, 93, 97),
-		Ripple = Color3.fromRGB(255, 120, 124)
-	},
-	Ocean = {
-		Background = Color3.fromRGB(15, 18, 23),
-		Sidebar = Color3.fromRGB(16, 19, 24),
-		Section = Color3.fromRGB(19, 24, 31),
-		Element = Color3.fromRGB(26, 33, 43),
-		ElementAlt = Color3.fromRGB(23, 29, 38),
-		Selected = Color3.fromRGB(21, 26, 34),
-		Line = Color3.fromRGB(28, 35, 46),
-		Text = Color3.fromRGB(235, 242, 255),
-		DimText = Color3.fromRGB(92, 106, 128),
-		Accent = Color3.fromRGB(64, 156, 255),
-		Ripple = Color3.fromRGB(96, 176, 255)
-	},
-	Emerald = {
-		Background = Color3.fromRGB(15, 20, 17),
-		Sidebar = Color3.fromRGB(16, 21, 18),
-		Section = Color3.fromRGB(19, 26, 22),
-		Element = Color3.fromRGB(26, 36, 30),
-		ElementAlt = Color3.fromRGB(23, 32, 27),
-		Selected = Color3.fromRGB(21, 28, 24),
-		Line = Color3.fromRGB(28, 40, 34),
-		Text = Color3.fromRGB(236, 248, 242),
-		DimText = Color3.fromRGB(94, 118, 105),
-		Accent = Color3.fromRGB(60, 220, 140),
-		Ripple = Color3.fromRGB(100, 235, 165)
-	},
-	Gold = {
-		Background = Color3.fromRGB(21, 19, 15),
-		Sidebar = Color3.fromRGB(22, 20, 16),
-		Section = Color3.fromRGB(27, 24, 19),
-		Element = Color3.fromRGB(37, 33, 25),
-		ElementAlt = Color3.fromRGB(33, 29, 22),
-		Selected = Color3.fromRGB(29, 26, 20),
-		Line = Color3.fromRGB(43, 38, 29),
-		Text = Color3.fromRGB(255, 248, 235),
-		DimText = Color3.fromRGB(126, 114, 92),
-		Accent = Color3.fromRGB(240, 180, 60),
-		Ripple = Color3.fromRGB(250, 200, 95)
+local function ResolveIcon(icon)
+	if type(icon) == "number" then
+		return "rbxassetid://" .. icon
+	end
+
+	if type(icon) ~= "string" or icon == "" then
+		return ""
+	end
+
+	if string.match(icon, "^rbx") then
+		return icon
+	end
+
+	if string.match(icon, "^%d+$") then
+		return "rbxassetid://" .. icon
+	end
+
+	local name = string.lower(string.match(icon, ":(.+)$") or icon)
+
+	if ICONS[name] then
+		return "rbxassetid://" .. ICONS[name]
+	end
+
+	LoadIconPack()
+
+	return IconPack[name] and "rbxassetid://" .. IconPack[name] or ""
+end
+
+local DISCORD = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAQAAAAAYLlVAAAFLklEQVR42u2ZXYhUZRjHf+f1OG272+bqrivix66rix+pmYjRhRtCVBeFqLGYRBeJ1Z1BUYKsgiVrH3fdCBERCKJgFIQkFHRVGSH0hW2l4grtKrZuy+7snDlz/l3MOcfZmfOeGdPVi/Y5NzNnnvd5nvf5+L/P+4wj7i4Zpg2YNmDagNqoifXs5jj31cB5gl08RFONkpX+zFCXntMXGlORelVtxf6Qc0xfa7e6NCOd3/6T0TK9pkFFlFdOOUkNk7gcOZO+N6ignHLKx+uG1KvOMq6Sx0lEwnt5ggOsAcAjwMVgAB+XI5xgJUvpoJkmmoFhrjPMBc7zK9t5CR8XCAAfyABwlgOcZqJSVZIBa/ieDOAB7i2naYCPwQUm2MiP1Q3IcIk2xqmzqPbxcMP0NbGSaMcZXIsZE9RzhYV41ZLwLUlZTQVlJR2slgMLGMAL43b7ySPDYi7ZccDhQ4IpBCdDwEc49hBskJTTVFJO0sO2EBh+YA2BJY1uD/kY+llFkBSCR3gwrOGpIxef5WxKKkOH71k3xfuPfHCO1ZEPTAn8rJ/y/Uc+WMnayhD0Tmn+l9fCm+UhaOXKHdl/FAaXuVwt9cA2Avw71oX4BOws9YChn847FgIIMAzQThB5oINOvFT1PhOMM3GjflOEFzn91CzwWMjSGyF4iiBFdICPSx311GGqBMrDhJxuFZnwdBQCh3N0WQNQfH+SowyziJfZmBIqH5ezvM8FZtFDT7w6WWo/y4t4PFtSwYLdBUmDWl7Sgj0uKZ/In5e0RSbmXaLzVSS3FHvCbmsHUFBeI2otO8M3hsoq1W8u47xfQxZjixofFQbotrbnPi47i/VaQt9xGLess/FwOcJXZZwjbMe1ZI0BNgNy9G3ijopOuiY3oZdtq1iRl9Se2FtftIShIOmMMNSxyuKBADieaP8VBnBLcjzA5W8GEmUcDSUl0QrqDW00WnLVB3623GZ+qRD7J4VE3t9CSUknQiNzDe0WhujsSqZ7auacmQJusMjQmap8feIvM1hdEbZOiwnrUoyDZYYuaw24wLaEvUI7LZOg2+DRRFeijB1W+QZYYuhIuSN71PN8wvuDFWsM8HYC51ZmW08ZA3ShM6lolZe0sqy0nrEC0a4yzsXKWYGoqPUbrHUaMRUkPRkDbEZ7LKhRfLtPdTFodysfrrcbcNHRKI1Vjlcw/M7H/MUKXmBWSucUYBjnA36ilWd5IOUwiugfR4Ua2pDSy1r6xW0yZ/W79XhtBhR7ggBTg8jaOQF8R1nq7uKM6rphuEr7eGutatr6ABgxDKUcFuDi4uPV0AtWivfwcau0+oOGwYqZRamFJ/kSlwyGiZrNCPCYwJDB5TSfWjcY4DGIeqVJU60bVV3QJ3KEOvSORuPazYbgUohrPPqcV07ZuO5H1aelQo5OhYBWLj8naS8y2hHe3AsVQHFNB9UcAtAGHdJlC1BNpss6pA3KhP1mn4YTeIpTiB6ZImrN1+mS1+XUpwVxf9OmTdqjY+rXcMmu8hrRHzqmV9SteTFqLtK71iGFdErzSgeVRls1JqlQZkT07cUylHfkqkHNalGrmtWgmRWjyD2hh8rlFSRltSXinzzl3B8vKpQ4eUx5tVUd0ZY/81XQ2CQ5kSn71Ggf1c7R4bhtzsc+eOOm1SN0IPZgPm77+9RSfVY8R6/Hw+ms8hoME+pmnzpdLVGd1auaXfuwOqPN+ixcuvY/qY+mbpL0uR6Lj+mahtURzaMHl/duAYr3MsoJhuwMzvT/htMGTBvwvzfgX48Ne/WiCKBqAAAAAElFTkSuQmCC"
+
+local function DiscordMark()
+	local path = Evenesce.AssetsFolder .. "/discord.png"
+
+	if not isfile or not isfile(path) then
+		local letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+		local values, out = {}, {}
+		local held, bits = 0, 0
+
+		for index = 1, 64 do
+			values[string.byte(letters, index)] = index - 1
+		end
+
+		for index = 1, #DISCORD do
+			local value = values[string.byte(DISCORD, index)]
+
+			if value then
+				held = held * 64 + value
+				bits += 6
+
+				if bits >= 8 then
+					bits -= 8
+
+					local base = 2 ^ bits
+
+					table.insert(out, string.char(math.floor(held / base)))
+					held %= base
+				end
+			end
+		end
+
+		writefile(path, table.concat(out))
+	end
+
+	return (getcustomasset or getsynasset)(path)
+end
+local function SetIcon(image, icon)
+	image.Image = ResolveIcon(icon)
+end
+
+local function Palette(paper, ink, accent)
+	return {
+		Background = paper,
+		Sidebar = paper,
+		Section = paper:Lerp(ink, 0.05),
+		Element = paper:Lerp(ink, 0.085),
+		ElementAlt = paper:Lerp(ink, 0.065),
+		Selected = paper:Lerp(ink, 0.145),
+		Line = paper:Lerp(ink, 0.17),
+		Text = ink,
+		DimText = paper:Lerp(ink, 0.58),
+		Accent = accent,
+		Ripple = accent
 	}
+end
+
+local rgb = Color3.fromRGB
+
+Evenesce.Presets = {
+	Evenesce = Palette(rgb(23, 27, 27), rgb(232, 238, 234), rgb(174, 214, 200)),
+	External = Palette(rgb(20, 20, 20), rgb(242, 242, 240), rgb(242, 242, 240)),
+	Crimson = Palette(rgb(31, 18, 19), rgb(247, 226, 219), rgb(236, 128, 112)),
+	Ocean = Palette(rgb(15, 28, 38), rgb(217, 234, 242), rgb(124, 194, 226)),
+	Emerald = Palette(rgb(17, 32, 26), rgb(220, 238, 226), rgb(126, 207, 160)),
+	Gold = Palette(rgb(32, 28, 18), rgb(244, 233, 208), rgb(226, 186, 98)),
+	Grape = Palette(rgb(29, 23, 36), rgb(236, 228, 242), rgb(192, 156, 228)),
+	Rose = Palette(rgb(37, 25, 31), rgb(246, 228, 234), rgb(238, 156, 182)),
+	Midnight = Palette(rgb(11, 13, 22), rgb(214, 221, 238), rgb(132, 156, 246)),
+	Copper = Palette(rgb(35, 26, 21), rgb(243, 230, 219), rgb(226, 144, 88)),
+	Paper = Palette(rgb(236, 237, 232), rgb(30, 33, 31), rgb(44, 92, 78)),
+	Snow = Palette(rgb(240, 244, 248), rgb(24, 34, 46), rgb(30, 98, 168))
 }
-evenesce.PresetList = {
-	"External",
+Evenesce.PresetList = {
 	"Evenesce",
+	"External",
 	"Crimson",
 	"Ocean",
 	"Emerald",
-	"Gold"
+	"Gold",
+	"Grape",
+	"Rose",
+	"Midnight",
+	"Copper",
+	"Paper",
+	"Snow"
 }
-evenesce.ThemeKeys = {
-	"Background",
-	"Sidebar",
-	"Section",
-	"Element",
-	"ElementAlt",
-	"Selected",
-	"Line",
-	"Text",
-	"DimText"
-}
+Evenesce.ThemeKeys = { "Background", "Sidebar", "Section", "Element", "ElementAlt", "Selected", "Line", "Text", "DimText" }
+Evenesce.CurrentPreset = "Evenesce"
+Evenesce.Theme = table.clone(Evenesce.Presets.Evenesce)
 
-local function v27()
-	local Theme = evenesce.Theme
+local function RefreshDerived()
+	local theme = Evenesce.Theme
+	local accent = theme.Accent
+	local light = accent.R * 0.299 + accent.G * 0.587 + accent.B * 0.114
 
-	Theme.AccentDark = Theme.Accent:Lerp(Color3.new(0, 0, 0), 0.35)
-	Theme.CheckColor = Color3.new(0, 0, 0)
+	theme.AccentDark = accent:Lerp(Color3.new(0, 0, 0), 0.35)
+	theme.CheckColor = light > 0.52 and rgb(18, 20, 20) or rgb(250, 250, 248)
 end
 
-v27()
-evenesce.Flags = {}
-evenesce.SetFlags = {}
-evenesce.Connections = {}
-evenesce.Threads = {}
-evenesce.ThemingStuff = {}
-evenesce.ThemeMap = {}
-evenesce.AccentGradients = {}
-evenesce.OpenFrames = {}
-evenesce.Windows = {}
-evenesce.Notifs = {}
-evenesce.TouchButtons = {}
-evenesce.TouchShields = {}
-evenesce.SearchIndex = {}
-evenesce.Keybinds = {}
-evenesce.MenuKeybind = Enum.KeyCode.RightControl
-evenesce.UserScale = 1
-evenesce.Silent = false
-evenesce.NotifsHidden = false
-evenesce.WatermarkHidden = false
-evenesce.KeybindsHidden = false
-evenesce.KeybindPinned = true
-evenesce.GlobalChatConfig = {
+local function KeepLook()
+	local theme = Evenesce.Theme
+
+	Remember("Look", {
+		Preset = Evenesce.CurrentPreset,
+		Background = theme.Background:ToHex(),
+		Text = theme.Text:ToHex(),
+		Accent = theme.Accent:ToHex()
+	})
+end
+local function RecallLook()
+	local look = Memory.Look
+
+	if type(look) ~= "table" then
+		return
+	end
+
+	local ok, theme = pcall(function()
+		return Palette(Color3.fromHex(look.Background), Color3.fromHex(look.Text), Color3.fromHex(look.Accent))
+	end)
+
+	if not ok then
+		return
+	end
+
+	for key, value in theme do
+		Evenesce.Theme[key] = value
+	end
+
+	if Evenesce.Presets[look.Preset] then
+		Evenesce.CurrentPreset = look.Preset
+	end
+
+	RefreshDerived()
+	Evenesce.ThemeDirty = true
+end
+
+RefreshDerived()
+Evenesce.Flags = {}
+Evenesce.SetFlags = {}
+Evenesce.Connections = {}
+Evenesce.Threads = {}
+Evenesce.ThemingStuff = {}
+Evenesce.ThemeMap = {}
+Evenesce.AccentGradients = {}
+Evenesce.OpenFrames = {}
+Evenesce.Windows = {}
+Evenesce.Notifs = {}
+Evenesce.TouchButtons = {}
+Evenesce.TouchShields = {}
+Evenesce.SearchIndex = {}
+Evenesce.Keybinds = {}
+Evenesce.MenuKeybind = Enum.KeyCode.RightControl
+Evenesce.UserScale = type(Memory.Size) == "number" and math.clamp(Memory.Size, 0.5, 1.5) or 1
+Evenesce.Silent = false
+Evenesce.NotifsHidden = Memory.Notifications == false
+Evenesce.WatermarkHidden = Memory.Watermark == false
+Evenesce.KeybindsHidden = Memory.Keybinds == false
+Evenesce.KeybindPinned = true
+Evenesce.TabIcons = Memory.TabIcons == true
+Evenesce.GlobalChatConfig = {
 	Enabled = false,
 	Url = "",
 	ApiKey = "",
@@ -243,104 +303,95 @@ evenesce.GlobalChatConfig = {
 	MaxMessages = 80,
 	AutoConnect = true,
 }
-evenesce.GlobalChatEnabled = true
-evenesce.GlobalChatCleanup = nil
-evenesce.SelectedConfig = nil
-evenesce.ThemeDirty = false
-evenesce.Directory = "Evenesce"
-evenesce.ConfigFolder = "Evenesce/Configs"
-evenesce.AssetsFolder = "Evenesce/Assets"
-
-if isfolder and not isfolder(evenesce.Directory) then
-	makefolder(evenesce.Directory)
-end
-
-if isfolder and not isfolder(evenesce.ConfigFolder) then
-	makefolder(evenesce.ConfigFolder)
-end
-
-if isfolder and not isfolder(evenesce.AssetsFolder) then
-	makefolder(evenesce.AssetsFolder)
-end
-
-evenesce.Animation = {
-	Time = 0.25,
-	Style = Enum.EasingStyle.Quart,
+Evenesce.GlobalChatEnabled = true
+Evenesce.GlobalChatCleanup = nil
+Evenesce.SelectedConfig = nil
+Evenesce.ThemeDirty = false
+RecallLook()
+pcall(function()
+	if Memory.MenuKey then
+		Evenesce.MenuKeybind = Enum.KeyCode[Memory.MenuKey]
+	end
+end)
+Evenesce.Animation = {
+	Time = 0.16,
+	Style = Enum.EasingStyle.Quad,
 	Direction = Enum.EasingDirection.Out
 }
-evenesce.Create = function(p9, p10, p11)
-	local t1 = {
-		Class = p10,
-		Instance = Instance.new(p10)
+
+local SANS = "rbxasset://fonts/families/BuilderSans.json"
+
+Evenesce.Font = Font.new(SANS, Enum.FontWeight.Medium)
+Evenesce.StrongFont = Font.new(SANS, Enum.FontWeight.Bold)
+Evenesce.TitleFont = Font.new("rbxasset://fonts/families/BuilderExtended.json", Enum.FontWeight.SemiBold)
+
+local INSTANT = TweenInfo.new(0)
+local SLIDE = TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+
+Evenesce.Create = function(_, class, properties)
+	local object = {
+		Class = class,
+		Instance = Instance.new(class)
 	}
 
-	for k, v in p11, nil, nil do
-		if k == "FontFace" then
-			t1.Instance.FontFace = evenesce.Font
-		elseif k == "Name" then
-			t1.Instance.Name = "\0"
-		else
-			t1.Instance[k] = v
+	for key, value in properties do
+		if key == "Name" then
+			object.Instance.Name = "\0"
+		elseif key ~= "Parent" then
+			object.Instance[key] = value
 		end
 	end
 
-	return setmetatable(t1, evenesce)
+	object.Instance.Parent = properties.Parent
+
+	return setmetatable(object, Evenesce)
 end
-evenesce.Connect = function(p12, p13, p14)
+Evenesce.Connect = function(self, signal, callback)
 	local connection
 
-	if type(p13) ~= "string" or not p12.Instance then
-		connection = p13:Connect(p14)
-	elseif v14 and (p13 == "MouseButton1Down" or p13 == "MouseButton1Click") then
-		if p12.Instance:IsA("GuiButton") then
-			local n1 = 0
+	if type(signal) ~= "string" or not self.Instance then
+		connection = signal:Connect(callback)
+	elseif Touch and (signal == "MouseButton1Down" or signal == "MouseButton1Click") and self.Instance:IsA("GuiButton") then
+		local last = 0
 
-			local function v34(p15)
-				local now = os.clock()
+		local function fire(input)
+			local now = os.clock()
 
-				if now - n1 < 0.25 then
-					return
-				end
-
-				n1 = now
-				p14(p15)
+			if now - last < 0.25 then
+				return
 			end
 
-			table.insert(evenesce.TouchButtons, {
-				Instance = p12.Instance,
-				Fire = v34
-			})
-			connection = p12.Instance.Activated:Connect(function(inputObject)
-				v34(inputObject)
-			end)
-		else
-			connection = p12.Instance[p13]:Connect(p14)
+			last = now
+			callback(input)
 		end
-	else
-		connection = p12.Instance[p13]:Connect(p14)
-		table.insert(evenesce.Connections, connection)
 
-		return connection
+		table.insert(Evenesce.TouchButtons, {
+			Instance = self.Instance,
+			Fire = fire
+		})
+		connection = self.Instance.Activated:Connect(fire)
+	else
+		connection = self.Instance[signal]:Connect(callback)
 	end
 
-	table.insert(evenesce.Connections, connection)
+	table.insert(Evenesce.Connections, connection)
 
 	return connection
 end
-evenesce.Thread = function(p16, p17)
-	local thread = coroutine.create(p17)
+Evenesce.Thread = function(_, callback)
+	local thread = coroutine.create(callback)
 
 	coroutine.resume(thread)
-	table.insert(evenesce.Threads, thread)
+	table.insert(Evenesce.Threads, thread)
 
 	return thread
 end
-evenesce.SafeCall = function(p18, p19, ...)
-	if type(p19) ~= "function" then
+Evenesce.SafeCall = function(_, callback, ...)
+	if type(callback) ~= "function" then
 		return
 	end
 
-	local ok, result = pcall(p19, ...)
+	local ok, result = pcall(callback, ...)
 
 	if not ok then
 		warn(result)
@@ -348,291 +399,262 @@ evenesce.SafeCall = function(p18, p19, ...)
 
 	return ok, result
 end
-evenesce.Round = function(p20, p21, p22)
-	local v39 = p22 or 1
-	local v40 = math.floor(p21 / v39 + 0.5) * v39
+Evenesce.Round = function(_, value, step)
+	step = step or 1
 
-	return tonumber(string.format("%." .. math.max(0, math.ceil(-math.log(v39, 10))) .. "f", v40))
+	local rounded = math.floor(value / step + 0.5) * step
+
+	return tonumber(string.format("%." .. math.max(0, math.ceil(-math.log(step, 10))) .. "f", rounded))
 end
-evenesce.Tween = function(p23, p24, p25, p26)
-	local tween = v6:Create(p26 or p23.Instance, p25 or TweenInfo.new(evenesce.Animation.Time, evenesce.Animation.Style, evenesce.Animation.Direction), p24)
+Evenesce.Tween = function(self, goal, info, instance)
+	local tween = TweenService:Create(instance or self.Instance, info or TweenInfo.new(Evenesce.Animation.Time, Evenesce.Animation.Style, Evenesce.Animation.Direction), goal)
 
 	tween:Play()
 
 	return tween
 end
-evenesce.GetTweenProperty = function(p27, p28)
-	local Instance_ = p28 or p27.Instance
 
-	if Instance_:IsA("Frame") then
-		return { "BackgroundTransparency" }
+local FADES = {
+	Frame = { "BackgroundTransparency" },
+	ScrollingFrame = { "BackgroundTransparency" },
+	TextLabel = { "TextTransparency", "BackgroundTransparency" },
+	TextButton = { "TextTransparency", "BackgroundTransparency" },
+	TextBox = { "TextTransparency", "BackgroundTransparency" },
+	ImageLabel = { "ImageTransparency", "BackgroundTransparency" },
+	ImageButton = { "ImageTransparency", "BackgroundTransparency" },
+	UIStroke = { "Transparency" }
+}
+
+Evenesce.GetTweenProperty = function(self, instance)
+	return FADES[(instance or self.Instance).ClassName]
+end
+Evenesce.RestingValues = setmetatable({}, { __mode = "k" })
+Evenesce.FadeTokens = setmetatable({}, { __mode = "k" })
+Evenesce.CaptureResting = function(_, instance, property)
+	local values = Evenesce.RestingValues[instance]
+
+	if not values then
+		values = {}
+		Evenesce.RestingValues[instance] = values
 	end
 
-	if Instance_:IsA("TextLabel") or Instance_:IsA("TextButton") then
-		return {
-			"TextTransparency",
-			"BackgroundTransparency"
-		}
+	if values[property] == nil then
+		values[property] = instance[property]
 	end
 
-	if Instance_:IsA("ImageLabel") or Instance_:IsA("ImageButton") then
-		return {
-			"BackgroundTransparency",
-			"ImageTransparency"
-		}
+	return values[property]
+end
+Evenesce.ReleaseResting = function(_, instance, property)
+	local values = Evenesce.RestingValues[instance]
+
+	if not values then
+		return nil
 	end
 
-	if Instance_:IsA("ScrollingFrame") then
-		return { "BackgroundTransparency" }
+	local value = values[property]
+
+	values[property] = nil
+
+	return value
+end
+Evenesce.StampResting = function(_, instance, property, value)
+	local values = Evenesce.RestingValues[instance]
+
+	if not values then
+		values = {}
+		Evenesce.RestingValues[instance] = values
 	end
 
-	if Instance_:IsA("TextBox") then
-		return {
-			"TextTransparency",
-			"BackgroundTransparency"
-		}
+	values[property] = value
+end
+Evenesce.Fade = function(self, property, show, instance)
+	instance = instance or self.Instance
+
+	local resting = Evenesce:CaptureResting(instance, property)
+
+	if show then
+		instance[property] = 1
+
+		return Evenesce:Tween({ [property] = resting }, nil, instance)
 	end
 
-	if Instance_:IsA("UIStroke") then
-		return { "Transparency" }
+	return Evenesce:Tween({ [property] = 1 }, nil, instance)
+end
+
+local function Settle(list)
+	for _, instance in list do
+		for _, property in FADES[instance.ClassName] or {} do
+			local resting = Evenesce:ReleaseResting(instance, property)
+
+			if resting ~= nil then
+				instance[property] = resting
+			end
+		end
 	end
 end
-evenesce.RestingValues = setmetatable({}, {
-	__mode = "k"
-})
-evenesce.FadeTokens = setmetatable({}, {
-	__mode = "k"
-})
-evenesce.CaptureResting = function(p29, p30, p31)
-	local v43 = evenesce.RestingValues[p30]
 
-	if not v43 then
-		v43 = {}
-		evenesce.RestingValues[p30] = v43
+Evenesce.FadeDescendants = function(self, show, done)
+	local root = self.Instance
+
+	Evenesce.FadeTokens[root] = (Evenesce.FadeTokens[root] or 0) + 1
+
+	local token = Evenesce.FadeTokens[root]
+
+	if show then
+		root.Visible = true
 	end
 
-	if v43[p31] == nil then
-		v43[p31] = p30[p31]
-	end
+	local list = root:GetDescendants()
 
-	return v43[p31]
-end
-evenesce.ReleaseResting = function(p32, p33, p34)
-	local v44 = evenesce.RestingValues[p33]
+	table.insert(list, root)
 
-	if v44 then
-		local v45 = v44[p34]
-
-		v44[p34] = nil
-
-		return v45
-	end
-
-	return nil
-end
-evenesce.StampResting = function(p35, p36, p37, p38)
-	local v46 = evenesce.RestingValues[p36]
-
-	if not v46 then
-		v46 = {}
-		evenesce.RestingValues[p36] = v46
-	end
-
-	v46[p37] = p38
-end
-evenesce.Fade = function(p39, p40, p41, p42)
-	local Instance_ = p42 or p39.Instance
-	local v48 = evenesce:CaptureResting(Instance_, p40)
-
-	if p41 then
-		Instance_[p40] = 1
-
-		return evenesce:Tween({
-			[p40] = v48
-		}, nil, Instance_)
-	end
-
-	return evenesce:Tween({
-		[p40] = 1
-	}, nil, Instance_)
-end
-evenesce.FadeDescendants = function(p43, p44, p45)
-	local Instance_ = p43.Instance
-
-	evenesce.FadeTokens[Instance_] = (evenesce.FadeTokens[Instance_] or 0) + 1
-
-	local v50 = evenesce.FadeTokens[Instance_]
-
-	if p44 then
-		Instance_.Visible = true
-	end
-
-	local descendants = Instance_:GetDescendants()
-
-	table.insert(descendants, Instance_)
-
-	for _, v in descendants, nil, nil do
-		local tweenProperty = evenesce:GetTweenProperty(v)
-
-		if tweenProperty then
-			for _, v12 in tweenProperty, nil, nil do
-				evenesce:Fade(v12, p44, v)
+	for _, instance in list do
+		for _, property in FADES[instance.ClassName] or {} do
+			if Evenesce:CaptureResting(instance, property) < 1 then
+				Evenesce:Fade(property, show, instance)
 			end
 		end
 	end
 
-	task.delay(evenesce.Animation.Time + 0.03, function()
-		if evenesce.FadeTokens[Instance_] == v50 then
-			Instance_.Visible = p44
-
-			for _, v in descendants, nil, nil do
-				local tweenProperty = evenesce:GetTweenProperty(v)
-
-				if tweenProperty then
-					for _, v12 in tweenProperty, nil, nil do
-						local v62 = evenesce:ReleaseResting(v, v12)
-
-						if v62 ~= nil then
-							v[v12] = v62
-						end
-					end
-				end
-			end
+	task.delay(Evenesce.Animation.Time + 0.03, function()
+		if Evenesce.FadeTokens[root] == token then
+			root.Visible = show
+			Settle(list)
 		end
 
-		if p45 then
-			p45()
+		if done then
+			done()
 		end
 	end)
 end
-evenesce.CancelFade = function(p46)
-	local Instance_ = p46.Instance
-
-	evenesce.FadeTokens[Instance_] = (evenesce.FadeTokens[Instance_] or 0) + 1
+Evenesce.CancelFade = function(self)
+	Evenesce.FadeTokens[self.Instance] = (Evenesce.FadeTokens[self.Instance] or 0) + 1
 end
-evenesce.ResetFade = function(p47)
-	local Instance_ = p47.Instance
+Evenesce.ResetFade = function(self)
+	self:CancelFade()
 
-	evenesce.FadeTokens[Instance_] = (evenesce.FadeTokens[Instance_] or 0) + 1
+	local list = self.Instance:GetDescendants()
 
-	local descendants = Instance_:GetDescendants()
-
-	table.insert(descendants, Instance_)
-
-	for _, v in descendants, nil, nil do
-		local tweenProperty = evenesce:GetTweenProperty(v)
-
-		if tweenProperty then
-			for _, v12 in tweenProperty, nil, nil do
-				local v71 = evenesce:ReleaseResting(v, v12)
-
-				if v71 ~= nil then
-					v[v12] = v71
-				end
-			end
-		end
-	end
+	table.insert(list, self.Instance)
+	Settle(list)
 end
-evenesce.AddToTheme = function(p48, p49)
-	local Instance_ = p48.Instance
-	local t2 = {
-		Item = Instance_,
-		Properties = p49
+Evenesce.AddToTheme = function(self, properties)
+	local instance = self.Instance
+	local entry = {
+		Item = instance,
+		Properties = properties
 	}
 
-	for k, v in p49, nil, nil do
-		if type(v) == "string" then
-			Instance_[k] = evenesce.Theme[v]
-		else
-			Instance_[k] = v()
+	for key, value in properties do
+		instance[key] = type(value) == "string" and Evenesce.Theme[value] or value()
+	end
+
+	table.insert(Evenesce.ThemingStuff, entry)
+	Evenesce.ThemeMap[instance] = entry
+
+	return self
+end
+Evenesce.ChangeItemTheme = function(self, properties)
+	local entry = Evenesce.ThemeMap[self.Instance]
+
+	if entry then
+		entry.Properties = properties
+	end
+end
+Evenesce.RegisterGradient = function(_, gradient)
+	gradient.Color = ColorSequence.new(Evenesce.Theme.Accent)
+	table.insert(Evenesce.AccentGradients, gradient)
+end
+Evenesce.ApplyThemeInstant = function()
+	local kept = {}
+
+	for _, entry in Evenesce.ThemingStuff do
+		if entry.Item.Parent then
+			table.insert(kept, entry)
+		end
+
+		for key, value in entry.Properties do
+			entry.Item[key] = type(value) == "string" and Evenesce.Theme[value] or value()
 		end
 	end
 
-	table.insert(evenesce.ThemingStuff, t2)
-	evenesce.ThemeMap[Instance_] = t2
+	Evenesce.ThemingStuff = kept
 
-	return p48
+	for _, gradient in Evenesce.AccentGradients do
+		gradient.Color = ColorSequence.new(Evenesce.Theme.Accent)
+	end
+
+	for _, callback in Evenesce.ThemeHooks do
+		Evenesce:SafeCall(callback)
+	end
 end
-evenesce.ChangeItemTheme = function(p50, p51)
-	local Instance_ = p50.Instance
+Evenesce.ThemeHooks = {}
+Evenesce.SetAccent = function(_, color)
+	Evenesce.Theme.Accent = color
+	Evenesce.Theme.Ripple = color
+	RefreshDerived()
+	Evenesce.ThemeDirty = true
+end
+Evenesce.SetPreset = function(_, name)
+	local preset = Evenesce.Presets[name]
 
-	if not evenesce.ThemeMap[Instance_] then
+	if not preset then
 		return
 	end
 
-	evenesce.ThemeMap[Instance_].Properties = p51
-end
-evenesce.RegisterGradient = function(p52, p53)
-	p53.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, evenesce.Theme.Accent),
-		ColorSequenceKeypoint.new(1, evenesce.Theme.AccentDark)
-	})
-	table.insert(evenesce.AccentGradients, p53)
-end
-evenesce.ApplyThemeInstant = function()
-	for _, v in evenesce.ThemingStuff, nil, nil do
-		for k, v12 in v.Properties, nil, nil do
-			if type(v12) == "string" then
-				v.Item[k] = evenesce.Theme[v12]
-			elseif type(v12) == "function" then
-				v.Item[k] = v12()
-			end
-		end
+	for key, value in preset do
+		Evenesce.Theme[key] = value
 	end
 
-	for _, v in evenesce.AccentGradients, nil, nil do
-		v.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, evenesce.Theme.Accent),
-			ColorSequenceKeypoint.new(1, evenesce.Theme.AccentDark)
-		})
-	end
+	Evenesce.CurrentPreset = name
+	RefreshDerived()
+	Evenesce.ThemeDirty = true
 end
-evenesce.SetAccent = function(p54, p55)
-	evenesce.Theme.Accent = p55
-	evenesce.Theme.Ripple = p55:Lerp(Color3.new(1, 1, 1), 0.1)
-	v27()
-	evenesce.ThemeDirty = true
-end
-evenesce.SetPreset = function(p56, p57)
-	local v83 = evenesce.Presets[p57]
+Evenesce.SetColors = function(_, paper, ink, accent)
+	local theme = Evenesce.Theme
 
-	if not v83 then
-		return
+	for key, value in Palette(paper or theme.Background, ink or theme.Text, accent or theme.Accent) do
+		theme[key] = value
 	end
 
-	for k, v in v83, nil, nil do
-		evenesce.Theme[k] = v
-	end
-
-	v27()
-	evenesce.ThemeDirty = true
+	RefreshDerived()
+	Evenesce.ThemeDirty = true
 end
-evenesce.SetThemeColor = function(p58, p59, p60)
-	evenesce.Theme[p59] = p60
-	v27()
-	evenesce.ThemeDirty = true
+Evenesce.SetThemeColor = function(_, key, color)
+	Evenesce.Theme[key] = color
+	RefreshDerived()
+	Evenesce.ThemeDirty = true
 end
-evenesce.OnHover = function(p61, p62, p63)
-	evenesce:Connect(p61.Instance.MouseEnter, p62)
-	evenesce:Connect(p61.Instance.MouseLeave, p63)
+Evenesce.OnHover = function(self, enter, leave)
+	Evenesce:Connect(self.Instance.MouseEnter, enter)
+	Evenesce:Connect(self.Instance.MouseLeave, leave)
 end
-evenesce.GetScreenScale = function()
-	return evenesce.UIScale and evenesce.UIScale.Instance and evenesce.UIScale.Instance.Scale or 1
+Evenesce.GetScreenScale = function()
+	return Evenesce.UIScale and Evenesce.UIScale.Instance and Evenesce.UIScale.Instance.Scale or 1
 end
 
-local function v86(p64)
-	local v87 = v3:GetMouseLocation() - Vector2.new(0, Y)
+local function MousePoint()
+	return UserInput:GetMouseLocation() - Vector2.new(0, InsetY)
+end
+local function MouseOver(instance)
+	local mouse, position, size = MousePoint(), instance.AbsolutePosition, instance.AbsoluteSize
 
-	return v87.X >= p64.AbsolutePosition.X and v87.X <= p64.AbsolutePosition.X + p64.AbsoluteSize.X and v87.Y >= p64.AbsolutePosition.Y and v87.Y <= p64.AbsolutePosition.Y + p64.AbsoluteSize.Y
+	return mouse.X >= position.X and mouse.X <= position.X + size.X and mouse.Y >= position.Y and mouse.Y <= position.Y + size.Y
+end
+local function Pressed(input)
+	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+end
+local function Moved(input)
+	return input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch
 end
 
-evenesce.IsMouseOverFrame = function(p65)
-	return v86(p65.Instance)
+Evenesce.IsMouseOverFrame = function(self, object)
+	return MouseOver((object or self).Instance)
 end
 
-local function v88()
-	for _, v in evenesce.OpenFrames, nil, nil do
-		if v.IsOpen and v.Frame and v.Frame.Instance and v86(v.Frame.Instance) then
+local function MouseOverPopup()
+	for _, popup in Evenesce.OpenFrames do
+		if popup.IsOpen and popup.Frame and popup.Frame.Instance and MouseOver(popup.Frame.Instance) then
 			return true
 		end
 	end
@@ -640,4997 +662,4935 @@ local function v88()
 	return false
 end
 
-evenesce.MakeDraggable = function(p66, p67, p68)
-	local v91 = p68 or p67
+local function Place(frame, x, y, size)
+	local space, anchor = Evenesce.Holder.Instance.AbsoluteSize, frame.AnchorPoint
 
-	v91.Active = true
+	size = size or frame.AbsoluteSize
+	frame.Position = UDim2.fromScale((math.round(x) + size.X * anchor.X) / space.X, (math.round(y) + size.Y * anchor.Y) / space.Y)
+end
 
-	local u92 = false
-	local Position
-	local vector2
-	local connection
+Evenesce.MakeDraggable = function(_, frame, handle)
+	handle = handle or frame
+	handle.Active = true
 
-	local function v96(p69)
-		local screenScale = evenesce:GetScreenScale()
-		local v98 = (p69.Position - Position) / screenScale
-		local v99 = vector2.Y + v98.Y
-		local v100 = p67.Parent.AbsoluteSize / screenScale
-		local v101 = p67.AbsoluteSize / screenScale
-		local AnchorPoint = p67.AnchorPoint
-		local v103 = math.clamp(vector2.X + v98.X, v101.X * AnchorPoint.X, v100.X - v101.X * (1 - AnchorPoint.X))
-		local v104 = math.clamp(v99, v101.Y * AnchorPoint.Y, v100.Y - v101.Y * (1 - AnchorPoint.Y))
+	local dragging = false
+	local from
+	local origin
 
-		evenesce:Tween({
-			Position = UDim2.fromOffset(v103, v104)
-		}, TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), p67)
-	end
-
-	evenesce:Connect(v91.InputBegan, function(p70)
-		local v105
-
-		if p70.UserInputType == Enum.UserInputType.MouseButton1 then
-			if v88() then
-				return
-			end
-
-			u92 = true
-			Position = p70.Position
-			v105 = p67.Parent.AbsoluteSize / evenesce:GetScreenScale()
-			vector2 = Vector2.new(p67.Position.X.Scale * v105.X + p67.Position.X.Offset, p67.Position.Y.Scale * v105.Y + p67.Position.Y.Offset)
-
-			if connection then
-				return
-			end
-
-			connection = p70.Changed:Connect(function()
-				if p70.UserInputState == Enum.UserInputState.End then
-					u92 = false
-					connection:Disconnect()
-					connection = nil
-				end
-			end)
-		elseif p70.UserInputType == Enum.UserInputType.Touch then
-			if v88() then
-				return
-			end
-
-			u92 = true
-			Position = p70.Position
-			v105 = p67.Parent.AbsoluteSize / evenesce:GetScreenScale()
-			vector2 = Vector2.new(p67.Position.X.Scale * v105.X + p67.Position.X.Offset, p67.Position.Y.Scale * v105.Y + p67.Position.Y.Offset)
-
-			if connection then
-				return
-			end
-
-			connection = p70.Changed:Connect(function()
-				if p70.UserInputState == Enum.UserInputState.End then
-					u92 = false
-					connection:Disconnect()
-					connection = nil
-				end
-			end)
+	Evenesce:Connect(handle.InputBegan, function(input)
+		if not Pressed(input) or MouseOverPopup() or Evenesce.Holding then
+			return
 		end
+
+		dragging = true
+		from = input.Position
+		origin = frame.AbsolutePosition + Vector2.new(0, InsetY)
+
+		local ended
+
+		ended = input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+				ended:Disconnect()
+			end
+		end)
 	end)
-	evenesce:Connect(v3.InputChanged, function(p71)
-		if (p71.UserInputType == Enum.UserInputType.MouseMovement or p71.UserInputType == Enum.UserInputType.Touch) and u92 then
-			v96(p71)
+	Evenesce:Connect(UserInput.InputChanged, function(input)
+		if not dragging or not Moved(input) then
+			return
 		end
+
+		if next(Evenesce.OpenFrames) then
+			Evenesce:CloseAllPopups()
+		end
+
+		local delta = input.Position - from
+		local space, size = Evenesce.Holder.Instance.AbsoluteSize, frame.AbsoluteSize
+
+		Place(frame, math.clamp(origin.X + delta.X, 0, math.max(0, space.X - size.X)), math.clamp(origin.Y + delta.Y, 0, math.max(0, space.Y - size.Y)))
 	end)
 end
-evenesce.Unload = function()
-	if evenesce.GlobalChatCleanup then
-		pcall(evenesce.GlobalChatCleanup)
-		evenesce.GlobalChatCleanup = nil
+Evenesce.Unload = function()
+	if Evenesce.GlobalChatCleanup then
+		pcall(Evenesce.GlobalChatCleanup)
+		Evenesce.GlobalChatCleanup = nil
 	end
 
-	for _, v in evenesce.Connections, nil, nil do
-		v:Disconnect()
+	for _, connection in Evenesce.Connections do
+		connection:Disconnect()
 	end
 
-	for _, v in evenesce.Threads, nil, nil do
-		pcall(coroutine.close, v)
+	for _, thread in Evenesce.Threads do
+		pcall(task.cancel, thread)
 	end
 
-	if evenesce.Holder then
-		evenesce.Holder.Instance:Destroy()
+	if Evenesce.Holder then
+		Evenesce.Holder.Instance:Destroy()
 	end
 
-	if evenesce.UnusedHolder then
-		evenesce.UnusedHolder.Instance:Destroy()
+	if Evenesce.UnusedHolder then
+		Evenesce.UnusedHolder.Instance:Destroy()
 	end
 
 	getgenv().Evenesce = nil
 end
-
-local t3 = {
-	New = function(p72, p73, p74, p75, p76)
-		if not isfile(p76.Id) then
-			writefile(p76.Id, game:HttpGet(p76.Url))
-		end
-
-		writefile(evenesce.AssetsFolder .. "/" .. p73 .. ".font", v5:JSONEncode({
-			name = p73,
-			faces = { {
-				name = p73,
-				weight = p74,
-				style = p75,
-				assetId = getcustomasset(p76.Id)
-			} }
-		}))
-
-		return Font.new(getcustomasset(evenesce.AssetsFolder .. "/" .. p73 .. ".font"))
-	end
-}
-local ok, result = pcall(function()
-	return t3:New("figtree-Semibold", 400, "Regular", {
-		Id = "Figtree-Semibold",
-		Url = "https://github.com/sametexe001/luas/raw/refs/heads/main/fonts/Figtree-SemiBold.ttf"
-	})
-end)
-local ok2, result2 = pcall(function()
-	return t3:New("ActayWide-Bold", 700, "Regular", {
-		Id = "ActayWide-Bold",
-		Url = "https://github.com/Da7mu/font/raw/refs/heads/main/ActayWide-Bold.ttf"
-	})
-end)
-
-if not ok then
-	warn(result)
-end
-
-if not ok2 then
-	warn(result2)
-end
-
-evenesce.Font = ok and result or Font.fromEnum(Enum.Font.ArimoBold)
-evenesce.TitleFont = ok2 and result2 or evenesce.Font
-evenesce.Holder = evenesce:Create("ScreenGui", {
-	Parent = gethui(),
+Evenesce.Holder = Evenesce:Create("ScreenGui", {
+	Parent = gethui and gethui() or game:GetService("CoreGui"),
 	Name = "\0",
 	ZIndexBehavior = Enum.ZIndexBehavior.Global,
 	ResetOnSpawn = false,
-	IgnoreGuiInset = true
+	IgnoreGuiInset = true,
+	DisplayOrder = 20
 })
-evenesce.UnusedHolder = evenesce:Create("ScreenGui", {
-	Parent = gethui(),
+Evenesce.UnusedHolder = Evenesce:Create("ScreenGui", {
+	Parent = gethui and gethui() or game:GetService("CoreGui"),
 	Name = "\0",
 	Enabled = false,
 	ResetOnSpawn = false
 })
 
-local tween = evenesce:Create("Frame", {
-	Parent = evenesce.Holder.Instance,
-	Name = "\0",
+local probe = Evenesce:Create("Frame", {
+	Parent = Evenesce.Holder.Instance,
 	BackgroundTransparency = 1,
-	Position = UDim2.fromOffset(0, 0),
-	Size = UDim2.new(0, 1, 0, 1),
+	Size = UDim2.fromOffset(1, 1),
 	BorderSizePixel = 0
 })
 
 task.defer(function()
-	Y = -tween.Instance.AbsolutePosition.Y
-	tween.Instance:Destroy()
+	InsetY = -probe.Instance.AbsolutePosition.Y
+	probe.Instance:Destroy()
 end)
-evenesce.UIScale = evenesce:Create("UIScale", {
-	Parent = evenesce.Holder.Instance,
+Evenesce.UIScale = Evenesce:Create("UIScale", {
+	Parent = Evenesce.Holder.Instance,
 	Scale = 1
 })
-evenesce.DimCount = 0
-evenesce.Dim = evenesce:Create("Frame", {
-	Parent = evenesce.UnusedHolder.Instance,
-	Name = "\0",
-	BackgroundColor3 = Color3.new(0, 0, 0),
-	BackgroundTransparency = 1,
-	Visible = false,
-	Size = UDim2.new(1, 0, 1, 0),
-	ZIndex = 30,
-	BorderSizePixel = 0
-})
-evenesce:Create("UICorner", {
-	Parent = evenesce.Dim.Instance,
-	CornerRadius = UDim.new(0, 15)
-})
-evenesce.SetDim = function(p77, p78)
-	evenesce.DimCount = math.max(0, evenesce.DimCount + (p78 and 1 or -1))
 
-	local v116 = evenesce.Windows[1]
+local touchStart
 
-	if not v116 then
-		return
-	end
-
-	if evenesce.DimCount > 0 then
-		evenesce:StampResting(evenesce.Dim.Instance, "BackgroundTransparency", 0.65)
-		evenesce.Dim.Instance.Parent = v116.Items.MainFrame.Instance
-		evenesce.Dim.Instance.Visible = true
-		evenesce:Tween({
-			BackgroundTransparency = 0.65
-		}, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), evenesce.Dim.Instance)
-	else
-		evenesce:StampResting(evenesce.Dim.Instance, "BackgroundTransparency", 1)
-		evenesce:Tween({
-			BackgroundTransparency = 1
-		}, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), evenesce.Dim.Instance)
-		task.delay(0.3, function()
-			if evenesce.DimCount == 0 then
-				evenesce.Dim.Instance.Visible = false
-				evenesce.Dim.Instance.Parent = evenesce.UnusedHolder.Instance
-			end
-		end)
-	end
-end
-
-local Position
-
-evenesce:Connect(v3.InputBegan, function(p79)
-	if p79.UserInputType == Enum.UserInputType.Touch then
-		Position = p79.Position
+Evenesce:Connect(UserInput.InputBegan, function(input)
+	if input.UserInputType == Enum.UserInputType.Touch then
+		touchStart = input.Position
 	end
 end)
-evenesce:Connect(v3.InputEnded, function(p80)
-	if not v14 then
+Evenesce:Connect(UserInput.InputEnded, function(input)
+	if not Touch or input.UserInputType ~= Enum.UserInputType.Touch or not touchStart then
 		return
 	end
 
-	if p80.UserInputType ~= Enum.UserInputType.Touch then
+	local moved = input.Position - touchStart
+
+	if math.abs(moved.X) > 12 or math.abs(moved.Y) > 12 then
 		return
 	end
 
-	if not Position then
-		return
+	local point = input.Position
+
+	local function inside(instance)
+		local position, size = instance.AbsolutePosition, instance.AbsoluteSize
+
+		return point.X >= position.X and point.X <= position.X + size.X and point.Y >= position.Y and point.Y <= position.Y + size.Y
 	end
-
-	local v118 = p80.Position - Position
-
-	if math.abs(v118.X) > 12 or math.abs(v118.Y) > 12 then
-		return
-	end
-
-	local Position2 = p80.Position
-
-	local function v120(p81)
-		local AbsolutePosition = p81.AbsolutePosition
-		local AbsoluteSize = p81.AbsoluteSize
-
-		return Position2.X >= AbsolutePosition.X and Position2.X <= AbsolutePosition.X + AbsoluteSize.X and Position2.Y >= AbsolutePosition.Y and Position2.Y <= AbsolutePosition.Y + AbsoluteSize.Y
-	end
-	local function v123(p82)
-		if not p82:IsDescendantOf(evenesce.Holder.Instance) then
+	local function shown(instance)
+		if not instance:IsDescendantOf(Evenesce.Holder.Instance) then
 			return false
 		end
 
-		local Parent = p82
-
-		while Parent and Parent ~= evenesce.Holder.Instance do
-			if Parent:IsA("GuiObject") and not Parent.Visible then
+		while instance and instance ~= Evenesce.Holder.Instance do
+			if instance:IsA("GuiObject") and not instance.Visible then
 				return false
 			end
 
-			Parent = Parent.Parent
+			instance = instance.Parent
 		end
 
 		return true
 	end
 
-	local n2 = 0
+	local floor = 0
 
-	for k, v in evenesce.TouchShields, nil, nil do
-		if k:IsDescendantOf(evenesce.Holder.Instance) and v120(k) then
-			n2 = math.max(n2, v)
+	for instance, z in Evenesce.TouchShields do
+		if instance:IsDescendantOf(Evenesce.Holder.Instance) and inside(instance) then
+			floor = math.max(floor, z)
 		end
 	end
 
-	local v128
+	local best
 
-	for _, v in evenesce.TouchButtons, nil, nil do
-		local Instance_ = v.Instance
+	for _, entry in Evenesce.TouchButtons do
+		local instance = entry.Instance
 
-		if Instance_ and v123(Instance_) and v120(Instance_) and n2 <= Instance_.ZIndex then
-			if v128 and not (v128.Instance.ZIndex < Instance_.ZIndex) then
-				if Instance_.ZIndex ~= v128.Instance.ZIndex then
-					continue
-				end
+		if instance and shown(instance) and inside(instance) and floor <= instance.ZIndex then
+			local area = instance.AbsoluteSize.X * instance.AbsoluteSize.Y
 
-				if not (Instance_.AbsoluteSize.X * Instance_.AbsoluteSize.Y < v128.Instance.AbsoluteSize.X * v128.Instance.AbsoluteSize.Y) then
-					continue
-				end
+			if not best or instance.ZIndex > best.Instance.ZIndex or instance.ZIndex == best.Instance.ZIndex and area < best.Instance.AbsoluteSize.X * best.Instance.AbsoluteSize.Y then
+				best = entry
 			end
-
-			v128 = v
 		end
 	end
 
-	if v128 then
-		v128.Fire(p80)
+	if best then
+		best.Fire(input)
 	end
 end)
 
-local function v132()
-	local UserScale = evenesce.UserScale
+local LEAST = Vector2.new(620, 330)
 
-	if v14 and workspace.CurrentCamera then
-		local ViewportSize = workspace.CurrentCamera.ViewportSize
+local function View()
+	local camera = workspace.CurrentCamera
 
-		UserScale *= math.clamp(math.min(ViewportSize.X * 0.7 / evenesce.WindowWidth, ViewportSize.Y * 0.7 / evenesce.WindowHeight), 0.3, 0.72)
+	return camera and camera.ViewportSize or Evenesce.Holder.Instance.AbsoluteSize
+end
+local function DeviceScale()
+	local view = View()
+	local short = math.min(view.X, view.Y)
+	local scale = 1
+
+	if Touch then
+		scale = math.clamp(short / 430, 0.7, 1.15)
+	elseif short >= 2000 then
+		scale = 2
+	elseif short >= 1700 then
+		scale = 1.5
+	elseif short >= 1300 then
+		scale = 1.25
+	elseif short < 680 then
+		scale = math.max(0.75, short / 680)
 	end
 
-	evenesce.UIScale.Instance.Scale = UserScale
+	return scale, math.min(view.X / LEAST.X, view.Y / LEAST.Y) * 0.94
+end
+local function ApplyScale()
+	local scale, most = DeviceScale()
 
-	for _, v in evenesce.Windows, nil, nil do
-		if v.Center then
-			v:Center()
+	scale = math.floor(math.min(scale * Evenesce.UserScale, most) * 100 + 0.5) / 100
+	Evenesce.UIScale.Instance.Scale = math.max(scale, 0.3)
+
+	for _, window in Evenesce.Windows do
+		if window.Settle then
+			window:Settle()
 		end
 	end
 end
 
-evenesce.CloseAllPopups = function()
-	for _, v in evenesce.OpenFrames, nil, nil do
-		if v.SetOpen then
-			v:SetOpen(false)
+Evenesce.CloseAllPopups = function()
+	for _, popup in table.clone(Evenesce.OpenFrames) do
+		if popup.SetOpen then
+			popup:SetOpen(false)
 		end
 	end
 end
-evenesce.SetUIScale = function(p83, p84)
-	evenesce.UserScale = p84
-	evenesce:CloseAllPopups()
-	v132()
+Evenesce.SetUIScale = function(_, scale)
+	Evenesce.UserScale = scale
+	Evenesce:CloseAllPopups()
+	ApplyScale()
 end
-v132()
-evenesce:Connect(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), function()
+ApplyScale()
+Evenesce:Connect(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), function()
 	task.wait()
-	v132()
+	ApplyScale()
 end)
 
-local function v139(p85, p86)
-	evenesce:Create("UICorner", {
-		Parent = p85.Instance,
-		CornerRadius = p86 and UDim.new(0, p86) or UDim.new(1, 0)
+local function Corner(object, radius)
+	Evenesce:Create("UICorner", {
+		Parent = object.Instance,
+		CornerRadius = radius and UDim.new(0, radius) or UDim.new(1, 0)
 	})
 end
-local function v140(p87)
-	local tween2 = evenesce:Create("Frame", {
-		Parent = p87.Parent,
-		Name = "\0",
-		BackgroundTransparency = p87.Transparency or 0,
-		Position = p87.Pos or UDim2.fromOffset(0, 0),
-		Size = p87.Size or UDim2.new(0, 0, 0, 0),
-		AnchorPoint = p87.Anchor or Vector2.new(0, 0),
-		Visible = p87.Visible ~= false,
-		ClipsDescendants = p87.Clips or false,
-		ZIndex = p87.Z or 1,
+local function Stroke(object, color, transparency)
+	local stroke = Evenesce:Create("UIStroke", {
+		Parent = object.Instance,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Thickness = 1,
+		Transparency = transparency or 0
+	})
+
+	pcall(function()
+		stroke.Instance.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+	end)
+
+	return stroke:AddToTheme({ Color = color or "Line" })
+end
+local function Box(p)
+	local box = Evenesce:Create("Frame", {
+		Parent = p.Parent,
+		BackgroundTransparency = p.Transparency or 0,
+		Position = p.Pos or UDim2.new(),
+		Size = p.Size or UDim2.new(),
+		AnchorPoint = p.Anchor or Vector2.zero,
+		Visible = p.Visible ~= false,
+		ClipsDescendants = p.Clips or false,
+		ZIndex = p.Z or 1,
+		LayoutOrder = p.Order or 0,
 		BorderSizePixel = 0,
-		BackgroundColor3 = p87.Color and evenesce.Theme[p87.Color] or p87.RawColor or Color3.new(1, 1, 1)
+		BackgroundColor3 = p.RawColor or Color3.new(1, 1, 1)
 	})
 
-	if p87.Color then
-		tween2:AddToTheme({
-			BackgroundColor3 = p87.Color
-		})
+	if p.Color then
+		box:AddToTheme({ BackgroundColor3 = p.Color })
 	end
 
-	if p87.Round then
-		v139(tween2, p87.Round ~= true and p87.Round or nil)
+	if p.Round then
+		Corner(box, p.Round ~= true and p.Round or nil)
 	end
 
-	return tween2
+	if p.Rim then
+		box.Rim = Stroke(box, p.Rim ~= true and p.Rim or "Line")
+	end
+
+	return box
 end
-local function v142(p88)
-	local v143 = evenesce
-	local Create = evenesce.Create
-
-	return Create(v143, "TextLabel", {
-		Parent = p88.Parent,
-		Name = "\0",
-		FontFace = evenesce.Font,
-		Text = p88.Text or "",
-		TextSize = p88.TextSize or 14,
+local function Label(p)
+	local label = Evenesce:Create("TextLabel", {
+		Parent = p.Parent,
+		FontFace = p.Font or p.Strong and Evenesce.StrongFont or Evenesce.Font,
+		Text = p.Text or "",
+		TextSize = p.TextSize or 15,
 		BackgroundTransparency = 1,
-		AnchorPoint = p88.Anchor or Vector2.new(0, 0),
-		Position = p88.Pos or UDim2.fromOffset(0, 0),
-		Size = p88.Size,
-		TextXAlignment = p88.Align or Enum.TextXAlignment.Left,
-		TextYAlignment = p88.YAlign or Enum.TextYAlignment.Center,
-		TextWrapped = p88.Wrapped or false,
-		TextTruncate = p88.Truncate and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None,
-		TextTransparency = p88.Transparency or 0,
-		ZIndex = p88.Z or 1,
-		BorderSizePixel = 0,
-		TextColor3 = evenesce.Theme[p88.Color or "Text"]
-	}):AddToTheme({
-		TextColor3 = p88.Color or "Text"
-	})
-end
-local function v145(p89)
-	local tween2 = evenesce:Create("ImageLabel", {
-		Parent = p89.Parent,
-		Name = "\0",
-		BackgroundTransparency = 1,
-		Position = p89.Pos or UDim2.fromOffset(0, 0),
-		Size = p89.Size,
-		AnchorPoint = p89.Anchor or Vector2.new(0, 0),
-		Rotation = p89.Rotation or 0,
-		ImageTransparency = p89.Transparency or 0,
-		ZIndex = p89.Z or 1,
-		BorderSizePixel = 0,
-		ImageColor3 = p89.Color and evenesce.Theme[p89.Color] or Color3.new(1, 1, 1)
+		AnchorPoint = p.Anchor or Vector2.zero,
+		Position = p.Pos or UDim2.new(),
+		Size = p.Size or UDim2.new(),
+		AutomaticSize = p.Auto or Enum.AutomaticSize.None,
+		TextXAlignment = p.Align or Enum.TextXAlignment.Left,
+		TextYAlignment = p.YAlign or Enum.TextYAlignment.Center,
+		TextWrapped = p.Wrapped or false,
+		TextTruncate = p.Truncate and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None,
+		TextTransparency = p.Transparency or 0,
+		Visible = p.Visible ~= false,
+		ZIndex = p.Z or 1,
+		LayoutOrder = p.Order or 0,
+		BorderSizePixel = 0
 	})
 
-	if p89.Color then
-		tween2:AddToTheme({
-			ImageColor3 = p89.Color
-		})
+	return label:AddToTheme({ TextColor3 = p.Color or "Text" })
+end
+local function Icon(p)
+	local image = Evenesce:Create("ImageLabel", {
+		Parent = p.Parent,
+		BackgroundTransparency = 1,
+		Position = p.Pos or UDim2.new(),
+		Size = p.Size,
+		AnchorPoint = p.Anchor or Vector2.zero,
+		Rotation = p.Rotation or 0,
+		ImageTransparency = p.Transparency or 0,
+		ScaleType = Enum.ScaleType.Fit,
+		ZIndex = p.Z or 1,
+		LayoutOrder = p.Order or 0,
+		BorderSizePixel = 0
+	})
+
+	if p.Color then
+		image:AddToTheme({ ImageColor3 = p.Color })
 	end
 
-	v20(tween2.Instance, p89.Icon)
+	SetIcon(image.Instance, p.Icon)
 
-	return tween2
+	return image
 end
-local function v147(p90, p91)
-	return evenesce:Create("TextButton", {
-		Parent = p90,
-		Name = "\0",
+local function Hit(parent, z, position, size)
+	return Evenesce:Create("TextButton", {
+		Parent = parent,
 		Text = "",
 		AutoButtonColor = false,
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 1, 0),
-		ZIndex = p91,
+		Position = position or UDim2.new(),
+		Size = size or UDim2.fromScale(1, 1),
+		ZIndex = z,
 		BorderSizePixel = 0
 	})
 end
-local function v148(p92)
-	local v149 = evenesce:Create("TextBox", {
-		Parent = p92.Parent,
-		Name = "\0",
-		FontFace = evenesce.Font,
-		Text = p92.Text or "",
-		PlaceholderText = p92.Placeholder or "",
-		TextSize = p92.TextSize or 14,
-		ClearTextOnFocus = false,
-		BackgroundTransparency = 1,
-		Position = p92.Pos,
-		Size = p92.Size,
-		TextXAlignment = p92.Align or Enum.TextXAlignment.Left,
-		ZIndex = p92.Z or 1,
-		BorderSizePixel = 0,
-		TextColor3 = evenesce.Theme.Text,
-		PlaceholderColor3 = evenesce.Theme.DimText
-	}):AddToTheme({
-		TextColor3 = "Text",
-		PlaceholderColor3 = "DimText"
-	})
+local function TextSize(text, size, width, font)
+	local ok, bounds = pcall(function()
+		local params = Instance.new("GetTextBoundsParams")
 
-	if v14 then
-		v147(p92.Parent, (p92.Z or 1) + 2):Connect("MouseButton1Down", function()
-			v149.Instance:CaptureFocus()
-		end)
+		params.Text, params.Font, params.Size, params.Width = text, font or Evenesce.Font, size, width
+
+		return TextService:GetTextBoundsAsync(params)
+	end)
+
+	if ok and bounds then
+		return bounds
 	end
 
-	return v149
-end
-local function v150(p93)
-	local v151 = evenesce
-	local Create = evenesce.Create
-	local s1 = "ScrollingFrame"
+	local perLine = math.max(1, math.floor(width / (size * 0.5)))
 
-	return Create(v151, s1, {
-		Parent = p93.Parent,
-		Name = "\0",
-		BackgroundTransparency = 1,
-		ScrollBarThickness = 0,
-		Selectable = false,
-		Active = true,
-		AutomaticCanvasSize = p93.AutoCanvas and Enum.AutomaticSize.Y or Enum.AutomaticSize.None,
-		CanvasSize = UDim2.new(0, 0, 0, 0),
-		Position = p93.Pos or UDim2.fromOffset(0, 0),
-		Size = p93.Size,
-		ZIndex = p93.Z or 1,
-		BorderSizePixel = 0
-	})
-end
-local function ripple(p94)
-	p94.ClipsDescendants = true
-
-	local screenScale = evenesce:GetScreenScale()
-	local AbsolutePosition = p94.AbsolutePosition
-	local AbsoluteSize = p94.AbsoluteSize
-	local v158 = v3:GetMouseLocation() - Vector2.new(0, Y)
-	local v159 = math.clamp((v158.X - AbsolutePosition.X) / screenScale, 0, AbsoluteSize.X / screenScale)
-	local v160 = math.clamp((v158.Y - AbsolutePosition.Y) / screenScale, 0, AbsoluteSize.Y / screenScale)
-	local tween2 = evenesce:Create("Frame", {
-		Parent = p94,
-		Name = "\0",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(v159, v160),
-		Size = UDim2.fromOffset(0, 0),
-		BackgroundColor3 = evenesce.Theme.Ripple,
-		BackgroundTransparency = 0.5,
-		ZIndex = p94.ZIndex + 1,
-		BorderSizePixel = 0
-	})
-
-	v139(tween2)
-
-	local v162 = math.max(AbsoluteSize.X, AbsoluteSize.Y) / screenScale * 1.35
-
-	evenesce:Tween({
-		Size = UDim2.fromOffset(v162, v162),
-		BackgroundTransparency = 1
-	}, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), tween2.Instance)
-	task.delay(0.5, function()
-		tween2.Instance:Destroy()
-	end)
+	return Vector2.new(math.min(width, #text * size * 0.5), math.ceil(#text / perLine) * size * 1.2)
 end
 
-evenesce.Ripple = ripple
+local RunWidths = {}
 
-local function v163(p95, p96, p97)
-	local v164 = v140({
-		Parent = p95,
-		Pos = p96,
-		Size = UDim2.fromOffset(17, 17),
-		Color = "Element",
-		Round = 3,
-		Clips = true,
-		Z = p97
-	})
-	local v165 = v145({
-		Parent = v164.Instance,
-		Icon = "10709790644",
-		Pos = UDim2.fromOffset(2, 10),
-		Size = UDim2.fromOffset(14, 14),
+local function RunWidth(text, size, strong)
+	local key = size .. (strong and "b" or "m") .. text
+	local known = RunWidths[key]
+
+	if not known then
+		known = math.ceil(TextSize(text, size, 2000, strong and Evenesce.StrongFont or nil).X)
+		RunWidths[key] = known
+	end
+
+	return known
+end
+
+local WIDE = {
+	[false] = { 0.4925, 0.31, 0.4575, 0.4575, 0.4775, 0.4575, 0.4725, 0.42, 0.485, 0.4725 },
+	[true] = { 0.5175, 0.3275, 0.4725, 0.47, 0.5025, 0.4725, 0.495, 0.43, 0.5075, 0.495 }
+}
+
+local function Digits(p)
+	local size = p.TextSize or 15
+	local advance = WIDE[p.Strong == true]
+	local cell = math.floor(size * advance[1] + 0.5)
+	local space = math.floor(size * 0.24 + 0.5)
+	local holder = Box({
+		Parent = p.Parent,
 		Transparency = 1,
-		Z = p97 + 1
+		Anchor = p.Anchor,
+		Pos = p.Pos,
+		Size = UDim2.new(0, 0, p.Height and 0 or 1, p.Height or 0),
+		Order = p.Order,
+		Z = p.Z
 	})
+	local pool = {}
+	local digits
 
-	v165.Instance.ImageColor3 = evenesce.Theme.CheckColor
+	local function split(text)
+		local parts, at, width = {}, 1, 0
 
-	local t4
+		while at <= #text do
+			local run = string.match(text, "^%d", at)
 
-	t4 = {
-		Box = v164,
-		Check = v165,
-		State = nil,
-		SetVisual = function(p98, p99, p100)
-			local v167 = p99 and true
-			local state = v167 or false
+			if run then
+				table.insert(parts, { Text = run, X = width, Width = cell, Digit = true })
+				width += cell
+			else
+				run = string.match(text, "^%D+", at)
 
-			if t4.State == state then
+				local lead, word, tail = string.match(run, "^(%s*)(.-)(%s*)$")
+
+				width += #lead * space
+
+				if word ~= "" then
+					local wide = RunWidth(word, size, p.Strong)
+
+					if at > 1 and lead == "" and string.match(word, "^%a") then
+						width += 1
+					end
+
+					table.insert(parts, { Text = word, X = width, Width = wide })
+					width += wide
+				end
+
+				width += #tail * space
+			end
+
+			at += #run
+		end
+
+		return parts, width
+	end
+
+	local least = p.Reserve and select(2, split(p.Reserve)) or 0
+
+	digits = {
+		Holder = holder,
+		Color = p.Color or "Text",
+		Text = nil,
+		Width = 0,
+		Set = function(_, text)
+			text = tostring(text)
+
+			if digits.Text == text then
 				return
 			end
 
-			t4.State = state
+			digits.Text = text
 
-			local tweenInfo = p100 and TweenInfo.new(0) or TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+			local parts, width = split(text)
 
-			evenesce:StampResting(v165.Instance, "ImageTransparency", state and 0 or 1)
+			if p.Reserve then
+				least = math.max(least, width)
+			end
 
-			if state then
-				v164:ChangeItemTheme({
-					BackgroundColor3 = "Accent"
-				})
-				evenesce:Tween({
-					BackgroundColor3 = evenesce.Theme.Accent
-				}, tweenInfo, v164.Instance)
+			local shift = math.max(0, least - width)
 
-				if not p100 then
-					v165.Instance.Position = UDim2.fromOffset(2, 10)
+			if digits.Text ~= text then
+				return
+			end
+
+			for index, part in parts do
+				local label = pool[index]
+
+				if not label then
+					label = Label({
+						Parent = holder.Instance,
+						TextSize = size,
+						Strong = p.Strong,
+						Color = digits.Color,
+						Z = p.Z
+					})
+					pool[index] = label
 				end
 
-				evenesce:Tween({
-					ImageTransparency = 0,
-					Position = UDim2.fromOffset(2, 2)
-				}, tweenInfo, v165.Instance)
-			else
-				v164:ChangeItemTheme({
-					BackgroundColor3 = "Element"
-				})
-				evenesce:Tween({
-					BackgroundColor3 = evenesce.Theme.Element
-				}, tweenInfo, v164.Instance)
-				evenesce:Tween({
-					ImageTransparency = 1,
-					Position = UDim2.fromOffset(2, 10)
-				}, tweenInfo, v165.Instance)
+				local inset = part.Digit and math.max(0, math.floor((cell - advance[tonumber(part.Text) + 1] * size) / 2 + 0.5)) or 0
+
+				label.Instance.Text = part.Text
+				label.Instance.Position = UDim2.fromOffset(part.X + shift + inset, 0)
+				label.Instance.Size = UDim2.new(0, part.Width + 2, 1, 0)
+			end
+
+			for index = #parts + 1, #pool do
+				pool[index].Instance.Text = ""
+			end
+
+			digits.Width = width + shift
+			holder.Instance.Size = UDim2.new(0, digits.Width, p.Height and 0 or 1, p.Height or 0)
+		end,
+		Tint = function(_, color, instant)
+			digits.Color = color
+
+			for _, label in pool do
+				label:ChangeItemTheme({ TextColor3 = color })
+				Evenesce:Tween({ TextColor3 = Evenesce.Theme[color] }, instant and INSTANT or nil, label.Instance)
 			end
 		end
 	}
 
-	return t4
+	if p.Text then
+		digits:Set(p.Text)
+	end
+
+	return digits
 end
-local function v170(p101)
-	for _, v in evenesce.OpenFrames, nil, nil do
-		if v.Host == p101 and v.IsOpen then
+
+local TipFrame
+local TipLabel
+local tipFor
+
+local function HideTip(object)
+	if object and tipFor ~= object then
+		return
+	end
+
+	tipFor = nil
+
+	if TipFrame then
+		TipFrame.Instance.Visible = false
+	end
+end
+local function ShowTip(object, text)
+	if not TipFrame then
+		TipFrame = Box({
+			Parent = Evenesce.Holder.Instance,
+			Visible = false,
+			Color = "Text",
+			Round = 4,
+			Z = 200
+		})
+		TipLabel = Label({
+			Parent = TipFrame.Instance,
+			TextSize = 13,
+			Pos = UDim2.fromOffset(8, 4),
+			Size = UDim2.new(1, -16, 1, -8),
+			Color = "Background",
+			Wrapped = true,
+			Z = 201
+		})
+	end
+
+	local bounds = TextSize(text, 13, 230)
+
+	if tipFor ~= object then
+		return
+	end
+
+	local instance = object.Instance
+	local scale = Evenesce:GetScreenScale()
+	local space = Evenesce.Holder.Instance.AbsoluteSize / scale
+	local width, height = math.ceil(bounds.X) + 17, math.ceil(bounds.Y) + 9
+	local x = (instance.AbsolutePosition.X + instance.AbsoluteSize.X / 2) / scale - width / 2
+	local y = (instance.AbsolutePosition.Y + instance.AbsoluteSize.Y + InsetY) / scale + 6
+
+	if y + height + 6 > space.Y then
+		y = (instance.AbsolutePosition.Y + InsetY) / scale - height - 6
+	end
+
+	TipLabel.Instance.Text = text
+	TipFrame.Instance.Size = UDim2.fromOffset(width, height)
+	Place(TipFrame.Instance, math.clamp(x, 6, math.max(6, space.X - width - 6)) * scale, y * scale)
+	TipFrame.Instance.Visible = true
+end
+local function Tip(object, text, over)
+	if Touch then
+		return
+	end
+
+	local hover = over or object
+
+	hover:OnHover(function()
+		tipFor = object
+		task.delay(0.45, function()
+			if tipFor ~= object or not object.Instance:IsDescendantOf(Evenesce.Holder.Instance) then
+				return
+			end
+
+			local words = text
+
+			if type(words) == "function" then
+				words = words()
+			end
+
+			if type(words) == "string" and words ~= "" then
+				ShowTip(object, words)
+			end
+		end)
+	end, function()
+		HideTip(object)
+	end)
+end
+local function NameTip(label, hit, options)
+	Tip(label, function()
+		if options and options.Tooltip then
+			return options.Tooltip
+		end
+
+		return not label.Instance.TextFits and label.Instance.Text or nil
+	end, hit)
+end
+local function IconButton(p)
+	local button = Evenesce:Create("ImageButton", {
+		Parent = p.Parent,
+		AutoButtonColor = false,
+		BackgroundTransparency = 1,
+		AnchorPoint = p.Anchor or Vector2.zero,
+		Position = p.Pos or UDim2.new(),
+		Size = p.Size or UDim2.fromOffset(15, 15),
+		Rotation = p.Rotation or 0,
+		ScaleType = Enum.ScaleType.Fit,
+		ZIndex = p.Z or 1,
+		LayoutOrder = p.Order or 0,
+		BorderSizePixel = 0
+	}):AddToTheme({ ImageColor3 = p.Color or "DimText" })
+
+	SetIcon(button.Instance, p.Icon)
+	button.Lit = false
+	button.Light = function(self, lit, instant)
+		button.Lit = lit
+
+		local color = lit and "Text" or p.Color or "DimText"
+
+		button:ChangeItemTheme({ ImageColor3 = color })
+		Evenesce:Tween({ ImageColor3 = Evenesce.Theme[color] }, instant and INSTANT or nil, button.Instance)
+	end
+	button:OnHover(function()
+		Evenesce:Tween({ ImageColor3 = Evenesce.Theme.Text }, nil, button.Instance)
+	end, function()
+		button:Light(button.Lit)
+	end)
+
+	if p.Tip then
+		Tip(button, p.Tip)
+	end
+
+	return button
+end
+local function TextLink(p)
+	local button = Evenesce:Create("TextButton", {
+		Parent = p.Parent,
+		FontFace = p.Strong and Evenesce.StrongFont or Evenesce.Font,
+		Text = p.Text or "",
+		TextSize = p.TextSize or 15,
+		AutoButtonColor = false,
+		BackgroundTransparency = 1,
+		AnchorPoint = p.Anchor or Vector2.zero,
+		Position = p.Pos or UDim2.new(),
+		Size = p.Size or UDim2.fromOffset(0, 20),
+		AutomaticSize = p.Size and Enum.AutomaticSize.None or Enum.AutomaticSize.X,
+		TextXAlignment = p.Align or Enum.TextXAlignment.Left,
+		ZIndex = p.Z or 1,
+		LayoutOrder = p.Order or 0,
+		BorderSizePixel = 0
+	}):AddToTheme({ TextColor3 = p.Color or "DimText" })
+
+	local arrow = p.Arrow and Icon({
+		Parent = button.Instance,
+		Icon = "chevron-down",
+		Anchor = Vector2.new(0, 0.5),
+		Pos = UDim2.new(1, 2, 0.5, 1),
+		Size = UDim2.fromOffset(12, 12),
+		Color = p.Color or "DimText",
+		Z = p.Z or 1
+	})
+
+	if arrow then
+		Evenesce:Create("UIPadding", {
+			Parent = button.Instance,
+			PaddingRight = UDim.new(0, 13)
+		})
+	end
+
+	button.Lit = false
+	button.Flip = function(_, open)
+		if arrow then
+			Evenesce:Tween({ Rotation = open and 180 or 0 }, nil, arrow.Instance)
+		end
+	end
+	button.Light = function(self, lit, instant)
+		button.Lit = lit
+
+		local color = lit and "Text" or p.Color or "DimText"
+
+		button:ChangeItemTheme({ TextColor3 = color })
+		Evenesce:Tween({ TextColor3 = Evenesce.Theme[color] }, instant and INSTANT or nil, button.Instance)
+
+		if arrow then
+			arrow:ChangeItemTheme({ ImageColor3 = color })
+			Evenesce:Tween({ ImageColor3 = Evenesce.Theme[color] }, instant and INSTANT or nil, arrow.Instance)
+		end
+	end
+	button:OnHover(function()
+		Evenesce:Tween({ TextColor3 = Evenesce.Theme.Text }, nil, button.Instance)
+
+		if arrow then
+			Evenesce:Tween({ ImageColor3 = Evenesce.Theme.Text }, nil, arrow.Instance)
+		end
+	end, function()
+		button:Light(button.Lit)
+	end)
+
+	return button
+end
+local function Input(p)
+	local box = Evenesce:Create("TextBox", {
+		Parent = p.Parent,
+		FontFace = Evenesce.Font,
+		Text = p.Text or "",
+		PlaceholderText = p.Placeholder or "",
+		TextSize = p.TextSize or 15,
+		ClearTextOnFocus = false,
+		ClipsDescendants = true,
+		BackgroundTransparency = 1,
+		AnchorPoint = p.Anchor or Vector2.zero,
+		Position = p.Pos or UDim2.new(),
+		Size = p.Size,
+		TextXAlignment = p.Align or Enum.TextXAlignment.Left,
+		ZIndex = p.Z or 1,
+		BorderSizePixel = 0
+	}):AddToTheme({
+		TextColor3 = p.Color or "Text",
+		PlaceholderColor3 = "DimText"
+	})
+
+	if Touch then
+		Hit(p.Grab and p.Parent or box.Instance, (p.Z or 1) + 2):Connect("MouseButton1Down", function()
+			box.Instance:CaptureFocus()
+		end)
+	end
+
+	return box
+end
+local function Scroll(p)
+	return Evenesce:Create("ScrollingFrame", {
+		Parent = p.Parent,
+		BackgroundTransparency = 1,
+		ScrollBarThickness = p.Bar or 0,
+		ScrollBarImageTransparency = p.Bar and 0.35 or 1,
+		Selectable = false,
+		Active = true,
+		AutomaticCanvasSize = p.AutoCanvas and Enum.AutomaticSize.Y or Enum.AutomaticSize.None,
+		ScrollingDirection = p.Direction or Enum.ScrollingDirection.Y,
+		ElasticBehavior = Enum.ElasticBehavior.Never,
+		CanvasSize = UDim2.new(),
+		Position = p.Pos or UDim2.new(),
+		Size = p.Size,
+		ZIndex = p.Z or 1,
+		BorderSizePixel = 0
+	}):AddToTheme({ ScrollBarImageColor3 = "DimText" })
+end
+local function SearchField(p)
+	local bar = Box({
+		Parent = p.Parent,
+		Transparency = 1,
+		Pos = p.Pos,
+		Size = p.Size,
+		Order = p.Order,
+		Z = p.Z
+	})
+	local icon = Icon({
+		Parent = bar.Instance,
+		Icon = "search",
+		Anchor = Vector2.new(0, 0.5),
+		Pos = UDim2.new(0, 0, 0.5, 1),
+		Size = UDim2.fromOffset(14, 14),
+		Color = "DimText",
+		Z = p.Z
+	})
+	local box = Input({
+		Parent = bar.Instance,
+		Placeholder = "Search",
+		TextSize = 14,
+		Pos = UDim2.fromOffset(21, 0),
+		Size = UDim2.new(1, -21, 1, 0),
+		Grab = true,
+		Z = p.Z
+	})
+	local clear = IconButton({
+		Parent = bar.Instance,
+		Icon = "x",
+		Anchor = Vector2.new(1, 0.5),
+		Pos = UDim2.fromScale(1, 0.5),
+		Size = UDim2.fromOffset(12, 12),
+		Tip = "Clear",
+		Z = p.Z + 4
+	})
+
+	clear.Instance.Visible = false
+	box.Bar = bar
+
+	local function sync()
+		local typed = box.Instance.Text ~= ""
+		local color = typed and "Text" or "DimText"
+
+		clear.Instance.Visible = typed
+		box.Instance.Size = UDim2.new(1, typed and -39 or -21, 1, 0)
+		icon:ChangeItemTheme({ ImageColor3 = color })
+		icon.Instance.ImageColor3 = Evenesce.Theme[color]
+	end
+
+	Evenesce:Connect(box.Instance:GetPropertyChangedSignal("Text"), sync)
+	clear:Connect("MouseButton1Down", function()
+		box.Instance.Text = ""
+	end)
+
+	return box
+end
+local function Shade(scroll, parent, z, paper)
+	local instance = scroll.Instance
+	local position, size = instance.Position, instance.Size
+
+	local function strip(bottom)
+		local tall = bottom and 40 or 16
+		local box = Box({
+			Parent = parent,
+			Anchor = Vector2.new(0, bottom and 1 or 0),
+			Pos = UDim2.new(position.X.Scale, position.X.Offset, position.Y.Scale + (bottom and size.Y.Scale or 0), position.Y.Offset + (bottom and size.Y.Offset or 0)),
+			Size = UDim2.new(size.X.Scale, size.X.Offset, 0, tall),
+			Color = paper or "Background",
+			Visible = false,
+			Z = z
+		})
+
+		Evenesce:Create("UIGradient", {
+			Parent = box.Instance,
+			Rotation = 90,
+			Transparency = bottom and NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.62, 0),
+				NumberSequenceKeypoint.new(1, 0)
+			}) or NumberSequence.new(0, 1)
+		})
+
+		return box
+	end
+
+	local top, bottom = strip(false), strip(true)
+
+	local arrow = Icon({
+		Parent = bottom.Instance,
+		Icon = "chevron-down",
+		Anchor = Vector2.new(0.5, 0.5),
+		Pos = UDim2.new(0.5, 0, 1, -12),
+		Size = UDim2.fromOffset(14, 14),
+		Color = "DimText",
+		Z = z + 1
+	})
+
+	local function sync()
+		local at = instance.CanvasPosition.Y
+
+		arrow.Instance.Position = UDim2.new(0, math.floor(instance.AbsoluteWindowSize.X / Evenesce:GetScreenScale() / 2), 1, -12)
+		top.Instance.Visible = at > 2
+		bottom.Instance.Visible = instance.AbsoluteCanvasSize.Y - at - instance.AbsoluteWindowSize.Y > 6
+	end
+
+	for _, property in { "CanvasPosition", "AbsoluteCanvasSize", "AbsoluteWindowSize" } do
+		Evenesce:Connect(instance:GetPropertyChangedSignal(property), sync)
+	end
+
+	sync()
+
+	return sync
+end
+local function Flash(instance)
+	local theme = Evenesce.Theme
+	local entry = Evenesce.ThemeMap[instance]
+	local key = entry and entry.Properties.BackgroundColor3
+	local base = type(key) == "string" and theme[key] or instance.BackgroundColor3
+
+	instance.BackgroundColor3 = base:Lerp(theme.Accent, 0.45)
+	Evenesce:Tween({ BackgroundColor3 = base }, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), instance)
+end
+local function HoverFill(object, hit, rest, over)
+	hit:OnHover(function()
+		object:ChangeItemTheme({ BackgroundColor3 = over or "Selected" })
+		Evenesce:Tween({ BackgroundColor3 = Evenesce.Theme[over or "Selected"] }, nil, object.Instance)
+	end, function()
+		object:ChangeItemTheme({ BackgroundColor3 = rest or "Element" })
+		Evenesce:Tween({ BackgroundColor3 = Evenesce.Theme[rest or "Element"] }, nil, object.Instance)
+	end)
+end
+local function Tint(object, property, color, instant)
+	object:ChangeItemTheme({ [property] = color })
+	Evenesce:Tween({ [property] = Evenesce.Theme[color] }, instant and INSTANT or nil, object.Instance)
+end
+
+Evenesce.Ripple = Flash
+Evenesce.DimCount = 0
+Evenesce.Dim = Box({
+	Parent = Evenesce.UnusedHolder.Instance,
+	Transparency = 1,
+	Visible = false,
+	Pos = UDim2.fromOffset(1, 1),
+	Size = UDim2.new(1, -2, 1, -2),
+	Color = "Background",
+	Round = 7,
+	Z = 30
+})
+Evenesce.SetDim = function(_, on)
+	Evenesce.DimCount = math.max(0, Evenesce.DimCount + (on and 1 or -1))
+
+	local window = Evenesce.Windows[1]
+
+	if not window then
+		return
+	end
+
+	local dim = Evenesce.Dim.Instance
+	local target = Evenesce.DimCount > 0 and 0.42 or 1
+
+	Evenesce:StampResting(dim, "BackgroundTransparency", target)
+
+	if Evenesce.DimCount > 0 then
+		dim.Parent = window.Items.MainFrame.Instance
+		dim.Visible = true
+	else
+		task.delay(0.2, function()
+			if Evenesce.DimCount == 0 then
+				dim.Visible = false
+				dim.Parent = Evenesce.UnusedHolder.Instance
+			end
+		end)
+	end
+
+	Evenesce:Tween({ BackgroundTransparency = target }, nil, dim)
+end
+
+local function Keycap(p)
+	local cap = Evenesce:Create("TextButton", {
+		Parent = p.Parent,
+		FontFace = Evenesce.Font,
+		Text = p.Text or "",
+		TextSize = 13,
+		AutoButtonColor = false,
+		BackgroundTransparency = 1,
+		AnchorPoint = p.Anchor or Vector2.zero,
+		Position = p.Pos or UDim2.new(),
+		Size = UDim2.fromOffset(18, 18),
+		AutomaticSize = Enum.AutomaticSize.X,
+		LayoutOrder = p.Order or 0,
+		ZIndex = p.Z,
+		BorderSizePixel = 0
+	}):AddToTheme({ TextColor3 = p.Color or "DimText" })
+
+	Corner(cap, 4)
+	Evenesce:Create("UIPadding", {
+		Parent = cap.Instance,
+		PaddingLeft = UDim.new(0, 5),
+		PaddingRight = UDim.new(0, 5),
+		PaddingBottom = UDim.new(0, 2)
+	})
+	cap.Rim = Stroke(cap, "Line")
+
+	return cap
+end
+local function Summary(names, width, size)
+	if #names == 0 then
+		return "None"
+	end
+
+	local all = table.concat(names, ", ")
+
+	if #names == 1 or TextSize(all, size or 14, 4000).X <= width then
+		return all
+	end
+
+	for keep = math.min(#names - 1, 6), 1, -1 do
+		local text = table.concat(names, ", ", 1, keep) .. " +" .. #names - keep
+
+		if TextSize(text, size or 14, 4000).X <= width then
+			return text
+		end
+	end
+
+	return #names .. " picked"
+end
+local function Switch(parent, position, z, order)
+	local box = Box({
+		Parent = parent,
+		Pos = position,
+		Size = UDim2.fromOffset(28, 16),
+		Color = "Element",
+		Round = 6,
+		Rim = true,
+		Order = order,
+		Z = z
+	})
+	local knob = Box({
+		Parent = box.Instance,
+		Pos = UDim2.fromOffset(3, 3),
+		Size = UDim2.fromOffset(10, 10),
+		Color = "DimText",
+		Round = 3,
+		Z = z + 1
+	})
+	local switch
+
+	switch = {
+		Box = box,
+		Check = knob,
+		State = nil,
+		SetVisual = function(_, on, instant)
+			local state = on and true or false
+
+			if switch.State == state then
+				return
+			end
+
+			switch.State = state
+			Tint(box, "BackgroundColor3", state and "Accent" or "Element", instant)
+			Tint(box.Rim, "Color", state and "Accent" or "Line", instant)
+			Tint(knob, "BackgroundColor3", state and "CheckColor" or "DimText", instant)
+			Evenesce:Tween({
+				Position = UDim2.fromOffset(state and 15 or 3, 3)
+			}, instant and INSTANT or TweenInfo.new(0.16, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), knob.Instance)
+		end
+	}
+
+	return switch
+end
+local function Track(parent, position, size, z)
+	local rail = Box({
+		Parent = parent,
+		Pos = position,
+		Size = size,
+		Color = "Selected",
+		Round = 2,
+		Z = z
+	})
+	local fill = Box({
+		Parent = rail.Instance,
+		Size = UDim2.fromScale(0, 1),
+		Color = "Accent",
+		Round = 2,
+		Z = z + 1
+	})
+	local function handle()
+		return Box({
+			Parent = rail.Instance,
+			Anchor = Vector2.new(0.5, 0.5),
+			Pos = UDim2.fromScale(0, 0.5),
+			Size = UDim2.fromOffset(4, 14),
+			Color = "Text",
+			Round = 2,
+			Z = z + 2
+		})
+	end
+
+	return rail, fill, handle
+end
+local function Mark(alpha, length)
+	return math.floor(2 + alpha * (length - 4) + 0.5)
+end
+local function Spot(alpha, length)
+	return UDim2.new(0, Mark(alpha, length), 0.5, 0)
+end
+local function Span(from, to, length)
+	local left = from > 0 and Mark(from, length) or 0
+
+	return UDim2.fromOffset(left, 0), UDim2.new(0, Mark(to, length) - left, 1, 0)
+end
+local function HasOpenChild(popup)
+	for _, other in Evenesce.OpenFrames do
+		if other.Host == popup and other.IsOpen then
 			return true
 		end
 	end
 
 	return false
 end
-local function v173(p102, p103, p104, p105)
-	local t5
+local function Popup(frame, z, place, keepOpen)
+	local popup
 
-	t5 = {
+	popup = {
 		IsOpen = false,
-		Debounce = false,
 		Host = nil,
-		Frame = p102,
-		SetOpen = function(p106, p107)
-			if not t5.Debounce then
-				if t5.IsOpen ~= p107 then
-					t5.IsOpen = p107
-					t5.Debounce = true
+		Frame = frame,
+		SetOpen = function(_, open)
+			if popup.IsOpen == open then
+				return
+			end
 
-					if t5.OnState then
-						t5.OnState(p107)
+			popup.IsOpen = open
+			HideTip()
+
+			if popup.OnState then
+				popup.OnState(open)
+			end
+
+			if open then
+				if popup.OnOpen then
+					popup.OnOpen()
+				end
+
+				frame.Instance.Parent = Evenesce.Holder.Instance
+				frame.Instance.Visible = true
+				Evenesce.TouchShields[frame.Instance] = z
+				popup.DidDim = not popup.NoDim
+
+				if popup.DidDim then
+					Evenesce:SetDim(true)
+				end
+
+				popup.Above = false
+
+				local rest = popup:Fit(place(6))
+
+				frame.Instance.Position = rest + UDim2.fromOffset(0, popup.Above and 5 or -5)
+				frame:Tween({ Position = rest })
+
+				for _, other in table.clone(Evenesce.OpenFrames) do
+					if other ~= popup and other ~= popup.Host and other.Host ~= popup and not (popup.Host and other == popup.Host.Host) then
+						other:SetOpen(false)
 					end
+				end
 
-					if p107 then
-						if t5.OnOpen then
-							t5.OnOpen()
-						end
+				Evenesce.OpenFrames[popup] = popup
 
-						p102.Instance.Parent = evenesce.Holder.Instance
-						p102.Instance.Position = p104(-6)
-						p102.Instance.Visible = true
-						evenesce.TouchShields[p102.Instance] = p103
-						t5.DidDim = not t5.NoDim
+				if popup.Host and popup.Host.OnChildState then
+					popup.Host.OnChildState()
+				end
 
-						if t5.DidDim then
-							evenesce:SetDim(true)
-						end
+				frame:FadeDescendants(true)
 
-						p102:Tween({
-							Position = p104(8)
-						})
+				return
+			end
 
-						for _, v in evenesce.OpenFrames, nil, nil do
-							if v ~= t5 and v ~= t5.Host and v.Host ~= t5 then
-								v:SetOpen(false)
-							end
-						end
-
-						evenesce.OpenFrames[t5] = t5
-
-						if t5.Host and t5.Host.OnChildState then
-							t5.Host.OnChildState()
-						end
-
-						p102:FadeDescendants(true, function()
-							t5.Debounce = false
-						end)
-					else
-						for _, v in evenesce.OpenFrames, nil, nil do
-							if v.Host == t5 then
-								v:SetOpen(false)
-							end
-						end
-
-						evenesce.OpenFrames[t5] = nil
-
-						if t5.Host and t5.Host.OnChildState then
-							t5.Host.OnChildState()
-						end
-
-						if t5.DidDim then
-							evenesce:SetDim(false)
-						end
-
-						local Position2 = p102.Instance.Position
-
-						p102:Tween({
-							Position = UDim2.fromOffset(Position2.X.Offset, Position2.Y.Offset - 8)
-						})
-						p102:FadeDescendants(false, function()
-							t5.Debounce = false
-							evenesce.TouchShields[p102.Instance] = nil
-							p102.Instance.Parent = evenesce.UnusedHolder.Instance
-						end)
-					end
-
-					return
+			for _, other in table.clone(Evenesce.OpenFrames) do
+				if other.Host == popup then
+					other:SetOpen(false)
 				end
 			end
+
+			Evenesce.OpenFrames[popup] = nil
+
+			if popup.Host and popup.Host.OnChildState then
+				popup.Host.OnChildState()
+			end
+
+			if popup.DidDim then
+				Evenesce:SetDim(false)
+			end
+
+			frame:FadeDescendants(false, function()
+				if popup.IsOpen then
+					return
+				end
+
+				Evenesce.TouchShields[frame.Instance] = nil
+				frame.Instance.Parent = Evenesce.UnusedHolder.Instance
+			end)
+		end,
+		Fit = function(_, at)
+			local scale = Evenesce:GetScreenScale()
+			local screen = Evenesce.Holder.Instance.AbsoluteSize
+			local size = frame.Instance.Size
+			local x = math.clamp(at.X, 8, math.max(8, screen.X / scale - size.X.Offset - 8)) * scale
+			local y = math.clamp(at.Y, 8, math.max(8, screen.Y / scale - size.Y.Offset - 8)) * scale
+
+			return UDim2.fromScale(math.round(x) / screen.X, math.round(y) / screen.Y)
 		end
 	}
-	evenesce:Connect(v3.InputBegan, function(p108)
-		if p108.UserInputType == Enum.UserInputType.MouseButton1 or p108.UserInputType == Enum.UserInputType.Touch then
-			local v180 = p105 and p105()
+	Evenesce:Connect(UserInput.InputBegan, function(input)
+		if not popup.IsOpen or not Pressed(input) then
+			return
+		end
 
-			if t5.IsOpen and not p102:IsMouseOverFrame() and not (not not v180 and v86(v180) or v170(t5)) then
-				t5:SetOpen(false)
-			end
+		local anchor = keepOpen and keepOpen()
+
+		if not MouseOver(frame.Instance) and not (anchor and MouseOver(anchor)) and not HasOpenChild(popup) then
+			popup:SetOpen(false)
 		end
 	end)
 
-	return t5
+	return popup
 end
-local function v181(p109, p110, p111, p112)
-	local v182 = p109()
-	local screenScale = evenesce:GetScreenScale()
-	local v184 = v182.AbsolutePosition.X / screenScale
+local function Below(getAnchor, gap, alignRight, width)
+	local anchor = getAnchor()
+	local scale = Evenesce:GetScreenScale()
+	local x = anchor.AbsolutePosition.X / scale
 
-	if p111 then
-		v184 = (v182.AbsolutePosition.X + v182.AbsoluteSize.X) / screenScale - p112
+	if alignRight then
+		x = (anchor.AbsolutePosition.X + anchor.AbsoluteSize.X) / scale - width
 	end
 
-	return UDim2.fromOffset(v184, (v182.AbsolutePosition.Y + v182.AbsoluteSize.Y + Y) / screenScale + (p110 or 0))
+	return Vector2.new(x, (anchor.AbsolutePosition.Y + anchor.AbsoluteSize.Y + InsetY) / scale + (gap or 0))
 end
-local function v185(p113, p114)
-	local v186 = p113()
-	local screenScale = evenesce:GetScreenScale()
+local function Beside(getAnchor, gap, frame)
+	local anchor = getAnchor()
+	local scale = Evenesce:GetScreenScale()
+	local x = (anchor.AbsolutePosition.X + anchor.AbsoluteSize.X) / scale + 6 + (gap or 0)
+	local width = frame and frame.Instance.Size.X.Offset or 0
 
-	return UDim2.fromOffset((v186.AbsolutePosition.X + v186.AbsoluteSize.X) / screenScale + 6 + (p114 or 0), (v186.AbsolutePosition.Y + Y) / screenScale)
+	if x + width + 8 > Evenesce.Holder.Instance.AbsoluteSize.X / scale then
+		local left = anchor.AbsolutePosition.X / scale - width - 6 - (gap or 0)
+
+		if left >= 8 then
+			x = left
+		end
+	end
+
+	return Vector2.new(x, (anchor.AbsolutePosition.Y + InsetY) / scale - 6)
 end
-local function v188(p115, p116, p117)
-	local v189 = p116 or 40
+local function Panel(width, height, z)
+	return Box({
+		Parent = Evenesce.UnusedHolder.Instance,
+		Visible = false,
+		Size = UDim2.fromOffset(width, height),
+		Color = "Section",
+		Round = 6,
+		Rim = true,
+		Z = z
+	})
+end
+local function ListPopup(getAnchor, z, place)
+	z = z or 40
+
 	local items = {
-		Frame = v140({
-			Parent = evenesce.UnusedHolder.Instance,
-			Visible = false,
-			Clips = true,
-			Size = UDim2.fromOffset(140, 0),
-			Color = "Section",
-			Round = 6,
-			Z = v189
-		})
+		Frame = Panel(140, 0, z)
 	}
 
-	items.SearchContainer = v140({
+	items.Search = SearchField({
 		Parent = items.Frame.Instance,
-		Visible = false,
-		Size = UDim2.new(1, 0, 0, 32),
-		Color = "Section",
-		Z = v189 + 5
+		Pos = UDim2.fromOffset(11, 1),
+		Size = UDim2.new(1, -22, 0, 32),
+		Z = z + 6
 	})
-	v145({
-		Parent = items.SearchContainer.Instance,
-		Icon = "10734943674",
-		Pos = UDim2.fromOffset(10, 9),
-		Size = UDim2.fromOffset(14, 14),
+	items.Nothing = Label({
+		Parent = items.Frame.Instance,
+		Text = "Nothing called that",
+		TextSize = 14,
+		Pos = UDim2.fromOffset(0, 33),
+		Size = UDim2.new(1, 0, 0, 44),
+		Align = Enum.TextXAlignment.Center,
 		Color = "DimText",
-		Z = v189 + 6
+		Visible = false,
+		Z = z + 5
 	})
-	items.Search = v148({
-		Parent = items.SearchContainer.Instance,
-		Placeholder = "Search...",
-		Pos = UDim2.fromOffset(30, 0),
-		Size = UDim2.new(1, -34, 1, 0),
-		Z = v189 + 6
-	})
-	v140({
-		Parent = items.SearchContainer.Instance,
-		Pos = UDim2.new(0, 6, 1, -1),
-		Size = UDim2.new(1, -12, 0, 1),
+	items.Rule = Box({
+		Parent = items.Frame.Instance,
+		Pos = UDim2.fromOffset(1, 33),
+		Size = UDim2.new(1, -2, 0, 1),
 		Color = "Line",
-		Z = v189 + 6
+		Z = z + 6
 	})
-	items.Scroll = v150({
+	items.Scroll = Scroll({
 		Parent = items.Frame.Instance,
 		AutoCanvas = true,
-		Size = UDim2.new(1, 0, 1, 0),
-		Z = v189 + 4
+		Bar = 2,
+		Size = UDim2.fromScale(1, 1),
+		Z = z + 4
 	})
-	evenesce:Create("UIListLayout", {
+	Evenesce:Create("UIListLayout", {
 		Parent = items.Scroll.Instance,
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0, 4)
+		SortOrder = Enum.SortOrder.LayoutOrder
 	})
-	evenesce:Create("UIPadding", {
+	Evenesce:Create("UIPadding", {
 		Parent = items.Scroll.Instance,
-		PaddingTop = UDim.new(0, 6),
-		PaddingBottom = UDim.new(0, 6)
+		PaddingTop = UDim.new(0, 5),
+		PaddingBottom = UDim.new(0, 5)
 	})
 
-	local v191
+	local popup
 
-	local function v192()
-		return v191 and v191.AnchorOverride or p115()
+	local function anchor()
+		return popup and popup.AnchorOverride or getAnchor()
 	end
 
-	v191 = v173(items.Frame, v189, p117 or function(p118)
-		return v181(v192, p118)
-	end, v192)
-	v191.Items = items
-	v191.Order = {}
-	v191.OnPick = function()
-	end
+	popup = Popup(items.Frame, z, place or function(gap)
+		local at = Below(anchor, gap - 2)
+		local scale = Evenesce:GetScreenScale()
+		local tall = items.Frame.Instance.Size.Y.Offset
 
-	local function v193(p119)
-		local v194 = string.lower(p119)
+		if at.Y + tall + 8 > Evenesce.Holder.Instance.AbsoluteSize.Y / scale then
+			local above = (anchor().AbsolutePosition.Y + InsetY) / scale - tall - gap + 2
 
-		for _, v in v191.Order, nil, nil do
-			v.Row.Instance.Visible = v194 == "" or string.find(string.lower(v.Name), v194, 1, true) ~= nil
+			if above >= 8 then
+				popup.Above = true
+
+				return Vector2.new(at.X, above)
+			end
 		end
+
+		return at
+	end, anchor)
+	popup.Items = items
+	popup.Order = {}
+	popup.OnPick = function() end
+
+	local function filter(text)
+		text = string.lower(text)
+
+		local first
+
+		for _, row in popup.Order do
+			local match = text == "" or string.find(string.lower(row.Name), text, 1, true) ~= nil
+
+			row.Row.Instance.Visible = match
+			first = first or match and row or nil
+		end
+
+		items.Nothing.Instance.Visible = first == nil and text ~= ""
+		popup.First = text ~= "" and first or nil
 	end
 
-	evenesce:Connect(items.Search.Instance:GetPropertyChangedSignal("Text"), function()
-		v193(items.Search.Instance.Text)
+	Evenesce:Connect(items.Search.Instance:GetPropertyChangedSignal("Text"), function()
+		filter(items.Search.Instance.Text)
 	end)
-	v191.AddRow = function(p120, p121)
-		local v197 = v140({
+	Evenesce:Connect(items.Search.Instance.FocusLost, function(enter)
+		if enter and popup.IsOpen and popup.First then
+			popup.OnPick(popup.First)
+		end
+	end)
+	popup.AddRow = function(_, text)
+		local frame = Box({
 			Parent = items.Scroll.Instance,
 			Transparency = 1,
-			Size = UDim2.new(1, -8, 0, 30),
-			Color = "ElementAlt",
-			Round = 4,
-			Z = v189 + 1
+			Size = UDim2.new(1, 0, 0, 28),
+			Color = "Selected",
+			Order = #popup.Order + 1,
+			Z = z + 1
 		})
-
-		v197.Instance.BackgroundTransparency = 1
-
-		local v198 = v145({
-			Parent = v197.Instance,
-			Icon = "10709790644",
-			Pos = UDim2.fromOffset(9, 8),
+		local tick = Icon({
+			Parent = frame.Instance,
+			Icon = "check",
+			Anchor = Vector2.new(1, 0.5),
+			Pos = UDim2.new(1, -10, 0.5, 0),
 			Size = UDim2.fromOffset(14, 14),
 			Color = "Accent",
 			Transparency = 1,
-			Z = v189 + 2
+			Z = z + 2
 		})
-		local v199 = v142({
-			Parent = v197.Instance,
-			Text = p121,
-			Pos = UDim2.fromOffset(12, 0),
-			Size = UDim2.new(1, -42, 1, 0),
+		local label = Label({
+			Parent = frame.Instance,
+			Text = text,
+			TextSize = 14,
+			Pos = UDim2.fromOffset(11, 0),
+			Size = UDim2.new(1, -40, 1, 0),
 			Color = "DimText",
 			Truncate = true,
-			Z = v189 + 2
+			Z = z + 2
 		})
-		local v200 = v147(v197.Instance, v189 + 3)
-		local t6
+		local hit = Hit(frame.Instance, z + 3)
+		local row
 
-		t6 = {
-			Name = p121,
+		Evenesce:StampResting(frame.Instance, "BackgroundTransparency", 1)
+		row = {
+			Name = text,
 			Selected = false,
-			Row = v197,
-			Set = function(p122, p123, p124)
-				t6.Selected = p123
-
-				local tweenInfo = p124 and TweenInfo.new(0) or nil
-
-				evenesce:StampResting(v197.Instance, "BackgroundTransparency", p123 and 0 or 1)
-				evenesce:StampResting(v198.Instance, "ImageTransparency", p123 and 0 or 1)
-				v199:ChangeItemTheme({
-					TextColor3 = p123 and "Text" or "DimText"
-				})
-				evenesce:Tween({
-					BackgroundTransparency = p123 and 0 or 1
-				}, tweenInfo, v197.Instance)
-				evenesce:Tween({
-					ImageTransparency = p123 and 0 or 1
-				}, tweenInfo, v198.Instance)
-				evenesce:Tween({
-					TextColor3 = p123 and evenesce.Theme.Text or evenesce.Theme.DimText,
-					Position = p123 and UDim2.fromOffset(30, 0) or UDim2.fromOffset(12, 0)
-				}, tweenInfo, v199.Instance)
+			Row = frame,
+			Set = function(_, selected, instant)
+				row.Selected = selected and true or false
+				Evenesce:StampResting(tick.Instance, "ImageTransparency", selected and 0 or 1)
+				Evenesce:Tween({ ImageTransparency = selected and 0 or 1 }, instant and INSTANT or nil, tick.Instance)
+				Tint(label, "TextColor3", selected and "Text" or "DimText", instant)
 			end
 		}
-		v200:OnHover(function()
-			if t6.Selected then
-				return
-			end
-
-			evenesce:Tween({
-				TextColor3 = evenesce.Theme.Text
-			}, nil, v199.Instance)
+		hit:OnHover(function()
+			Evenesce:StampResting(frame.Instance, "BackgroundTransparency", 0.35)
+			Evenesce:Tween({ BackgroundTransparency = 0.35 }, TweenInfo.new(0.08), frame.Instance)
+			Evenesce:Tween({ TextColor3 = Evenesce.Theme.Text }, TweenInfo.new(0.08), label.Instance)
 		end, function()
-			if t6.Selected then
-				return
-			end
-
-			evenesce:Tween({
-				TextColor3 = evenesce.Theme.DimText
-			}, nil, v199.Instance)
+			Evenesce:StampResting(frame.Instance, "BackgroundTransparency", 1)
+			Evenesce:Tween({ BackgroundTransparency = 1 }, nil, frame.Instance)
+			Evenesce:Tween({ TextColor3 = Evenesce.Theme[row.Selected and "Text" or "DimText"] }, nil, label.Instance)
 		end)
-		v200:Connect("MouseButton1Down", function()
-			v191.OnPick(t6)
+		hit:Connect("MouseButton1Down", function()
+			popup.OnPick(row)
 		end)
-		table.insert(v191.Order, t6)
+		NameTip(label, hit)
+		table.insert(popup.Order, row)
 
-		return t6
+		return row
 	end
-	v191.Clear = function()
-		for _, v in v191.Order, nil, nil do
-			v.Row.Instance:Destroy()
+	popup.Clear = function()
+		for _, row in popup.Order do
+			row.Row.Instance:Destroy()
 		end
 
-		v191.Order = {}
+		popup.Order = {}
 	end
-	v191.OnOpen = function()
-		local v205 = v192()
-		local screenScale = evenesce:GetScreenScale()
-		local v207 = #v191.Order > 10
+	popup.OnOpen = function()
+		local searching = #popup.Order > 10
+		local width = popup.FixedWidth or math.max(120, anchor().AbsoluteSize.X / Evenesce:GetScreenScale())
+		local height = math.min(#popup.Order * 28, 196) + 12
 
 		items.Search.Instance.Text = ""
-		v193("")
+		filter("")
+		items.Search.Bar.Instance.Visible = searching
+		items.Rule.Instance.Visible = searching
+		items.Scroll.Instance.Position = UDim2.fromOffset(1, searching and 34 or 1)
+		items.Scroll.Instance.Size = UDim2.new(1, -2, 1, searching and -35 or -2)
+		items.Frame.Instance.Size = UDim2.fromOffset(width, height + (searching and 33 or 0))
 
-		local FixedWidth = v191.FixedWidth or v205.AbsoluteSize.X / screenScale
-		local v209 = math.min(#v191.Order * 34 - 4, 166) + 12
+		local picked
 
-		if v207 then
-			items.SearchContainer.Instance.Visible = true
-			items.Scroll.Instance.Position = UDim2.fromOffset(0, 32)
-			items.Scroll.Instance.Size = UDim2.new(1, 0, 1, -32)
-			items.Frame.Instance.Size = UDim2.fromOffset(FixedWidth, v209 + 32)
-		else
-			items.SearchContainer.Instance.Visible = false
-			items.Scroll.Instance.Position = UDim2.fromOffset(0, 0)
-			items.Scroll.Instance.Size = UDim2.new(1, 0, 1, 0)
-			items.Frame.Instance.Size = UDim2.fromOffset(FixedWidth, v209)
+		for index, row in popup.Order do
+			if row.Selected then
+				picked = picked or index
+			end
 		end
+
+		items.Scroll.Instance.CanvasPosition = Vector2.new(0, picked and math.max(0, (picked - 4) * 28 * Evenesce:GetScreenScale()) or 0)
 	end
 
-	return v191
+	return popup
 end
-local function v210(p125, p126)
-	local v211 = p126 or 55
-	local v212 = v140({
-		Parent = evenesce.UnusedHolder.Instance,
-		Visible = false,
-		Size = UDim2.fromOffset(170, #p125 * 32),
-		Color = "Section",
-		Round = 6,
-		Z = v211
-	})
-	local v213
+local function MenuPopup(entries, z)
+	z = z or 55
 
-	for k, v in p125, nil, nil do
-		local v216 = v140({
-			Parent = v212.Instance,
+	local frame = Panel(150, #entries * 28 + 10, z)
+	local popup
+
+	for index, entry in entries do
+		local row = Box({
+			Parent = frame.Instance,
 			Transparency = 1,
-			Pos = UDim2.fromOffset(0, (k - 1) * 32),
-			Size = UDim2.new(1, 0, 0, 32),
-			Z = v211 + 1
+			Pos = UDim2.fromOffset(1, 5 + (index - 1) * 28),
+			Size = UDim2.new(1, -2, 0, 28),
+			Color = "Selected",
+			Z = z + 1
 		})
+		local label = Label({
+			Parent = row.Instance,
+			Text = entry.Text,
+			TextSize = 14,
+			Pos = UDim2.fromOffset(11, 0),
+			Size = UDim2.new(1, -22, 1, 0),
+			Z = z + 2
+		})
+		local hit = Hit(row.Instance, z + 3)
 
-		if k > 1 then
-			v140({
-				Parent = v212.Instance,
-				Pos = UDim2.fromOffset(10, (k - 1) * 32),
-				Size = UDim2.new(1, -20, 0, 1),
-				Color = "Line",
-				Z = v211 + 2
+		if entry.Red then
+			label:ChangeItemTheme({
+				TextColor3 = function()
+					return Evenesce.Theme.Text:Lerp(rgb(226, 74, 66), 0.75)
+				end
 			})
+			label.Instance.TextColor3 = Evenesce.Theme.Text:Lerp(rgb(226, 74, 66), 0.75)
 		end
 
-		local v217 = v145({
-			Parent = v216.Instance,
-			Icon = v.Icon,
-			Pos = UDim2.fromOffset(12, 9),
-			Size = UDim2.fromOffset(14, 14),
-			Color = not v.Red and "Text" or nil,
-			Z = v211 + 2
-		})
-		local v218 = v142({
-			Parent = v216.Instance,
-			Text = v.Text,
-			Pos = UDim2.fromOffset(34, 0),
-			Size = UDim2.new(1, -40, 1, 0),
-			Color = not v.Red and "Text" or nil,
-			Z = v211 + 2
-		})
-
-		if v.Red then
-			v217.Instance.ImageColor3 = Color3.fromRGB(255, 80, 80)
-			v218.Instance.TextColor3 = Color3.fromRGB(255, 80, 80)
-		end
-
-		v147(v216.Instance, v211 + 3):Connect("MouseButton1Down", function()
-			v213:SetOpen(false)
-			evenesce:SafeCall(v.Callback)
+		Evenesce:StampResting(row.Instance, "BackgroundTransparency", 1)
+		hit:OnHover(function()
+			Evenesce:StampResting(row.Instance, "BackgroundTransparency", 0.35)
+			Evenesce:Tween({ BackgroundTransparency = 0.35 }, TweenInfo.new(0.08), row.Instance)
+		end, function()
+			Evenesce:StampResting(row.Instance, "BackgroundTransparency", 1)
+			Evenesce:Tween({ BackgroundTransparency = 1 }, nil, row.Instance)
+		end)
+		hit:Connect("MouseButton1Down", function()
+			popup:SetOpen(false)
+			Evenesce:SafeCall(entry.Callback)
 		end)
 	end
 
-	v213 = v173(v212, v211, function(p127)
-		return v185(function()
-			return v213.Anchor
-		end, p127)
+	popup = Popup(frame, z, function(gap)
+		return Beside(function()
+			return popup.Anchor
+		end, gap, frame)
 	end, function()
-		return v213.Anchor
+		return popup.Anchor
 	end)
 
-	return v213
+	return popup
 end
-local function v219(p128, p129, p130)
-	local v220 = v140({
-		Parent = p128,
-		Pos = p129,
-		Size = UDim2.fromOffset(20, 20),
-		Transparency = 0.7,
-		Round = true,
-		Z = p130
-	})
-	local v221 = v140({
-		Parent = v220.Instance,
-		Anchor = Vector2.new(0.5, 0.5),
-		Pos = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.fromOffset(12, 12),
-		Round = true,
-		Z = p130 + 1
+local function Swatch(parent, position, z, order)
+	local core = Box({
+		Parent = parent,
+		Pos = position,
+		Size = UDim2.fromOffset(28, 16),
+		Round = 5,
+		Rim = true,
+		Order = order,
+		Z = z
 	})
 
 	return {
-		Halo = v220,
-		Core = v221,
-		SetColor = function(p131, p132, p133)
-			local v222 = p133 or 0
-
-			evenesce:StampResting(v221.Instance, "BackgroundTransparency", v222)
-			evenesce:Tween({
-				BackgroundColor3 = p132
-			}, nil, v220.Instance)
-			evenesce:Tween({
-				BackgroundColor3 = p132,
-				BackgroundTransparency = v222
-			}, nil, v221.Instance)
+		Halo = core,
+		Core = core,
+		SetColor = function(_, color, alpha)
+			alpha = alpha or 0
+			Evenesce:StampResting(core.Instance, "BackgroundTransparency", alpha)
+			Evenesce:Tween({
+				BackgroundColor3 = color,
+				BackgroundTransparency = alpha
+			}, TweenInfo.new(0.1), core.Instance)
 		end
 	}
 end
-local function v223(p134, p135, p136)
-	local v224 = p136 or 50
-	local n3 = 0
-	local n4 = 0
-	local n5 = 1
-	local t7 = {
-		Frame = v140({
-			Parent = evenesce.UnusedHolder.Instance,
-			Visible = false,
-			Size = UDim2.fromOffset(186, 242),
-			Color = "Section",
-			Round = 8,
-			Z = v224
+local function ColorPopup(getAnchor, title, z, solid)
+	z = z or 50
+
+	local WIDE, TALL = 176, 126
+	local drop = solid and 18 or 0
+	local hue, sat, val = 0, 0, 1
+	local items = {
+		Frame = Panel(WIDE + 24, TALL + 98 - drop, z)
+	}
+	local frame = items.Frame.Instance
+
+	local function cursor(parent, size, round)
+		local dot = Box({
+			Parent = parent,
+			Anchor = Vector2.new(0.5, 0.5),
+			Size = size,
+			RawColor = Color3.new(1, 1, 1),
+			Round = round,
+			Z = z + 5
 		})
-	}
 
-	t7.Preview = v140({
-		Parent = t7.Frame.Instance,
-		Pos = UDim2.fromOffset(12, 9),
-		Size = UDim2.fromOffset(15, 15),
-		Round = true,
-		Z = v224 + 1
-	})
-	evenesce:Create("UIStroke", {
-		Parent = t7.Preview.Instance,
-		Color = Color3.new(0, 0, 0),
-		Thickness = 1,
-		Transparency = 0.55
-	})
+		Evenesce:Create("UIStroke", {
+			Parent = dot.Instance,
+			Color = rgb(24, 24, 24),
+			Thickness = 1
+		})
 
-	local v229 = v142
-	local t8 = {
-		Parent = t7.Frame.Instance
-	}
-	local v231 = p135
-
-	if v231 then
-		t8.Text = v231
-	else
-		t8.Text = "Color"
+		return dot
 	end
 
-	t8.TextSize = 13
-	t8.Pos = UDim2.fromOffset(34, 6)
-	t8.Size = UDim2.new(1, -46, 0, 18)
-	t8.Truncate = true
-	t8.Z = v224 + 1
-	v229(t8)
-	t7.SVBox = v140({
-		Parent = t7.Frame.Instance,
-		Pos = UDim2.fromOffset(12, 34),
-		Size = UDim2.fromOffset(140, 140),
-		Round = 6,
-		Z = v224 + 1
+	items.SV = Box({
+		Parent = frame,
+		Transparency = 1,
+		Pos = UDim2.fromOffset(12, 12),
+		Size = UDim2.fromOffset(WIDE, TALL),
+		Z = z + 1
 	})
-	t7.SVBox.Instance.BackgroundColor3 = Color3.fromHSV(0, 1, 1)
-	evenesce:Create("UIGradient", {
-		Parent = v140({
-			Parent = t7.SVBox.Instance,
-			Size = UDim2.new(1, 0, 1, 0),
-			Round = 6,
-			Z = v224 + 2
-		}).Instance,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(1, 1)
-		})
+
+	local tone = Evenesce:Create("UIGradient", {
+		Parent = Box({
+			Parent = items.SV.Instance,
+			Size = UDim2.new(1, 0, 1, -5),
+			Round = 4,
+			Z = z + 2
+		}).Instance
 	})
-	evenesce:Create("UIGradient", {
-		Parent = v140({
-			Parent = t7.SVBox.Instance,
-			Size = UDim2.new(1, 0, 1, 0),
+
+	Evenesce:Create("UIGradient", {
+		Parent = Box({
+			Parent = items.SV.Instance,
+			Size = UDim2.fromScale(1, 1),
 			RawColor = Color3.new(0, 0, 0),
-			Round = 6,
-			Z = v224 + 3
+			Round = 4,
+			Z = z + 3
 		}).Instance,
 		Rotation = 90,
 		Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.93, 0.05),
+			NumberSequenceKeypoint.new(0.96, 0),
 			NumberSequenceKeypoint.new(1, 0)
 		})
 	})
-	t7.SVCursor = v140({
-		Parent = t7.SVBox.Instance,
-		Anchor = Vector2.new(0.5, 0.5),
-		Pos = UDim2.fromOffset(140, 0),
-		Size = UDim2.fromOffset(12, 12),
+	items.SVCursor = cursor(items.SV.Instance, UDim2.fromOffset(10, 10), true)
+	items.SVPick = Box({
+		Parent = items.SVCursor.Instance,
+		Pos = UDim2.fromOffset(2, 2),
+		Size = UDim2.fromOffset(6, 6),
 		Round = true,
-		Z = v224 + 4
+		Z = z + 6
 	})
-	evenesce:Create("UIStroke", {
-		Parent = t7.SVCursor.Instance,
-		Color = Color3.new(0, 0, 0),
-		Thickness = 1
-	})
-	t7.HueBar = v140({
-		Parent = t7.Frame.Instance,
-		Pos = UDim2.fromOffset(160, 34),
-		Size = UDim2.fromOffset(14, 140),
-		Round = 6,
-		Z = v224 + 1
-	})
-	evenesce:Create("UIGradient", {
-		Parent = t7.HueBar.Instance,
-		Rotation = 90,
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromHSV(0, 1, 1)),
-			ColorSequenceKeypoint.new(0.17, Color3.fromHSV(0.17, 1, 1)),
-			ColorSequenceKeypoint.new(0.33, Color3.fromHSV(0.33, 1, 1)),
-			ColorSequenceKeypoint.new(0.5, Color3.fromHSV(0.5, 1, 1)),
-			ColorSequenceKeypoint.new(0.67, Color3.fromHSV(0.67, 1, 1)),
-			ColorSequenceKeypoint.new(0.83, Color3.fromHSV(0.83, 1, 1)),
-			ColorSequenceKeypoint.new(1, Color3.fromHSV(1, 1, 1))
-		})
-	})
-	t7.HueCursor = v140({
-		Parent = t7.HueBar.Instance,
-		Anchor = Vector2.new(0.5, 0.5),
-		Pos = UDim2.new(0.5, 0, 0, 0),
-		Size = UDim2.fromOffset(10, 10),
-		Round = true,
-		Z = v224 + 2
-	})
-	evenesce:Create("UIStroke", {
-		Parent = t7.HueCursor.Instance,
-		Color = Color3.new(0, 0, 0),
-		Thickness = 1
-	})
-	t7.AlphaBar = v140({
-		Parent = t7.Frame.Instance,
-		Pos = UDim2.fromOffset(12, 182),
-		Size = UDim2.fromOffset(162, 12),
-		Round = true,
-		Z = v224 + 1
+	items.Hue = Box({
+		Parent = frame,
+		Pos = UDim2.fromOffset(12, TALL + 22),
+		Size = UDim2.fromOffset(WIDE, 10),
+		Round = 3,
+		Z = z + 1
 	})
 
-	local tween2 = evenesce:Create("UIGradient", {
-		Parent = t7.AlphaBar.Instance,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(1, 1)
-		})
+	local rainbow = {}
+
+	for index = 0, 6 do
+		rainbow[index + 1] = ColorSequenceKeypoint.new(index / 6, Color3.fromHSV(index / 6 % 1, 1, 1))
+	end
+
+	Evenesce:Create("UIGradient", {
+		Parent = items.Hue.Instance,
+		Color = ColorSequence.new(rainbow)
+	})
+	items.HueCursor = cursor(items.Hue.Instance, UDim2.fromOffset(4, 14), 2)
+	items.Alpha = Box({
+		Parent = frame,
+		Pos = UDim2.fromOffset(12, TALL + 40),
+		Size = UDim2.fromOffset(WIDE, 10),
+		Round = 3,
+		Rim = true,
+		Visible = not solid,
+		Z = z + 1
 	})
 
-	t7.AlphaCursor = v140({
-		Parent = t7.AlphaBar.Instance,
-		Anchor = Vector2.new(0.5, 0.5),
-		Pos = UDim2.new(0, 5, 0.5, 0),
-		Size = UDim2.fromOffset(10, 10),
-		Round = true,
-		Z = v224 + 2
+	local alphaGradient = Evenesce:Create("UIGradient", {
+		Parent = items.Alpha.Instance,
+		Transparency = NumberSequence.new(0, 1)
 	})
-	evenesce:Create("UIStroke", {
-		Parent = t7.AlphaCursor.Instance,
-		Color = Color3.new(0, 0, 0),
-		Thickness = 1
+
+	items.AlphaCursor = cursor(items.Alpha.Instance, UDim2.fromOffset(4, 14), 2)
+	items.Preview = Box({
+		Parent = frame,
+		Pos = UDim2.fromOffset(12, TALL + 62 - drop),
+		Size = UDim2.fromOffset(26, 26),
+		Round = 4,
+		Rim = true,
+		Z = z + 1
 	})
-	t7.HexBox = v140({
-		Parent = t7.Frame.Instance,
-		Pos = UDim2.fromOffset(12, 204),
-		Size = UDim2.fromOffset(162, 28),
+	items.HexBox = Box({
+		Parent = frame,
+		Pos = UDim2.fromOffset(46, TALL + 62 - drop),
+		Size = UDim2.fromOffset(solid and WIDE - 34 or WIDE - 76, 26),
 		Color = "Element",
-		Round = 5,
-		Clips = true,
-		Z = v224 + 1
+		Round = 4,
+		Z = z + 1
 	})
-	t7.HexInput = v148({
-		Parent = t7.HexBox.Instance,
+	items.Hex = Input({
+		Parent = items.HexBox.Instance,
 		Text = "#FFFFFF",
-		Pos = UDim2.fromOffset(10, 0),
+		TextSize = 14,
+		Pos = UDim2.fromOffset(9, 0),
 		Size = UDim2.new(1, -34, 1, 0),
-		Z = v224 + 2
+		Grab = true,
+		Z = z + 2
 	})
-	v145({
-		Parent = t7.HexBox.Instance,
-		Icon = "10734919691",
-		Pos = UDim2.new(1, -22, 0, 7),
+	items.Copy = IconButton({
+		Parent = items.HexBox.Instance,
+		Icon = "copy",
+		Anchor = Vector2.new(1, 0.5),
+		Pos = UDim2.new(1, -7, 0.5, 0),
 		Size = UDim2.fromOffset(14, 14),
-		Color = "DimText",
-		Z = v224 + 2
+		Tip = "Copy",
+		Z = z + 6
 	})
+	items.Percent = Digits({
+		Parent = frame,
+		TextSize = 14,
+		Anchor = Vector2.new(1, 0),
+		Pos = UDim2.new(1, -12, 0, TALL + 62),
+		Height = 26,
+		Reserve = "100%",
+		Color = "DimText",
+		Z = z + 2
+	})
+	items.Percent.Holder.Instance.Visible = not solid
 
-	local v233
+	local popup
 
-	local function v234()
-		return v233 and v233.AnchorOverride or p134()
+	local function anchor()
+		return popup and popup.AnchorOverride or getAnchor()
 	end
 
-	v233 = v173(t7.Frame, v224, function(p137)
-		return v185(v234, p137)
-	end, v234)
-	v233.Color = Color3.new(1, 1, 1)
-	v233.Alpha = 0
-	v233.Callback = function()
+	popup = Popup(items.Frame, z, function(gap)
+		return Beside(anchor, gap, items.Frame)
+	end, anchor)
+	popup.Color = Color3.new(1, 1, 1)
+	popup.Alpha = 0
+	popup.Callback = function() end
+
+	local function along(alpha, width, edge)
+		return math.clamp(math.floor(alpha * width + 0.5), edge, width - edge)
 	end
+	local function update(silent)
+		popup.Color = Color3.fromHSV(hue, sat, val)
+		tone.Instance.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHSV(hue, 1, 1))
+		items.Preview.Instance.BackgroundColor3 = popup.Color
+		Evenesce:StampResting(items.Preview.Instance, "BackgroundTransparency", popup.Alpha)
+		items.Preview.Instance.BackgroundTransparency = popup.Alpha
+		items.SVCursor.Instance.Position = UDim2.fromOffset(along(sat, WIDE, 5), along(1 - val, TALL, 5))
+		items.SVPick.Instance.BackgroundColor3 = popup.Color
+		items.HueCursor.Instance.Position = UDim2.new(0, along(hue, WIDE, 2), 0.5, 0)
+		items.AlphaCursor.Instance.Position = UDim2.new(0, along(popup.Alpha, WIDE, 2), 0.5, 0)
+		items.Percent:Set(math.floor((1 - popup.Alpha) * 100 + 0.5) .. "%")
+		alphaGradient.Instance.Color = ColorSequence.new(popup.Color)
+		items.Hex.Instance.Text = "#" .. string.upper(popup.Color:ToHex())
 
-	local function v235(p138, p139)
-		v233.Color = Color3.fromHSV(n3, n4, n5)
-		t7.SVBox.Instance.BackgroundColor3 = Color3.fromHSV(n3, 1, 1)
-		t7.Preview.Instance.BackgroundColor3 = v233.Color
-
-		local tweenInfo = p139 and TweenInfo.new(0) or TweenInfo.new(0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-
-		evenesce:Tween({
-			Position = UDim2.fromOffset(n4 * 140, (1 - n5) * 140)
-		}, tweenInfo, t7.SVCursor.Instance)
-		evenesce:Tween({
-			Position = UDim2.new(0.5, 0, 0, n3 * 140)
-		}, tweenInfo, t7.HueCursor.Instance)
-		evenesce:Tween({
-			Position = UDim2.new(0, math.clamp(v233.Alpha * 162, 5, 157), 0.5, 0)
-		}, tweenInfo, t7.AlphaCursor.Instance)
-		tween2.Instance.Color = ColorSequence.new(v233.Color)
-		t7.HexInput.Instance.Text = "#" .. v233.Color:ToHex():upper()
-
-		if not p138 then
-			v233.Callback(v233.Color, v233.Alpha)
+		if not silent then
+			popup.Callback(popup.Color, popup.Alpha)
 		end
 	end
 
-	v233.Set = function(p140, p141, p142, p143)
-		local v237, v238, v239 = p141:ToHSV()
+	popup.Set = function(_, color, alpha, silent)
+		local h, s, v = color:ToHSV()
 
-		n3 = v237
-		n4 = v238
-		n5 = v239
-		v233.Alpha = p142 or 0
-		v235(p143, true)
+		if s > 0 and v > 0 then
+			hue = h
+		end
+
+		if v > 0 then
+			sat = s
+		end
+
+		val = v
+		popup.Alpha = alpha or 0
+		update(silent)
 	end
 
-	local u240
+	local held
 
-	local function v241()
-		local v242 = v3:GetMouseLocation() - Vector2.new(0, Y)
+	local function drag()
+		local mouse = MousePoint()
+		local target = held == "SV" and items.SV or held == "Hue" and items.Hue or items.Alpha
+		local instance = target.Instance
+		local x = math.clamp((mouse.X - instance.AbsolutePosition.X) / instance.AbsoluteSize.X, 0, 1)
 
-		if u240 == "SV" then
-			local Instance_ = t7.SVBox.Instance
-
-			n4 = math.clamp((v242.X - Instance_.AbsolutePosition.X) / Instance_.AbsoluteSize.X, 0, 1)
-			n5 = 1 - math.clamp((v242.Y - Instance_.AbsolutePosition.Y) / Instance_.AbsoluteSize.Y, 0, 1)
-		elseif u240 == "Hue" then
-			local Instance_ = t7.HueBar.Instance
-
-			n3 = math.clamp((v242.Y - Instance_.AbsolutePosition.Y) / Instance_.AbsoluteSize.Y, 0, 0.999)
+		if held == "SV" then
+			sat = x
+			val = 1 - math.clamp((mouse.Y - instance.AbsolutePosition.Y) / instance.AbsoluteSize.Y, 0, 1)
+		elseif held == "Hue" then
+			hue = math.min(x, 0.999)
 		else
-			if u240 ~= "Alpha" then
-				return
-			end
-
-			local Instance_ = t7.AlphaBar.Instance
-
-			v233.Alpha = math.clamp((v242.X - Instance_.AbsolutePosition.X) / Instance_.AbsoluteSize.X, 0, 1)
+			popup.Alpha = math.floor(x * 100 + 0.5) / 100
 		end
 
-		v235()
+		update()
 	end
-	local function v246(p144, p145)
-		evenesce:Connect(p144.InputBegan, function(p146)
-			if p146.UserInputType == Enum.UserInputType.MouseButton1 or p146.UserInputType == Enum.UserInputType.Touch then
-				u240 = p145
-				v241()
+
+	for name, object in { SV = items.SV, Hue = items.Hue, Alpha = items.Alpha } do
+		object.Instance.Active = true
+		Evenesce:Connect(object.Instance.InputBegan, function(input)
+			if Pressed(input) then
+				held = name
+				drag()
 			end
 		end)
 	end
 
-	v246(t7.SVBox.Instance, "SV")
-	v246(t7.HueBar.Instance, "Hue")
-	v246(t7.AlphaBar.Instance, "Alpha")
-	evenesce:Connect(v3.InputChanged, function(p147)
-		if u240 and (p147.UserInputType == Enum.UserInputType.MouseMovement or p147.UserInputType == Enum.UserInputType.Touch) then
-			v241()
+	Evenesce:Connect(UserInput.InputChanged, function(input)
+		if held and Moved(input) then
+			drag()
 		end
 	end)
-	evenesce:Connect(v3.InputEnded, function(p148)
-		if p148.UserInputType == Enum.UserInputType.MouseButton1 then
-			u240 = nil
+	Evenesce:Connect(UserInput.InputEnded, function(input)
+		if Pressed(input) then
+			held = nil
+		end
+	end)
+	Evenesce:Connect(items.Hex.Instance.FocusLost, function()
+		local ok, color = pcall(Color3.fromHex, (string.gsub(items.Hex.Instance.Text, "[#%s]", "")))
 
+		if ok then
+			popup:Set(color, popup.Alpha)
+		else
+			update(true)
+		end
+	end)
+
+	local copied = 0
+
+	items.Copy:Connect("MouseButton1Down", function()
+		if not setclipboard then
 			return
-		elseif p148.UserInputType == Enum.UserInputType.Touch then
-			u240 = nil
 		end
-	end)
-	evenesce:Connect(t7.HexInput.Instance.FocusLost, function()
-		local v247 = string.gsub(t7.HexInput.Instance.Text, "#", "")
-		local ok3, result3 = pcall(Color3.fromHex, v247)
 
-		if ok3 then
-			v233:Set(result3, v233.Alpha)
-			v233.Callback(v233.Color, v233.Alpha)
-		else
-			v235(true, true)
-		end
-	end)
-	v235(true, true)
+		copied += 1
 
-	return v233
+		local token = copied
+
+		pcall(setclipboard, items.Hex.Instance.Text)
+		SetIcon(items.Copy.Instance, "check")
+		task.delay(1, function()
+			if copied == token then
+				SetIcon(items.Copy.Instance, "copy")
+			end
+		end)
+	end)
+	update(true)
+
+	return popup
 end
 
-evenesce.GetConfig = function(p149, p150)
-	local t9 = {}
+Evenesce.GetConfig = function(_, created)
+	local data = {}
 
-	for k, v in evenesce.Flags, nil, nil do
-		if typeof(v) == "Color3" then
-			t9[k] = {
-				__color = v:ToHex()
-			}
-		else
-			t9[k] = v
-		end
+	for flag, value in Evenesce.Flags do
+		data[flag] = typeof(value) == "Color3" and { __color = value:ToHex() } or value
 	end
 
-	local t10 = {}
+	local theme = { Look = 2, Accent = Evenesce.Theme.Accent:ToHex() }
 
-	for _, v in evenesce.ThemeKeys, nil, nil do
-		t10[v] = evenesce.Theme[v]:ToHex()
+	for _, key in Evenesce.ThemeKeys do
+		theme[key] = Evenesce.Theme[key]:ToHex()
 	end
 
-	t10.Accent = evenesce.Theme.Accent:ToHex()
-	t9.__theme = t10
-	t9.__menuKeybind = typeof(evenesce.MenuKeybind) == "EnumItem" and evenesce.MenuKeybind.Name or nil
-	t9.__created = p150 or os.date("%d.%m.%Y")
+	data.__theme = theme
+	data.__style = Evenesce.CurrentPreset
+	data.__menuKeybind = typeof(Evenesce.MenuKeybind) == "EnumItem" and Evenesce.MenuKeybind.Name or nil
+	data.__created = created or os.date("%d.%m.%Y")
 
-	return v5:JSONEncode(t9)
+	return HttpService:JSONEncode(data)
 end
-evenesce.LoadConfig = function(p151, p152)
-	local data = v5:JSONDecode(p152)
+Evenesce.LoadConfig = function(_, json)
+	local data = HttpService:JSONDecode(json)
 
-	evenesce.Silent = true
+	Evenesce.Silent = true
 
-	for k, v in data, nil, nil do
-		local v259 = evenesce.SetFlags[k]
+	for flag, value in data do
+		local set = Evenesce.SetFlags[flag]
 
-		if v259 then
-			if type(v) == "table" and v.__color then
-				v259(Color3.fromHex(v.__color), v.__alpha)
+		if set then
+			if type(value) == "table" and value.__color then
+				set(Color3.fromHex(value.__color), value.__alpha)
 			else
-				v259(v)
+				set(value)
 			end
 		end
 	end
 
-	if type(data.__theme) == "table" then
-		for k, v in data.__theme, nil, nil do
-			local ok3, result3 = pcall(Color3.fromHex, v)
+	if type(data.__theme) == "table" and data.__theme.Look == 2 then
+		for key, hex in data.__theme do
+			if key ~= "Look" then
+				local ok, color = pcall(Color3.fromHex, hex)
 
-			if ok3 then
-				evenesce.Theme[k] = result3
+				if ok then
+					Evenesce.Theme[key] = color
+				end
 			end
 		end
 
-		v27()
-		evenesce.ThemeDirty = true
+		if Evenesce.Presets[data.__style] then
+			Evenesce.CurrentPreset = data.__style
+		end
+
+		RefreshDerived()
+		Evenesce.ThemeDirty = true
+		Evenesce.ConfigLook = true
+		KeepLook()
 	end
 
 	if type(data.__menuKeybind) == "string" then
-		local okK, kc = pcall(function()
+		local ok, key = pcall(function()
 			return Enum.KeyCode[data.__menuKeybind]
 		end)
 
-		if okK and kc then
-			evenesce.MenuKeybind = kc
+		if ok and key then
+			Evenesce.MenuKeybind = key
 
-			if evenesce.RefreshMenuKeybind then
-				pcall(evenesce.RefreshMenuKeybind)
+			if Evenesce.RefreshMenuKeybind then
+				pcall(Evenesce.RefreshMenuKeybind)
 			end
 		end
 	end
 
-	evenesce.Silent = false
+	Evenesce.Silent = false
 end
-evenesce.Notification = function(p153, p154)
-	if evenesce.Silent or evenesce.NotifsHidden then
+Evenesce.Notification = function(_, options)
+	if Evenesce.Silent or Evenesce.NotifsHidden then
 		return
 	end
 
-	local v264 = p154 or {}
-	local Name = v264.Name or v264.Title or "Message"
-	local Description = v264.Description or v264.Content or ""
-	local Duration = v264.Duration or 5
-	local vector2 = Description ~= "" and v24(Description, 14, 302, evenesce.Font) or Vector2.new(0, 0)
-	local v269 = 38 + (Description ~= "" and vector2.Y + 6 or 0) + 20
-	local v270 = v140({
-		Parent = evenesce.Holder.Instance,
+	options = options or {}
+
+	local WIDTH = 290
+	local title = options.Name or options.Title or "Message"
+	local text = options.Description or options.Content or ""
+	local duration = options.Duration or 5
+	local tall = text ~= "" and math.ceil(TextSize(text, 14, WIDTH - 32).Y) or 0
+	local height = text ~= "" and tall + 54 or 50
+	local card = Box({
+		Parent = Evenesce.Holder.Instance,
 		Anchor = Vector2.new(1, 0),
-		Pos = UDim2.new(1, 360, 0, 15),
-		Size = UDim2.fromOffset(330, v269),
+		Pos = UDim2.new(1, WIDTH + 30, 0, 16),
+		Size = UDim2.fromOffset(WIDTH, height),
 		Color = "Background",
-		Round = 10,
+		Round = 6,
+		Rim = true,
 		Z = 80
 	})
 
-	v145({
-		Parent = v270.Instance,
-		Icon = v264.Icon or "message-square",
-		Pos = UDim2.fromOffset(14, 11),
-		Size = UDim2.fromOffset(18, 18),
-		Color = "Accent",
-		Z = 81
-	})
-	v142({
-		Parent = v270.Instance,
-		Text = Name,
-		TextSize = 16,
-		Pos = UDim2.fromOffset(42, 10),
-		Size = UDim2.new(1, -70, 0, 20),
+	Label({
+		Parent = card.Instance,
+		Text = title,
+		Strong = true,
+		Pos = UDim2.fromOffset(16, 11),
+		Size = UDim2.new(1, -52, 0, 20),
+		Truncate = true,
 		Z = 81
 	})
 
-	local v271 = evenesce:Create("ImageButton", {
-		Parent = v270.Instance,
-		Name = "\0",
-		AutoButtonColor = false,
-		ImageColor3 = evenesce.Theme.DimText,
-		BackgroundTransparency = 1,
-		Position = UDim2.new(1, -26, 0, 12),
-		Size = UDim2.fromOffset(14, 14),
-		ZIndex = 82,
-		BorderSizePixel = 0
-	}):AddToTheme({
-		ImageColor3 = "DimText"
-	})
-
-	v20(v271.Instance, "10747384394")
-
-	if Description ~= "" then
-		v142({
-			Parent = v270.Instance,
-			Text = Description,
+	if text ~= "" then
+		Label({
+			Parent = card.Instance,
+			Text = text,
+			TextSize = 14,
 			Wrapped = true,
-			Pos = UDim2.fromOffset(14, 36),
-			Size = UDim2.new(1, -28, 0, vector2.Y),
+			Pos = UDim2.fromOffset(16, 32),
+			Size = UDim2.new(1, -32, 0, tall + 2),
 			Color = "DimText",
 			YAlign = Enum.TextYAlignment.Top,
 			Z = 81
 		})
 	end
 
-	local v272 = v140({
-		Parent = v140({
-			Parent = v270.Instance,
-			Pos = UDim2.new(0, 14, 1, -13),
-			Size = UDim2.new(1, -28, 0, 6),
-			Color = "Element",
-			Round = true,
-			Z = 81
-		}).Instance,
-		Size = UDim2.new(1, 0, 1, 0),
-		Round = true,
+	local close = IconButton({
+		Parent = card.Instance,
+		Icon = "x",
+		Anchor = Vector2.new(1, 0.5),
+		Pos = UDim2.new(1, -14, 0, 21),
+		Size = UDim2.fromOffset(14, 14),
 		Z = 82
 	})
-
-	evenesce:RegisterGradient(evenesce:Create("UIGradient", {
-		Parent = v272.Instance
-	}).Instance)
-
-	local t11 = {
-		Card = v270,
+	local timer = Box({
+		Parent = card.Instance,
+		Pos = UDim2.fromOffset(16, height - 12),
+		Size = UDim2.fromOffset(WIDTH - 32, 2),
+		Color = "Accent",
+		Round = 1,
+		Z = 82
+	})
+	local entry = {
+		Card = card,
 		Dead = false,
-		Height = v269
+		Height = height
 	}
 
-	table.insert(evenesce.Notifs, t11)
+	table.insert(Evenesce.Notifs, entry)
 
-	local function v274()
-		local n6 = 15
+	local function arrange()
+		local y = 16
 
-		for _, v in evenesce.Notifs, nil, nil do
-			if not v.Dead then
-				evenesce:Tween({
-					Position = UDim2.new(1, -15, 0, n6)
-				}, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), v.Card.Instance)
-				n6 += v.Height + 10
+		for _, other in Evenesce.Notifs do
+			if not other.Dead then
+				Evenesce:Tween({ Position = UDim2.new(1, -16, 0, y) }, SLIDE, other.Card.Instance)
+				y += other.Height + 8
 			end
 		end
 	end
 
-	local n7 = 15
+	local y = 16
 
-	for _, v in evenesce.Notifs, nil, nil do
-		if v ~= t11 and not v.Dead then
-			n7 += v.Height + 10
+	for _, other in Evenesce.Notifs do
+		if other ~= entry and not other.Dead then
+			y += other.Height + 8
 		end
 	end
 
-	v270.Instance.Position = UDim2.new(1, 360, 0, n7)
-	v270:Tween({
-		Position = UDim2.new(1, -15, 0, n7)
-	}, TweenInfo.new(0.45, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
+	card.Instance.Position = UDim2.new(1, WIDTH + 30, 0, y)
+	card:Tween({ Position = UDim2.new(1, -16, 0, y) }, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out))
 
-	local function v281()
-		if t11.Dead then
+	local countdown
+
+	entry.Dismiss = function()
+		if entry.Dead then
 			return
 		end
 
-		t11.Dead = true
-		evenesce:Tween({
-			Position = UDim2.new(1, -15, 0, v270.Instance.Position.Y.Offset - 14)
-		}, TweenInfo.new(0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), v270.Instance)
-		v270:FadeDescendants(false)
-		task.delay(0.3, function()
-			local v282 = table.find(evenesce.Notifs, t11)
+		entry.Dead = true
+		countdown:Cancel()
+		card:FadeDescendants(false)
+		task.delay(0.2, function()
+			local index = table.find(Evenesce.Notifs, entry)
 
-			if v282 then
-				table.remove(evenesce.Notifs, v282)
+			if index then
+				table.remove(Evenesce.Notifs, index)
 			end
 
-			v270.Instance:Destroy()
-			v274()
+			card.Instance:Destroy()
+			arrange()
 		end)
 	end
+	close:Connect("MouseButton1Down", entry.Dismiss)
+	countdown = Evenesce:Tween({ Size = UDim2.fromOffset(0, 2) }, TweenInfo.new(duration, Enum.EasingStyle.Linear), timer.Instance)
+	Evenesce:Connect(countdown.Completed, function(state)
+		if state == Enum.PlaybackState.Completed then
+			entry.Dismiss()
+		end
+	end)
+	card:OnHover(function()
+		if not entry.Dead then
+			countdown:Pause()
+		end
+	end, function()
+		if not entry.Dead then
+			countdown:Play()
+		end
+	end)
 
-	v271:Connect("MouseButton1Down", v281)
-	evenesce:Tween({
-		Size = UDim2.new(0, 0, 1, 0)
-	}, TweenInfo.new(Duration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out), v272.Instance)
-	task.delay(Duration, v281)
+	local alive = {}
+
+	for _, other in Evenesce.Notifs do
+		if not other.Dead then
+			table.insert(alive, other)
+		end
+	end
+
+	for index = 1, #alive - 6 do
+		alive[index].Dismiss()
+	end
 end
 
-local function v283(p155, p156, p157, p158)
-	p155.Width = p157
-	p155.Frame = p156
-	p155.Rows = {}
-	p155.Dividers = {}
-	p155.NextY = 0
-	p155.RowCount = 0
-	p155.PrevNoDivider = false
-	p155.AddRow = function(p159, p160, p161)
-		local ZIndex = p156.Instance.ZIndex
-
-		if p155.RowCount > 0 and not p155.PrevNoDivider then
-			local v285 = v140({
-				Parent = p156.Instance,
-				Pos = UDim2.fromOffset(15, p155.NextY),
-				Size = UDim2.fromOffset(p157 - 30, 1),
-				Color = "Line",
-				Z = ZIndex + 2
-			})
-
-			table.insert(p155.Dividers, v285)
+local function SetupRows(section, frame, width, pad, onResize)
+	section.Width = width
+	section.Pad = pad
+	section.Frame = frame
+	section.Rows = {}
+	section.Dividers = {}
+	section.NextY = 0
+	section.RowCount = 0
+	section.Fits = {}
+	section.OnFit = function(_, callback)
+		table.insert(section.Fits, callback)
+	end
+	section.SetWidth = function(_, now)
+		if section.Width == now then
+			return
 		end
 
-		local v286 = v140({
-			Parent = p156.Instance,
+		section.Width = now
+
+		for _, callback in section.Fits do
+			callback()
+		end
+	end
+	section.AddRow = function(_, height)
+		local row = Box({
+			Parent = frame.Instance,
 			Transparency = 1,
-			Pos = UDim2.fromOffset(0, p155.NextY),
-			Size = UDim2.new(1, 0, 0, p160),
-			Z = ZIndex + 1
+			Pos = UDim2.fromOffset(0, section.NextY),
+			Size = UDim2.new(1, 0, 0, height),
+			Z = frame.Instance.ZIndex + 1
 		})
 
-		table.insert(p155.Rows, {
-			Object = v286,
-			Y = p155.NextY
+		table.insert(section.Rows, {
+			Object = row,
+			Y = section.NextY
 		})
-		p155.NextY += p160
-		p155.RowCount += 1
-		p155.PrevNoDivider = p161 or false
-		p158(p155.NextY)
+		section.NextY += height
+		section.RowCount += 1
+		onResize(section.NextY)
 
-		return v286
+		return row
+	end
+	section.ResizeRow = function(_, row, height)
+		local shift = 0
+
+		for _, entry in section.Rows do
+			if shift ~= 0 then
+				entry.Y += shift
+				entry.Object.Instance.Position = UDim2.fromOffset(0, entry.Y)
+			elseif entry.Object == row then
+				shift = height - row.Instance.Size.Y.Offset
+				row.Instance.Size = UDim2.new(1, 0, 0, height)
+			end
+		end
+
+		if shift ~= 0 then
+			section.NextY += shift
+			onResize(section.NextY)
+		end
 	end
 end
-local function v287(p162, p163, p164, p165)
-	if not p162.NoSearch and p162.SubSection then
-		table.insert(evenesce.SearchIndex, {
-			Name = p164,
-			SectionName = p162.NameText,
-			SubSection = p162.SubSection,
-			Kind = p163,
-			Ref = p165
+local function Index(section, kind, name, object)
+	if not section.NoSearch and section.SubSection then
+		table.insert(Evenesce.SearchIndex, {
+			Name = name,
+			SectionName = section.NameText,
+			SubSection = section.SubSection,
+			Kind = kind,
+			Ref = object
 		})
-
-		return
 	end
 end
-local function v288(p166, p167, p168, p169)
-	local v289 = p169 or 27
-	local ZIndex = p167.Instance.ZIndex
-	local v291 = evenesce:Create("ImageButton", {
-		Parent = p167.Instance,
-		Name = "\0",
-		AutoButtonColor = false,
-		ImageColor3 = evenesce.Theme.DimText,
-		Rotation = 270,
-		BackgroundTransparency = 1,
-		Position = UDim2.new(1, -v289, 0, p168),
-		Size = UDim2.fromOffset(13, 9),
-		ZIndex = ZIndex + 5,
-		BorderSizePixel = 0
-	}):AddToTheme({
-		ImageColor3 = "DimText"
+local function Tray(section, row, z)
+	local tray = Box({
+		Parent = row.Instance,
+		Transparency = 1,
+		Anchor = Vector2.new(1, 0),
+		Pos = UDim2.new(1, -section.Pad, 0, 0),
+		Size = UDim2.new(0, 160, 1, 0),
+		Z = z
 	})
 
-	v20(v291.Instance, "115907894584787")
-
-	local v292 = math.max(45, ZIndex + 16)
-	local v293 = v140({
-		Parent = evenesce.UnusedHolder.Instance,
-		Visible = false,
-		Size = UDim2.fromOffset(240, 20),
-		Color = "Section",
-		Round = 10,
-		Z = v292
+	Evenesce:Create("UIListLayout", {
+		Parent = tray.Instance,
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 10)
 	})
-	local v294 = v173(v293, v292, function(p170)
-		return v185(function()
-			return v291.Instance
-		end, p170)
+
+	return tray
+end
+local function ExtraPopup(section, parent, position, order, anchorPoint)
+	local z = parent.Instance.ZIndex
+	local spot = Box({
+		Parent = parent.Instance,
+		Transparency = 1,
+		Anchor = anchorPoint,
+		Pos = position,
+		Size = UDim2.fromOffset(16, 16),
+		Order = order,
+		Z = z
+	})
+	local button = IconButton({
+		Parent = spot.Instance,
+		Icon = "sliders-horizontal",
+		Pos = UDim2.fromOffset(1, 0),
+		Size = UDim2.fromOffset(15, 15),
+		Tip = "More options",
+		Z = z + 6
+	})
+	local depth = math.max(45, z + 16)
+	local frame = Panel(250, 20, depth)
+	local popup = Popup(frame, depth, function(gap)
+		return Beside(function()
+			return button.Instance
+		end, gap, frame)
 	end, function()
-		return v291.Instance
+		return button.Instance
 	end)
 
-	v294.Host = p166.HostPopup
-	v294.OnState = function(p171)
-		evenesce:Tween({
-			Rotation = p171 and 90 or 270
-		}, nil, v291.Instance)
+	popup.Host = section.HostPopup
+	popup.OnState = function(open)
+		button:Light(open)
 	end
-	v291:Connect("MouseButton1Down", function()
-		v294:SetOpen(not v294.IsOpen)
+	button:Connect("MouseButton1Down", function()
+		popup:SetOpen(not popup.IsOpen)
 	end)
 
-	local obj = setmetatable({
+	local extra = setmetatable({
 		SubSection = nil,
-		NameText = p166.NameText,
-		HostPopup = v294,
+		NameText = section.NameText,
+		HostPopup = popup,
 		NoSearch = true
-	}, evenesce)
+	}, Evenesce)
+	local body = Box({
+		Parent = frame.Instance,
+		Transparency = 1,
+		Pos = UDim2.fromOffset(0, 8),
+		Size = UDim2.new(1, 0, 1, -16),
+		Z = depth
+	})
 
-	v283(obj, v293, 240, function(p172)
-		v293.Instance.Size = UDim2.fromOffset(240, math.max(p172, 20))
+	SetupRows(extra, body, 250, 14, function(height)
+		frame.Instance.Size = UDim2.fromOffset(250, height + 16)
 	end)
-	obj.Popup = v294
+	extra.Popup = popup
 
-	return obj
+	return extra
 end
 
-local u296
+local KeyNames = {
+	RightShift = "RShift",
+	LeftShift = "LShift",
+	RightControl = "RCtrl",
+	LeftControl = "LCtrl",
+	RightAlt = "RAlt",
+	LeftAlt = "LAlt",
+	Insert = "Ins",
+	Delete = "Del",
+	Backspace = "Back",
+	Return = "Enter",
+	CapsLock = "Caps",
+	PageUp = "PgUp",
+	PageDown = "PgDn",
+	One = "1",
+	Two = "2",
+	Three = "3",
+	Four = "4",
+	Five = "5",
+	Six = "6",
+	Seven = "7",
+	Eight = "8",
+	Nine = "9",
+	Zero = "0",
+	MouseButton1 = "M1",
+	MouseButton2 = "M2",
+	MouseButton3 = "M3",
+}
 
-local function v297()
-	if u296 then
-		return u296
+local function KeyText(key)
+	return typeof(key) == "EnumItem" and (KeyNames[key.Name] or key.Name) or "None"
+end
+
+local KeybindList
+
+local function GetKeybindList()
+	if KeybindList then
+		return KeybindList
 	end
 
-	local keybindListObj = {
+	local WIDTH = 210
+	local list = {
 		Rows = {}
 	}
-	local v299 = v140({
-		Parent = evenesce.Holder.Instance,
+	local frame = Box({
+		Parent = Evenesce.Holder.Instance,
 		Visible = false,
-		Pos = UDim2.new(0, 15, 0.4, 0),
-		Size = UDim2.fromOffset(360, 90),
+		Size = UDim2.fromOffset(WIDTH, 40),
 		Color = "Background",
-		Round = 10,
+		Clips = true,
+		Round = 6,
+		Rim = true,
 		Z = 20
 	})
 
-	evenesce:Create("UIStroke", {
-		Parent = v299.Instance,
-		Color = evenesce.Theme.Line,
-		Thickness = 1
-	}):AddToTheme({
-		Color = "Line"
-	})
-	v145({
-		Parent = v299.Instance,
-		Icon = "10723433811",
-		Pos = UDim2.fromOffset(13, 13),
-		Size = UDim2.fromOffset(18, 18),
-		Color = "Accent",
-		Z = 21
-	})
-	v142({
-		Parent = v299.Instance,
-		Text = "Keybind list",
-		TextSize = 16,
-		Pos = UDim2.fromOffset(39, 11),
-		Size = UDim2.fromOffset(220, 22),
-		Align = Enum.TextXAlignment.Left,
+	Label({
+		Parent = frame.Instance,
+		Text = "Keybinds",
+		TextSize = 14,
+		Strong = true,
+		Pos = UDim2.fromOffset(14, 8),
+		Size = UDim2.new(1, -50, 0, 20),
 		Z = 21
 	})
 
-	local v300 = evenesce:Create("ImageButton", {
-		Parent = v299.Instance,
-		Name = "\0",
-		AutoButtonColor = false,
-		ImageColor3 = evenesce.Theme.Text,
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(330, 13),
-		Size = UDim2.fromOffset(18, 18),
-		ZIndex = 21,
-		BorderSizePixel = 0
-	}):AddToTheme({
-		ImageColor3 = "Text"
+	local pin = IconButton({
+		Parent = frame.Instance,
+		Icon = "pin",
+		Anchor = Vector2.new(1, 0.5),
+		Pos = UDim2.new(1, -13, 0, 18),
+		Size = UDim2.fromOffset(14, 14),
+		Tip = function()
+			return Evenesce.KeybindPinned and "Stays when the menu is closed" or "Hides with the menu"
+		end,
+		Z = 22
 	})
 
-	v20(v300.Instance, "125910158111031")
-	v140({
-		Parent = v299.Instance,
-		Pos = UDim2.fromOffset(10, 44),
-		Size = UDim2.fromOffset(340, 1),
-		Color = "Line",
-		Z = 21
-	})
-	v142({
-		Parent = v299.Instance,
-		Text = "Function",
-		Pos = UDim2.fromOffset(10, 52),
-		Size = UDim2.fromOffset(100, 24),
-		Align = Enum.TextXAlignment.Left,
-		Color = "DimText",
-		Z = 21
-	})
-	v142({
-		Parent = v299.Instance,
-		Text = "Hotkey",
-		Pos = UDim2.fromOffset(115, 52),
-		Size = UDim2.fromOffset(90, 24),
-		Align = Enum.TextXAlignment.Center,
-		Color = "DimText",
-		Z = 21
-	})
-	v142({
-		Parent = v299.Instance,
-		Text = "Status",
-		Pos = UDim2.fromOffset(250, 52),
-		Size = UDim2.fromOffset(65, 24),
-		Align = Enum.TextXAlignment.Center,
-		Color = "DimText",
-		Z = 21
-	})
-	keybindListObj.Frame = v299
+	list.Frame = frame
+	Place(frame.Instance, 16, Evenesce.Holder.Instance.AbsoluteSize.Y * 0.4)
 
-	local function v301()
-		if v14 then
+	local function allowed()
+		if Touch or Evenesce.KeybindsHidden then
 			return false
 		end
 
-		if evenesce.KeybindsHidden then
-			return false
-		end
+		local window = Evenesce.Windows[1]
 
-		if not evenesce.KeybindPinned then
-			local v302 = evenesce.Windows[1]
-
-			if v302 and not v302.IsOpen then
-				return false
-			end
-		end
-
-		return true
+		return Evenesce.KeybindPinned or not (window and not window.IsOpen)
 	end
 
-	keybindListObj.Reflow = function(p173, p174)
-		local n8 = 80
-		local v304 = false
+	list.Reflow = function(_, instant)
+		local y = 32
+		local any = false
 
-		for _, v in keybindListObj.Rows, nil, nil do
-			if v.ShouldShow then
-				v304 = true
-				v.Frame.Instance.Visible = true
-				evenesce:Tween({
-					Position = UDim2.fromOffset(0, n8)
-				}, p174 and TweenInfo.new(0) or TweenInfo.new(0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), v.Frame.Instance)
-				n8 += 34
+		for _, row in list.Rows do
+			if row.ShouldShow then
+				any = true
+				row.Frame.Instance.Visible = true
+				Evenesce:Tween({ Position = UDim2.fromOffset(0, y) }, instant and INSTANT or nil, row.Frame.Instance)
+				y += 26
 			end
 		end
 
-		local v307 = n8 + 2
-		local v308 = v304 and v301()
+		local visible = any and allowed()
 
-		if p174 then
-			v299.Instance.Size = UDim2.fromOffset(360, v307)
-			v299.Instance.Visible = v308
-		else
-			if v308 then
-				v299.Instance.Visible = true
-			end
+		if visible or instant then
+			frame.Instance.Visible = visible
+		end
 
-			evenesce:Tween({
-				Size = UDim2.fromOffset(360, v307)
-			}, TweenInfo.new(0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), v299.Instance)
+		Evenesce:Tween({ Size = UDim2.fromOffset(WIDTH, y + 6) }, instant and INSTANT or nil, frame.Instance)
 
-			if not v308 then
-				task.delay(0.28, function()
-					v299.Instance.Visible = v304 and v301()
-				end)
-			end
+		if not visible and not instant then
+			task.delay(0.2, function()
+				local now = false
+
+				for _, row in list.Rows do
+					now = now or row.ShouldShow
+				end
+
+				frame.Instance.Visible = now and allowed()
+			end)
 		end
 	end
-	keybindListObj.ApplyState = function()
-		if v301() then
-			keybindListObj:Reflow()
+	list.ApplyState = function()
+		if allowed() then
+			list:Reflow()
 
-			if v299.Instance.Visible then
-				v299:FadeDescendants(true)
+			if frame.Instance.Visible then
+				frame:FadeDescendants(true)
 			end
 		else
-			v299:FadeDescendants(false)
+			frame:FadeDescendants(false)
 		end
 	end
 
-	local function v309(p175)
-		local tweenInfo = p175 and TweenInfo.new(0) or TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-
-		if evenesce.KeybindPinned then
-			v300:ChangeItemTheme({
-				ImageColor3 = "Text"
-			})
-			evenesce:Tween({
-				ImageColor3 = evenesce.Theme.Text
-			}, tweenInfo, v300.Instance)
-		else
-			v300:ChangeItemTheme({
-				ImageColor3 = "DimText"
-			})
-			evenesce:Tween({
-				ImageColor3 = evenesce.Theme.DimText
-			}, tweenInfo, v300.Instance)
-		end
+	local function syncPin()
+		SetIcon(pin.Instance, Evenesce.KeybindPinned and "pin" or "pin-off")
+		pin:Light(Evenesce.KeybindPinned)
 	end
 
-	v309(true)
-	v300:Connect("MouseButton1Down", function()
-		evenesce.KeybindPinned = not evenesce.KeybindPinned
-		v309()
+	syncPin()
+	pin:Connect("MouseButton1Down", function()
+		Evenesce.KeybindPinned = not Evenesce.KeybindPinned
+		syncPin()
 
-		local v311 = evenesce.Windows[1]
+		local window = Evenesce.Windows[1]
 
-		if v311 and not v311.IsOpen then
-			keybindListObj:ApplyState()
+		if window and not window.IsOpen then
+			list:ApplyState()
 		end
 	end)
-	keybindListObj.AddRow = function(p176, p177)
-		local t12 = {
+	list.AddRow = function(_, bind)
+		local row = {
 			ShouldShow = false,
-			Frame = v140({
-				Parent = v299.Instance,
+			Frame = Box({
+				Parent = frame.Instance,
 				Visible = false,
-				Pos = UDim2.fromOffset(0, 80),
-				Size = UDim2.new(1, 0, 0, 30),
-				Color = "ElementAlt",
+				Transparency = 1,
+				Pos = UDim2.fromOffset(0, 32),
+				Size = UDim2.new(1, 0, 0, 26),
 				Z = 21
 			})
 		}
 
-		t12.Frame.Instance.BackgroundTransparency = 1
-		evenesce:StampResting(t12.Frame.Instance, "BackgroundTransparency", 1)
-		t12.NameLabel = v142({
-			Parent = t12.Frame.Instance,
-			Text = "",
-			Pos = UDim2.fromOffset(10, 0),
-			Size = UDim2.fromOffset(100, 30),
-			Align = Enum.TextXAlignment.Left,
+		row.NameLabel = Label({
+			Parent = row.Frame.Instance,
+			TextSize = 14,
+			Pos = UDim2.fromOffset(14, 0),
+			Size = UDim2.new(1, -96, 1, 0),
+			Color = "DimText",
 			Truncate = true,
 			Z = 22
 		})
-		t12.KeyLabel = v142({
-			Parent = t12.Frame.Instance,
-			Text = "",
-			Pos = UDim2.fromOffset(115, 0),
-			Size = UDim2.fromOffset(90, 30),
-			Align = Enum.TextXAlignment.Center,
-			Truncate = true,
+		row.ModeLabel = Label({
+			Parent = row.Frame.Instance,
+			TextSize = 13,
+			Pos = UDim2.new(1, -84, 0, 0),
+			Size = UDim2.fromOffset(36, 26),
+			Align = Enum.TextXAlignment.Right,
+			Color = "DimText",
 			Z = 22
 		})
-		t12.ModeLabel = v142({
-			Parent = t12.Frame.Instance,
-			Text = "",
-			Pos = UDim2.fromOffset(250, 0),
-			Size = UDim2.fromOffset(65, 30),
-			Align = Enum.TextXAlignment.Center,
+		row.KeyLabel = Label({
+			Parent = row.Frame.Instance,
+			TextSize = 14,
+			Pos = UDim2.new(1, -64, 0, 0),
+			Size = UDim2.fromOffset(50, 26),
+			Align = Enum.TextXAlignment.Right,
+			Color = "DimText",
 			Truncate = true,
 			Z = 22
 		})
 
-		local v313 = evenesce:Create("TextButton", {
-			Parent = t12.Frame.Instance,
-			Name = "\0",
-			FontFace = evenesce.Font,
-			TextColor3 = evenesce.Theme.Text,
-			Text = "...",
-			TextSize = 24,
-			AutoButtonColor = false,
-			BackgroundTransparency = 1,
-			Position = UDim2.new(1, -44, 0, -6),
-			Size = UDim2.fromOffset(42, 34),
-			ZIndex = 23,
-			BorderSizePixel = 0
-		}):AddToTheme({
-			TextColor3 = "Text"
-		})
+		local hit = Hit(row.Frame.Instance, 23)
 
-		v313:Connect("MouseButton1Down", function()
-			p177:OpenEditor(v313.Instance, true)
+		hit:Connect("MouseButton1Down", function()
+			bind:OpenEditor(row.Frame.Instance, true)
 		end)
-		t12.Update = function()
-			t12.NameLabel.Instance.Text = p177.Name
-			t12.KeyLabel.Instance.Text = p177:KeyName()
-			t12.ModeLabel.Instance.Text = p177.Mode
+		hit:OnHover(function()
+			Evenesce:Tween({ TextColor3 = Evenesce.Theme.Text }, nil, row.NameLabel.Instance)
+		end, function()
+			row.Update()
+		end)
+		row.Update = function()
+			local on = bind.Toggle and bind.Toggle.Value
+			local color = on and "Text" or "DimText"
 
-			local v314 = p177.Toggle and p177.Toggle.Value and 0 or 1
+			row.NameLabel.Instance.Text = bind.Name
+			row.KeyLabel.Instance.Text = bind.Key and KeyText(bind.Key) or "none"
+			row.ModeLabel.Instance.Text = bind.Mode == "Hold" and "hold" or ""
+			row.ModeLabel.Instance.Visible = bind.Mode == "Hold"
+			row.NameLabel.Instance.Size = UDim2.new(1, bind.Mode == "Hold" and -106 or -80, 1, 0)
 
-			evenesce:StampResting(t12.Frame.Instance, "BackgroundTransparency", v314)
-			evenesce:Tween({
-				BackgroundTransparency = v314
-			}, nil, t12.Frame.Instance)
+			local keyWidth = math.min(50, TextSize(row.KeyLabel.Instance.Text, 14, 200).X)
+
+			row.ModeLabel.Instance.Position = UDim2.new(1, -14 - keyWidth - 8 - 36, 0, 0)
+			Tint(row.NameLabel, "TextColor3", color)
+			Tint(row.KeyLabel, "TextColor3", on and "Accent" or "DimText")
 		end
-		t12.SetVisible = function(p178, p179)
-			if t12.ShouldShow == p179 then
+		row.SetVisible = function(_, shown)
+			if row.ShouldShow == shown then
 				return
 			end
 
-			t12.ShouldShow = p179
-
-			if p179 then
-				t12.Frame.Instance.Visible = true
-				t12.Frame:FadeDescendants(true)
-				keybindListObj:Reflow()
-			else
-				t12.Frame:FadeDescendants(false)
-				keybindListObj:Reflow()
-			end
+			row.ShouldShow = shown
+			row.Frame.Instance.Visible = shown
+			list:Reflow()
 		end
-		table.insert(keybindListObj.Rows, t12)
-		keybindListObj:Reflow(true)
+		table.insert(list.Rows, row)
+		list:Reflow(true)
 
-		return t12
+		return row
 	end
-	evenesce:MakeDraggable(v299.Instance)
-	u296 = keybindListObj
-	evenesce.KeybindListObj = keybindListObj
+	Evenesce:MakeDraggable(frame.Instance)
+	KeybindList = list
+	Evenesce.KeybindListObj = list
 
-	return keybindListObj
+	return list
 end
-local function v315(p180, p181, p182, p183, p184)
-	local v316 = p183 or {}
-	local ZIndex = p182.Instance.ZIndex
-	local v318 = evenesce:Create("ImageButton", {
-		Parent = p182.Instance,
-		Name = "\0",
-		AutoButtonColor = false,
-		ImageColor3 = evenesce.Theme.DimText,
-		BackgroundTransparency = 1,
-		Position = UDim2.new(1, -p184 - 2, 0, 11),
-		Size = UDim2.fromOffset(15, 15),
-		ZIndex = ZIndex + 5,
-		BorderSizePixel = 0
-	}):AddToTheme({
-		ImageColor3 = "DimText"
+local function AddKeybind(section, toggle, tray, options)
+	options = options or {}
+
+	local z = tray.Instance.ZIndex
+	local chip = Keycap({
+		Parent = tray.Instance,
+		Order = 50,
+		Z = z + 6
 	})
+	local rim = chip.Rim
 
-	v20(v318.Instance, "10734950309")
+	chip.Instance.Visible = not Touch
 
-	local t13 = {
-		Name = v316.Name or p181.Name or "Keybind",
+	local bind = {
+		Name = options.Name or toggle.Name or "Keybind",
 		Key = nil,
 		Mode = "Toggle",
-		ShowInBinds = v316.ShowInBinds ~= false,
+		ShowInBinds = options.ShowInBinds ~= false,
 		Listening = false,
 		ListenStamp = 0,
-		Toggle = p181,
+		Toggle = toggle,
 		FromList = false,
-		AnchorInstance = v318.Instance
+		AnchorInstance = chip.Instance
 	}
-	local v320 = v140({
-		Parent = evenesce.UnusedHolder.Instance,
-		Visible = false,
-		Size = UDim2.fromOffset(200, 160),
-		Color = "Section",
-		Round = 10,
-		Z = 70
-	})
-	local v321 = v140({
-		Parent = v320.Instance,
-		Pos = UDim2.fromOffset(10, 10),
-		Size = UDim2.fromOffset(180, 32),
+	local frame = Panel(220, 148, 70)
+
+	local function line(y, text)
+		Label({
+			Parent = frame.Instance,
+			Text = text,
+			TextSize = 14,
+			Pos = UDim2.fromOffset(14, y),
+			Size = UDim2.fromOffset(120, 32),
+			Color = "DimText",
+			Z = 72
+		})
+	end
+
+	line(10, "Key")
+	line(42, "Mode")
+	line(74, "Turned on")
+	line(106, "Show in keybinds")
+
+	local keyBox = Box({
+		Parent = frame.Instance,
+		Anchor = Vector2.new(1, 0),
+		Pos = UDim2.new(1, -14, 0, 13),
+		Size = UDim2.fromOffset(104, 26),
 		Color = "Element",
-		Round = 6,
-		Clips = true,
+		Round = 4,
 		Z = 71
 	})
-
-	v145({
-		Parent = v321.Instance,
-		Icon = "circle-plus",
-		Pos = UDim2.fromOffset(10, 9),
-		Size = UDim2.fromOffset(14, 14),
-		Color = "Text",
-		Z = 72
-	})
-
-	local v322 = v142({
-		Parent = v321.Instance,
-		Text = "None",
-		Pos = UDim2.fromOffset(32, 0),
-		Size = UDim2.new(1, -40, 1, 0),
+	local keyLabel = Label({
+		Parent = keyBox.Instance,
+		TextSize = 14,
+		Size = UDim2.fromScale(1, 1),
+		Align = Enum.TextXAlignment.Center,
 		Truncate = true,
 		Z = 72
 	})
-	local v323 = v147(v321.Instance, 73)
-	local v324 = v140({
-		Parent = v320.Instance,
-		Pos = UDim2.fromOffset(10, 50),
-		Size = UDim2.fromOffset(180, 28),
-		Color = "Element",
-		Round = 6,
-		Z = 71
+	local keyHit = Hit(keyBox.Instance, 73)
+	local keyClear = IconButton({
+		Parent = keyBox.Instance,
+		Icon = "x",
+		Anchor = Vector2.new(1, 0.5),
+		Pos = UDim2.new(1, -7, 0.5, 0),
+		Size = UDim2.fromOffset(12, 12),
+		Tip = "Clear",
+		Z = 76
 	})
-	local v325 = v140({
-		Parent = v324.Instance,
-		Pos = UDim2.fromOffset(2, 2),
-		Size = UDim2.fromOffset(86, 24),
-		Color = "Accent",
-		Round = 5,
-		Z = 72
-	})
-	local v326 = v142({
-		Parent = v324.Instance,
-		Text = "Toggle",
-		Pos = UDim2.fromOffset(0, 0),
-		Size = UDim2.fromOffset(90, 28),
-		Align = Enum.TextXAlignment.Center,
-		Z = 73
-	})
-	local v327 = v142({
-		Parent = v324.Instance,
+	local hold = TextLink({
+		Parent = frame.Instance,
 		Text = "Hold",
-		Pos = UDim2.fromOffset(90, 0),
-		Size = UDim2.fromOffset(90, 28),
-		Align = Enum.TextXAlignment.Center,
+		TextSize = 14,
+		Anchor = Vector2.new(1, 0),
+		Pos = UDim2.new(1, -14, 0, 48),
 		Z = 73
 	})
-	local tween2 = evenesce:Create("TextButton", {
-		Parent = v324.Instance,
-		Name = "\0",
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(0, 0),
-		Size = UDim2.fromOffset(90, 28),
-		ZIndex = 74,
-		BorderSizePixel = 0
-	})
-	local tween3 = evenesce:Create("TextButton", {
-		Parent = v324.Instance,
-		Name = "\0",
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(90, 0),
-		Size = UDim2.fromOffset(90, 28),
-		ZIndex = 74,
-		BorderSizePixel = 0
+	local press = TextLink({
+		Parent = frame.Instance,
+		Text = "Toggle",
+		TextSize = 14,
+		Anchor = Vector2.new(1, 0),
+		Pos = UDim2.new(1, -56, 0, 48),
+		Z = 73
 	})
 
-	v140({
-		Parent = v320.Instance,
-		Pos = UDim2.fromOffset(10, 86),
-		Size = UDim2.fromOffset(180, 1),
-		Color = "Line",
-		Z = 71
-	})
+	local function switchRow(y, callback)
+		local row = Box({
+			Parent = frame.Instance,
+			Transparency = 1,
+			Pos = UDim2.fromOffset(0, y),
+			Size = UDim2.new(1, 0, 0, 32),
+			Z = 71
+		})
+		local switch = Switch(row.Instance, UDim2.new(1, -42, 0, 8), 72)
 
-	local v330 = v140({
-		Parent = v320.Instance,
-		Transparency = 1,
-		Pos = UDim2.fromOffset(10, 92),
-		Size = UDim2.fromOffset(180, 28),
-		Z = 71
-	})
-	local v331 = v142({
-		Parent = v330.Instance,
-		Text = "Value",
-		Pos = UDim2.fromOffset(2, 0),
-		Size = UDim2.fromOffset(120, 28),
-		Color = "DimText",
-		Z = 72
-	})
-	local v332 = v163(v330.Instance, UDim2.fromOffset(161, 5), 72)
-	local v333 = v147(v330.Instance, 73)
-	local v334 = v140({
-		Parent = v320.Instance,
-		Transparency = 1,
-		Pos = UDim2.fromOffset(10, 124),
-		Size = UDim2.fromOffset(180, 28),
-		Z = 71
-	})
-	local v335 = v142({
-		Parent = v334.Instance,
-		Text = "Show in binds",
-		Pos = UDim2.fromOffset(2, 0),
-		Size = UDim2.fromOffset(140, 28),
-		Color = "DimText",
-		Z = 72
-	})
-	local v336 = v163(v334.Instance, UDim2.fromOffset(161, 5), 72)
-	local v337 = v147(v334.Instance, 73)
-	local v338 = v173(v320, 70, function(p185)
-		return v185(function()
-			return t13.AnchorInstance
-		end, p185)
+		Hit(row.Instance, 75):Connect("MouseButton1Down", callback)
+
+		return switch
+	end
+
+	HoverFill(keyBox, keyHit)
+
+	local popup = Popup(frame, 70, function(gap)
+		return Beside(function()
+			return bind.AnchorInstance
+		end, gap, frame)
 	end, function()
-		return t13.AnchorInstance
+		return bind.AnchorInstance
 	end)
 
-	v338.Host = p180.HostPopup
-	t13.KeyName = function()
-		if not t13.Key then
-			return "None"
-		end
-
-		if t13.Key.EnumType == Enum.UserInputType then
-			return string.gsub(t13.Key.Name, "MouseButton", "Mouse")
-		end
-
-		return t13.Key.Name
+	popup.Host = section.HostPopup
+	bind.KeyName = function()
+		return KeyText(bind.Key)
 	end
 
-	local v339 = v297():AddRow(t13)
+	local row = GetKeybindList():AddRow(bind)
 
-	local function v340()
-		if v316.Flag then
-			evenesce.Flags[v316.Flag] = {
-				Key = t13.Key and t13.Key.Name or "None",
-				KeyType = t13.Key and tostring(t13.Key.EnumType) or "None",
-				Mode = t13.Mode,
-				Binds = t13.ShowInBinds
+	local function store()
+		if options.Flag then
+			Evenesce.Flags[options.Flag] = {
+				Key = bind.Key and bind.Key.Name or "None",
+				KeyType = bind.Key and tostring(bind.Key.EnumType) or "None",
+				Mode = bind.Mode,
+				Binds = bind.ShowInBinds
 			}
 		end
 	end
-	local function v341(p186, p187, p188)
-		if p187 then
-			p186:ChangeItemTheme({
-				TextColor3 = function()
-					return Color3.new(0, 0, 0)
-				end
-			})
-			evenesce:Tween({
-				TextColor3 = Color3.new(0, 0, 0)
-			}, p188, p186.Instance)
+
+	local valueSwitch = switchRow(74, function()
+		toggle:Set(not toggle.Value)
+	end)
+	local listSwitch = switchRow(106, function()
+		bind.ShowInBinds = not bind.ShowInBinds
+		store()
+		bind:Sync()
+		row:SetVisible(bind.ShowInBinds)
+	end)
+
+	bind.Sync = function(_, instant)
+		keyLabel.Instance.Text = bind.Listening and "Press a key" or bind.Key and bind:KeyName() or "Click to set"
+		keyClear.Instance.Visible = bind.Key ~= nil and not bind.Listening
+		chip.Instance.Text = bind.Listening and "..." or bind.Key and bind:KeyName() or "bind"
+		Tint(chip, "TextColor3", bind.Key and "Text" or "DimText", instant)
+		press:Light(bind.Mode == "Toggle", instant)
+		hold:Light(bind.Mode == "Hold", instant)
+		valueSwitch:SetVisual(toggle.Value, instant)
+		listSwitch:SetVisual(bind.ShowInBinds, instant)
+		row:Update()
+	end
+	bind.SetKey = function(_, key)
+		bind.Key = key
+		store()
+		bind:Sync(true)
+	end
+	bind.SetMode = function(_, mode)
+		bind.Mode = mode
+		store()
+		bind:Sync()
+	end
+	bind.OpenEditor = function(_, anchor, fromList)
+		bind.AnchorInstance = anchor or chip.Instance
+		bind.FromList = fromList or false
+		popup.NoDim = bind.FromList
+		popup:SetOpen(true)
+	end
+	popup.OnState = function(open)
+		if not open and bind.Listening then
+			bind.Listening = false
+			bind:Sync(true)
+		end
+	end
+	chip:Connect("MouseButton1Down", function()
+		if popup.IsOpen then
+			popup:SetOpen(false)
 		else
-			p186:ChangeItemTheme({
-				TextColor3 = "Text"
-			})
-			evenesce:Tween({
-				TextColor3 = evenesce.Theme.Text
-			}, p188, p186.Instance)
+			bind:OpenEditor()
 		end
+	end)
+	chip:OnHover(function()
+		Evenesce:Tween({ Color = Evenesce.Theme.DimText }, nil, rim.Instance)
+	end, function()
+		Evenesce:Tween({ Color = Evenesce.Theme.Line }, nil, rim.Instance)
+	end)
+	keyHit:Connect("MouseButton1Down", function()
+		bind.Listening = true
+		bind.ListenStamp = os.clock()
+		bind:Sync(true)
+	end)
+	keyClear:Connect("MouseButton1Down", function()
+		bind:SetKey(nil)
+	end)
+	press:Connect("MouseButton1Down", function()
+		bind:SetMode("Toggle")
+	end)
+	hold:Connect("MouseButton1Down", function()
+		bind:SetMode("Hold")
+	end)
+
+	local function matches(input)
+		local key = bind.Key
+
+		return key and (key.EnumType == Enum.KeyCode and input.KeyCode == key or key.EnumType == Enum.UserInputType and input.UserInputType == key)
 	end
 
-	local u342
-
-	local function v343(p189)
-		local v344 = t13.Mode == "Toggle"
-
-		if u342 == v344 then
-			return
-		end
-
-		u342 = v344
-
-		local tweenInfo = p189 and TweenInfo.new(0)
-
-		tweenInfo = tweenInfo or nil
-		evenesce:Tween({
-			Position = UDim2.fromOffset(v344 and 2 or 92, 2)
-		}, tweenInfo, v325.Instance)
-		v341(v326, v344, tweenInfo)
-		v341(v327, not v344, tweenInfo)
-	end
-	local function sync(p190, p191)
-		v322.Instance.Text = t13.Listening and "..." or t13:KeyName()
-		v343(p191)
-		v332:SetVisual(p181.Value, p191)
-		v331:ChangeItemTheme({
-			TextColor3 = p181.Value and "Text" or "DimText"
-		})
-		evenesce:Tween({
-			TextColor3 = p181.Value and evenesce.Theme.Text or evenesce.Theme.DimText
-		}, p191 and TweenInfo.new(0) or nil, v331.Instance)
-		v336:SetVisual(t13.ShowInBinds, p191)
-		v335:ChangeItemTheme({
-			TextColor3 = t13.ShowInBinds and "Text" or "DimText"
-		})
-		evenesce:Tween({
-			TextColor3 = t13.ShowInBinds and evenesce.Theme.Text or evenesce.Theme.DimText
-		}, p191 and TweenInfo.new(0) or nil, v335.Instance)
-		v339:Update()
-	end
-
-	t13.Sync = sync
-	t13.SetKey = function(p192, p193)
-		t13.Key = p193
-		v340()
-		t13:Sync(true)
-	end
-	t13.SetMode = function(p194, p195)
-		t13.Mode = p195
-		v340()
-		t13:Sync()
-	end
-	t13.OpenEditor = function(p196, p197, p198)
-		t13.AnchorInstance = p197 or v318.Instance
-		t13.FromList = p198 or false
-		v338.NoDim = t13.FromList
-		v338:SetOpen(true)
-	end
-	v318:Connect("MouseButton1Down", function()
-		if v338.IsOpen then
-			v338:SetOpen(false)
-
-			return
-		end
-
-		t13.AnchorInstance = v318.Instance
-		t13.FromList = false
-		v338.NoDim = false
-		v338:SetOpen(true)
-	end)
-	v323:Connect("MouseButton1Down", function()
-		t13.Listening = true
-		t13.ListenStamp = os.clock()
-		v322.Instance.Text = "..."
-	end)
-	tween2:Connect("MouseButton1Down", function()
-		t13:SetMode("Toggle")
-	end)
-	tween3:Connect("MouseButton1Down", function()
-		t13:SetMode("Hold")
-	end)
-	v333:Connect("MouseButton1Down", function()
-		p181:Set(not p181.Value)
-	end)
-	v337:Connect("MouseButton1Down", function()
-		t13.ShowInBinds = not t13.ShowInBinds
-		v340()
-		t13:Sync()
-		v339:SetVisible(t13.ShowInBinds)
-	end)
-	evenesce:Connect(v3.InputBegan, function(p199, p200)
-		if t13.Listening then
-			if os.clock() - t13.ListenStamp < 0.1 then
+	Evenesce:Connect(UserInput.InputBegan, function(input, processed)
+		if bind.Listening then
+			if os.clock() - bind.ListenStamp < 0.1 then
 				return
 			end
 
-			t13.Listening = false
+			bind.Listening = false
 
-			if p199.UserInputType ~= Enum.UserInputType.Keyboard then
-				if p199.UserInputType == Enum.UserInputType.MouseButton2 or p199.UserInputType == Enum.UserInputType.MouseButton3 then
-					t13:SetKey(p199.UserInputType)
+			if input.UserInputType == Enum.UserInputType.Keyboard then
+				if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.Backspace then
+					bind:SetKey(nil)
 				else
-					t13:Sync(true)
+					bind:SetKey(input.KeyCode)
 				end
-			elseif p199.KeyCode == Enum.KeyCode.Escape or p199.KeyCode == Enum.KeyCode.Backspace then
-				t13:SetKey(nil)
+			elseif input.UserInputType == Enum.UserInputType.MouseButton2 or input.UserInputType == Enum.UserInputType.MouseButton3 then
+				bind:SetKey(input.UserInputType)
 			else
-				t13:SetKey(p199.KeyCode)
+				bind:Sync(true)
 			end
 
 			return
 		end
 
-		if p200 then
+		if processed or UserInput:GetFocusedTextBox() or not matches(input) then
 			return
 		end
 
-		if not t13.Key then
-			return
-		end
-
-		if v3:GetFocusedTextBox() then
-			return
-		end
-
-		if (t13.Key.EnumType ~= Enum.KeyCode or p199.KeyCode ~= t13.Key) and (t13.Key.EnumType ~= Enum.UserInputType or p199.UserInputType ~= t13.Key) then
-			return
-		end
-
-		if t13.Mode == "Toggle" then
-			p181:Set(not p181.Value)
+		if bind.Mode == "Toggle" then
+			toggle:Set(not toggle.Value)
 		else
-			p181:Set(true)
+			toggle:Set(true)
 		end
 	end)
-	evenesce:Connect(v3.InputEnded, function(p201)
-		if not t13.Key or t13.Mode ~= "Hold" then
-			return
-		end
-
-		if t13.Key.EnumType == Enum.KeyCode and p201.KeyCode == t13.Key or t13.Key.EnumType == Enum.UserInputType and p201.UserInputType == t13.Key then
-			p181:Set(false)
+	Evenesce:Connect(UserInput.InputEnded, function(input)
+		if bind.Mode == "Hold" and matches(input) then
+			toggle:Set(false)
 		end
 	end)
 
-	local Set = p181.Set
+	local set = toggle.Set
 
-	p181.Set = function(p202, p203, p204)
-		Set(p202, p203, p204)
-		t13:Sync(p204)
+	toggle.Set = function(self, value, instant)
+		set(self, value, instant)
+		bind:Sync(instant)
 	end
 
-	if v316.Flag then
-		evenesce.SetFlags[v316.Flag] = function(p205)
-			if type(p205) ~= "table" then
+	if options.Flag then
+		Evenesce.SetFlags[options.Flag] = function(data)
+			if type(data) ~= "table" then
 				return
 			end
 
-			local u348
+			local key
 
-			if p205.KeyType == "KeyCode" then
-				pcall(function()
-					u348 = Enum.KeyCode[p205.Key]
-				end)
-			elseif p205.KeyType == "UserInputType" then
-				pcall(function()
-					u348 = Enum.UserInputType[p205.Key]
-				end)
+			pcall(function()
+				if data.KeyType == "KeyCode" or data.KeyType == "Enum.KeyCode" then
+					key = Enum.KeyCode[data.Key]
+				elseif data.KeyType == "UserInputType" or data.KeyType == "Enum.UserInputType" then
+					key = Enum.UserInputType[data.Key]
+				end
+			end)
+			bind.Key = key
+			bind.Mode = data.Mode or "Toggle"
+
+			if data.Binds ~= nil then
+				bind.ShowInBinds = data.Binds
+				row:SetVisible(bind.ShowInBinds)
 			end
 
-			t13.Key = u348
-			t13.Mode = p205.Mode or "Toggle"
-
-			if p205.Binds ~= nil then
-				t13.ShowInBinds = p205.Binds
-				v339:SetVisible(t13.ShowInBinds)
-			end
-
-			v340()
-			t13:Sync(true)
+			store()
+			bind:Sync(true)
 		end
 	end
 
-	if v316.Default then
-		t13.Key = v316.Default
-	end
+	bind.Key = options.Default
+	bind.Mode = options.Mode or "Toggle"
+	row:SetVisible(bind.ShowInBinds)
+	store()
+	bind:Sync(true)
+	table.insert(Evenesce.Keybinds, bind)
 
-	if v316.Mode then
-		t13.Mode = v316.Mode
-	end
-
-	v339:SetVisible(t13.ShowInBinds)
-	v340()
-	t13:Sync(true)
-	table.insert(evenesce.Keybinds, t13)
-
-	return t13
+	return bind
 end
 
-evenesce.Toggle = function(p206, p207)
-	local v349 = p207 or {}
-	local v350 = p206:AddRow(37, v349.NoDivider)
-	local ZIndex = v350.Instance.ZIndex
-	local v352 = v163(v350.Instance, UDim2.fromOffset(15, 10), ZIndex + 1)
-	local v353 = v142({
-		Parent = v350.Instance,
-		Text = v349.Name or "Toggle",
-		Pos = UDim2.fromOffset(41, 0),
-		Size = UDim2.new(1, -100, 1, 0),
+Evenesce.Toggle = function(section, options)
+	options = options or {}
+
+	local row = section:AddRow(32)
+	local z = row.Instance.ZIndex
+	local tray = Tray(section, row, z + 1)
+	local switch = Switch(tray.Instance, nil, z + 2, 100)
+	local label = Label({
+		Parent = row.Instance,
+		Text = options.Name or "Toggle",
+		Pos = UDim2.fromOffset(section.Pad, 0),
+		Size = UDim2.new(1, -section.Pad * 2 - 40, 1, 0),
 		Color = "DimText",
 		Truncate = true,
-		Z = ZIndex + 1
+		Z = z + 1
 	})
-	local v354 = v147(v350.Instance, ZIndex + 3)
-	local t14 = {
-		Value = v349.Default or false,
-		Name = v349.Name or "Toggle"
+	local hit = Hit(row.Instance, z + 4)
+	local toggle = {
+		Value = options.Default or false,
+		Name = options.Name or "Toggle"
 	}
-	local n9 = 27
 
-	local function v357()
-		n9 += 22
-
-		return n9
+	local function reserve(amount)
+		label.Instance.Size -= UDim2.fromOffset(amount, 0)
 	end
 
-	t14.Set = function(p208, p209, p210)
-		local value = p209 and true
+	toggle.Set = function(_, value, instant)
+		toggle.Value = value and true or false
 
-		t14.Value = value or false
-
-		if v349.Flag then
-			evenesce.Flags[v349.Flag] = t14.Value
+		if options.Flag then
+			Evenesce.Flags[options.Flag] = toggle.Value
 		end
 
-		v352:SetVisual(t14.Value, p210)
-		v353:ChangeItemTheme({
-			TextColor3 = t14.Value and "Text" or "DimText"
-		})
-		evenesce:Tween({
-			TextColor3 = t14.Value and evenesce.Theme.Text or evenesce.Theme.DimText
-		}, p210 and TweenInfo.new(0) or nil, v353.Instance)
-		evenesce:SafeCall(v349.Callback, t14.Value)
+		switch:SetVisual(toggle.Value, instant)
+		Tint(label, "TextColor3", toggle.Value and "Text" or "DimText", instant)
+		Evenesce:SafeCall(options.Callback, toggle.Value)
 	end
-	v354:Connect("MouseButton1Down", function()
-		t14:Set(not t14.Value)
+	toggle.Show = function(_, value, instant)
+		toggle.Value = value and true or false
+		switch:SetVisual(toggle.Value, instant)
+		Tint(label, "TextColor3", toggle.Value and "Text" or "DimText", instant)
+	end
+	NameTip(label, hit, options)
+	hit:Connect("MouseButton1Down", function()
+		toggle:Set(not toggle.Value)
+	end)
+	hit:OnHover(function()
+		Evenesce:Tween({ TextColor3 = Evenesce.Theme.Text }, nil, label.Instance)
+	end, function()
+		Evenesce:Tween({ TextColor3 = Evenesce.Theme[toggle.Value and "Text" or "DimText"] }, nil, label.Instance)
 	end)
 
-	if v349.Flag then
-		evenesce.SetFlags[v349.Flag] = function(p211)
-			t14:Set(p211)
+	if options.Flag then
+		Evenesce.SetFlags[options.Flag] = function(value)
+			toggle:Set(value)
 		end
 	end
 
-	v287(p206, "Toggle", v349.Name or "Toggle", t14)
-	t14.Extra = function()
-		return v288(p206, v350, 14, v357())
-	end
-	t14.Keybind = function(p212, p213)
-		return v315(p206, t14, v350, p213, v357())
-	end
-	t14:Set(t14.Value, true)
+	Index(section, "Toggle", toggle.Name, toggle)
+	toggle.Extra = function()
+		reserve(26)
 
-	return t14
+		return ExtraPopup(section, tray, nil, 20)
+	end
+	toggle.Keybind = function(_, bindOptions)
+		reserve(46)
+
+		return AddKeybind(section, toggle, tray, bindOptions)
+	end
+	toggle:Set(toggle.Value, true)
+
+	return toggle
 end
 
-local function v359(p214, p215, p216)
-	local v360 = v140({
-		Parent = p214.Instance,
-		Pos = UDim2.fromOffset(15, 31),
-		Size = UDim2.fromOffset(p216 - 30, 7),
-		Color = "Element",
-		Round = true,
-		Z = p215 + 1
-	})
-	local v361 = v140({
-		Parent = v360.Instance,
-		Size = UDim2.fromOffset(6, 7),
-		Round = true,
-		Z = p215 + 2
-	})
-
-	evenesce:RegisterGradient(evenesce:Create("UIGradient", {
-		Parent = v361.Instance
-	}).Instance)
-
-	return v360, v361
-end
-local function v362(p217, p218, p219)
-	local v363 = v140({
-		Parent = p217,
-		Anchor = Vector2.new(0.5, 0.5),
-		Pos = p218,
-		Size = UDim2.fromOffset(11, 11),
-		Transparency = 1,
-		Round = true,
-		Z = p219 + 4
-	})
-	local v364 = v140({
-		Parent = v363.Instance,
-		Anchor = Vector2.new(0.5, 1),
-		Pos = UDim2.new(0.5, 0, 0, -8),
-		Size = UDim2.fromOffset(48, 21),
-		Color = "ElementAlt",
-		Transparency = 1,
-		Round = 50,
-		Z = p219 + 5
-	})
-	local v365 = v142({
-		Parent = v364.Instance,
-		Text = "0",
-		TextSize = 13,
-		Size = UDim2.new(1, 0, 1, 0),
-		Align = Enum.TextXAlignment.Center,
-		Transparency = 1,
-		Z = p219 + 6
-	})
-
-	return v363, v365, function(p220)
-		local v366 = evenesce
-		local StampResting = evenesce.StampResting
-		local Instance_ = v363.Instance
-		local s2 = "BackgroundTransparency"
-
-		StampResting(v366, Instance_, s2, p220 and 0 or 1)
-		evenesce:StampResting(v364.Instance, s2, p220 and 0 or 1)
-		evenesce:StampResting(v365.Instance, "TextTransparency", p220 and 0 or 1)
-
-		local tweenInfo = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-
-		evenesce:Tween({
-			BackgroundTransparency = p220 and 0 or 1
-		}, tweenInfo, v363.Instance)
-		evenesce:Tween({
-			BackgroundTransparency = p220 and 0 or 1
-		}, tweenInfo, v364.Instance)
-		evenesce:Tween({
-			TextTransparency = p220 and 0 or 1
-		}, tweenInfo, v365.Instance)
-	end
-end
-
-evenesce.Slider = function(p221, p222)
-	local v371 = p222 or {}
-	local Min = v371.Min or 0
-	local Max = v371.Max or 100
-	local Float = v371.Float or 1
-	local Suffix = v371.Suffix or ""
-	local v376 = p221:AddRow(48, v371.NoDivider)
-	local ZIndex = v376.Instance.ZIndex
-	local Width = p221.Width
-
-	v142({
-		Parent = v376.Instance,
-		Text = v371.Name or "Slider",
-		Pos = UDim2.fromOffset(15, 4),
-		Size = UDim2.new(1, -130, 0, 17),
+local function SliderRow(section, name, width, options)
+	local row = section:AddRow(46)
+	local z = row.Instance.ZIndex
+	local pad = section.Pad
+	local label = Label({
+		Parent = row.Instance,
+		Text = name,
+		Pos = UDim2.fromOffset(pad, 5),
+		Size = UDim2.new(1, -pad * 2 - width, 0, 20),
 		Color = "DimText",
 		Truncate = true,
-		Z = ZIndex + 1
+		Z = z + 1
 	})
-
-	local v379 = v142({
-		Parent = v376.Instance,
-		Text = "",
-		Pos = UDim2.new(1, -115, 0, 4),
-		Size = UDim2.fromOffset(100, 17),
+	local shown = Digits({
+		Parent = row.Instance,
+		Anchor = Vector2.new(1, 0),
+		Pos = UDim2.new(1, -pad, 0, 5),
+		Height = 20,
+		Z = z + 1
+	})
+	local line = Box({
+		Parent = shown.Holder.Instance,
+		Transparency = 1,
+		Pos = UDim2.new(0, 0, 1, -2),
+		Size = UDim2.new(1, 0, 0, 1),
+		Color = "DimText",
+		Z = z + 1
+	})
+	local input = Input({
+		Parent = row.Instance,
+		Anchor = Vector2.new(1, 0),
+		Pos = UDim2.new(1, -pad, 0, 5),
+		Size = UDim2.fromOffset(28, 20),
 		Align = Enum.TextXAlignment.Right,
-		Z = ZIndex + 1
+		Z = z + 6
 	})
-	local v380, v381 = v359(v376, ZIndex, Width)
-	local _, v383, v384 = v362(v381.Instance, UDim2.new(1, 0, 0.5, 0), ZIndex)
-	local tween2 = evenesce:Create("TextButton", {
-		Parent = v376.Instance,
-		Name = "\0",
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(15, 22),
-		Size = UDim2.fromOffset(Width - 30, 22),
-		ZIndex = ZIndex + 3,
-		BorderSizePixel = 0
-	})
-	local t15 = {
-		Value = v371.Default or Min,
-		MinValue = Min,
-		MaxValue = Max
+	local value = {
+		Input = input,
+		Focused = false
 	}
-	local u387 = false
 
-	t15.Set = function(p223, p224, p225)
-		local v388 = evenesce:Round(math.clamp(p224, Min, Max), Float)
+	NameTip(label, label, options)
+	input.Instance.TextTransparency = 1
+	value.Set = function(_, text)
+		shown:Set(text)
 
-		t15.Value = v388
-
-		if v371.Flag then
-			evenesce.Flags[v371.Flag] = v388
+		if not value.Focused then
+			input.Instance.Text = text
+			input.Instance.Size = UDim2.fromOffset(math.max(28, shown.Width + 8), 20)
 		end
-
-		local v389 = (v388 - Min) / math.max(Max - Min, 0.0001)
-		local tweenInfo = p225 and TweenInfo.new(0) or nil
-
-		evenesce:Tween({
-			Size = UDim2.fromOffset(math.max(v389 * (Width - 30), 6), 7)
-		}, tweenInfo, v381.Instance)
-		v379.Instance.Text = tostring(v388) .. Suffix
-		v383.Instance.Text = tostring(v388)
-		evenesce:SafeCall(v371.Callback, v388)
+	end
+	value.Shift = function(_, amount)
+		shown.Holder.Instance.Position -= UDim2.fromOffset(amount, 0)
+		input.Instance.Position -= UDim2.fromOffset(amount, 0)
 	end
 
-	local function v391()
-		t15:Set(Min + (Max - Min) * math.clamp(((v3:GetMouseLocation() - Vector2.new(0, Y)).X - v380.Instance.AbsolutePosition.X) / v380.Instance.AbsoluteSize.X, 0, 1))
+	local function editing(on)
+		value.Focused = on
+		shown.Holder.Instance.Visible = not on
+		input.Instance.TextTransparency = on and 0 or 1
+		Evenesce:StampResting(input.Instance, "TextTransparency", on and 0 or 1)
+	end
+	local function underline(on)
+		Evenesce:StampResting(line.Instance, "BackgroundTransparency", on and 0.35 or 1)
+		Evenesce:Tween({ BackgroundTransparency = on and 0.35 or 1 }, nil, line.Instance)
 	end
 
-	evenesce:Connect(tween2.Instance.InputBegan, function(p226)
-		if p226.UserInputType == Enum.UserInputType.MouseButton1 then
-			u387 = true
-			v384(true)
-			v391()
+	Evenesce:Connect(input.Instance.Focused, function()
+		editing(true)
+		input.Instance.Size = UDim2.fromOffset(width, 20)
 
-			return
-		elseif p226.UserInputType == Enum.UserInputType.Touch then
-			u387 = true
-			v384(true)
-			v391()
+		if value.OnFocus then
+			value.OnFocus()
 		end
 	end)
-	evenesce:Connect(v3.InputChanged, function(p227)
-		if u387 then
-			if p227.UserInputType == Enum.UserInputType.MouseMovement or p227.UserInputType == Enum.UserInputType.Touch then
-				v391()
+	Evenesce:Connect(input.Instance.FocusLost, function()
+		editing(false)
+		value.OnDone(input.Instance.Text)
+	end)
+	input:OnHover(function()
+		underline(true)
+	end, function()
+		underline(false)
+	end)
+
+	local rail, fill, handle = Track(row.Instance, UDim2.fromOffset(pad, 32), UDim2.new(1, -pad * 2, 0, 4), z + 1)
+	local hit = Hit(row.Instance, z + 5, UDim2.fromOffset(pad - 2, 25), UDim2.new(1, -pad * 2 + 4, 0, 19))
+
+	return row, value, rail, fill, handle, hit
+end
+local function Hold(hit, started, moved, ended)
+	local held = false
+
+	Evenesce:Connect(hit.Instance.InputBegan, function(input)
+		if Pressed(input) then
+			if started() then
+				return
+			end
+
+			held = true
+			Evenesce.Holding = true
+			moved()
+		end
+	end)
+	Evenesce:Connect(UserInput.InputChanged, function(input)
+		if held and Moved(input) then
+			moved()
+		end
+	end)
+	Evenesce:Connect(UserInput.InputEnded, function(input)
+		if held and Pressed(input) then
+			held = false
+			Evenesce.Holding = false
+
+			if ended then
+				ended()
 			end
 		end
 	end)
-	evenesce:Connect(v3.InputEnded, function(p228)
-		if (p228.UserInputType == Enum.UserInputType.MouseButton1 or p228.UserInputType == Enum.UserInputType.Touch) and u387 then
-			u387 = false
-			v384(false)
-		end
-	end)
-
-	if v371.Flag then
-		evenesce.SetFlags[v371.Flag] = function(p229)
-			t15:Set(p229, true)
-		end
-	end
-
-	v287(p221, "Slider", v371.Name or "Slider", t15)
-	t15.Extra = function()
-		v379.Instance.Position = UDim2.new(1, -135, 0, 4)
-
-		return v288(p221, v376, 8)
-	end
-	t15:Set(t15.Value, true)
-
-	return t15
 end
-evenesce.RangeSlider = function(p230, p231)
-	local v392 = p231 or {}
-	local Min = v392.Min or 0
-	local Max = v392.Max or 100
-	local Float = v392.Float or 1
-	local Suffix = v392.Suffix or ""
-	local MinGap = v392.MinGap or 0
-	local v398 = p230:AddRow(48, v392.NoDivider)
-	local ZIndex = v398.Instance.ZIndex
-	local Width = p230.Width
+local function Twice()
+	local last, spot = 0, 0
 
-	v142({
-		Parent = v398.Instance,
-		Text = v392.Name or "Range",
-		Pos = UDim2.fromOffset(15, 4),
-		Size = UDim2.new(1, -160, 0, 17),
-		Color = "DimText",
-		Truncate = true,
-		Z = ZIndex + 1
-	})
+	return function()
+		if Touch then
+			return false
+		end
 
-	local v401 = v142({
-		Parent = v398.Instance,
-		Text = "",
-		Pos = UDim2.new(1, -145, 0, 4),
-		Size = UDim2.fromOffset(130, 17),
-		Align = Enum.TextXAlignment.Right,
-		Z = ZIndex + 1
-	})
-	local v402, v403 = v359(v398, ZIndex, Width)
+		local now, x = os.clock(), MousePoint().X
+		local again = now - last < 0.3 and math.abs(x - spot) < 6
 
-	v403.Instance.Position = UDim2.fromOffset(0, 0)
+		last, spot = again and 0 or now, x
 
-	local _, v405, v406 = v362(v403.Instance, UDim2.new(0, 0, 0.5, 0), ZIndex)
-	local _, v408, v409 = v362(v403.Instance, UDim2.new(1, 0, 0.5, 0), ZIndex)
-	local tween2 = evenesce:Create("TextButton", {
-		Parent = v398.Instance,
-		Name = "\0",
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(15, 22),
-		Size = UDim2.fromOffset(Width - 30, 22),
-		ZIndex = ZIndex + 3,
-		BorderSizePixel = 0
-	})
-	local t16 = {
-		Min = v392.DefaultMin or Min,
-		Max = v392.DefaultMax or Max,
-		MinValue = Min,
-		MaxValue = Max
+		return again
+	end
+end
+local function Along(instance)
+	return math.clamp((MousePoint().X - instance.AbsolutePosition.X) / math.max(instance.AbsoluteSize.X, 1), 0, 1)
+end
+
+Evenesce.Slider = function(section, options)
+	options = options or {}
+
+	local min, max = options.Min or 0, options.Max or 100
+	local step = options.Float or 1
+	local suffix = options.Suffix or ""
+	local row, value, rail, fill, makeHandle, hit = SliderRow(section, options.Name or "Slider", 90, options)
+	local knob = makeHandle()
+	local twice = Twice()
+	local slider = {
+		Value = options.Default or min,
+		MinValue = min,
+		MaxValue = max,
+		Suffix = suffix
 	}
-	local u412 = false
-	local s3 = "Max"
 
-	t16.Set = function(p232, p233, p234, p235, p236)
-		local min = evenesce:Round(math.clamp(p233, Min, Max), Float)
-		local max = evenesce:Round(math.clamp(p234, Min, Max), Float)
+	local alpha = 0
 
-		if max - min < MinGap then
-			if p236 == "Min" then
-				min = math.max(Min, max - MinGap)
+	local function paint(info)
+		local length = section.Width - section.Pad * 2
+		local _, size = Span(0, alpha, length)
+
+		Evenesce:Tween({ Size = size }, info, fill.Instance)
+		Evenesce:Tween({ Position = Spot(alpha, length) }, info, knob.Instance)
+	end
+
+	section:OnFit(function()
+		paint(INSTANT)
+	end)
+	slider.Set = function(_, number, instant)
+		number = Evenesce:Round(math.clamp(tonumber(number) or min, min, max), step)
+		slider.Value = number
+
+		if options.Flag then
+			Evenesce.Flags[options.Flag] = number
+		end
+
+		alpha = math.clamp((number - min) / math.max(max - min, 0.0001), 0, 1)
+		paint(instant and INSTANT or TweenInfo.new(0.08))
+		value:Set(tostring(number) .. suffix)
+		Evenesce:SafeCall(options.Callback, number)
+	end
+	Hold(hit, function()
+		if twice() then
+			slider:Set(options.Default or min)
+
+			return true
+		end
+	end, function()
+		slider:Set(min + (max - min) * Along(rail.Instance))
+	end)
+	value.OnFocus = function()
+		local box = value.Input.Instance
+
+		box.Text = tostring(slider.Value)
+		box.SelectionStart = 1
+		box.CursorPosition = #box.Text + 1
+	end
+	value.OnDone = function(text)
+		slider:Set(tonumber(string.match(text, "%-?%d*%.?%d+") or "") or slider.Value)
+	end
+
+	if options.Flag then
+		Evenesce.SetFlags[options.Flag] = function(number)
+			slider:Set(number, true)
+		end
+	end
+
+	Index(section, "Slider", options.Name or "Slider", slider)
+	slider.Extra = function()
+		value:Shift(26)
+
+		return ExtraPopup(section, row, UDim2.new(1, -section.Pad, 0, 7), nil, Vector2.new(1, 0))
+	end
+	slider:Set(slider.Value, true)
+
+	return slider
+end
+Evenesce.RangeSlider = function(section, options)
+	options = options or {}
+
+	local min, max = options.Min or 0, options.Max or 100
+	local step = options.Float or 1
+	local suffix = options.Suffix or ""
+	local gap = options.MinGap or 0
+	local row, value, rail, fill, makeHandle, hit = SliderRow(section, options.Name or "Range", 130, options)
+	local low, high = makeHandle(), makeHandle()
+	local twice = Twice()
+	local range = {
+		Min = options.DefaultMin or min,
+		Max = options.DefaultMax or max,
+		MinValue = min,
+		MaxValue = max,
+		Suffix = suffix
+	}
+	local side = "Max"
+
+	local a, b = 0, 1
+
+	local function paint(info)
+		local length = section.Width - section.Pad * 2
+		local position, size = Span(a, b, length)
+
+		Evenesce:Tween({ Position = position, Size = size }, info, fill.Instance)
+		Evenesce:Tween({ Position = Spot(a, length) }, info, low.Instance)
+		Evenesce:Tween({ Position = Spot(b, length) }, info, high.Instance)
+	end
+
+	section:OnFit(function()
+		paint(INSTANT)
+	end)
+	range.Set = function(_, from, to, instant, which)
+		from = Evenesce:Round(math.clamp(tonumber(from) or min, min, max), step)
+		to = Evenesce:Round(math.clamp(tonumber(to) or max, min, max), step)
+
+		if to - from < gap then
+			if which == "Min" then
+				from = math.max(min, to - gap)
 			else
-				max = math.min(Max, min + MinGap)
+				to = math.min(max, from + gap)
 			end
 
-			if max - min < MinGap then
-				min = math.max(Min, max - MinGap)
+			if to - from < gap then
+				from = math.max(min, to - gap)
 			end
 		end
 
-		if max < min then
-			local v416 = min
-
-			min = max
-			max = v416
+		if to < from then
+			from, to = to, from
 		end
 
-		t16.Min = min
-		t16.Max = max
+		range.Min, range.Max = from, to
 
-		if v392.Flag then
-			evenesce.Flags[v392.Flag] = {
-				Min = min,
-				Max = max
+		if options.Flag then
+			Evenesce.Flags[options.Flag] = {
+				Min = from,
+				Max = to
 			}
 		end
 
-		local v417 = Width - 30
-		local v418 = (min - Min) / math.max(Max - Min, 0.0001)
-		local v419 = (max - Min) / math.max(Max - Min, 0.0001)
-		local tweenInfo = p235 and TweenInfo.new(0) or nil
+		local span = math.max(max - min, 0.0001)
 
-		evenesce:Tween({
-			Position = UDim2.fromOffset(v418 * v417, 0),
-			Size = UDim2.fromOffset(math.max((v419 - v418) * v417, 2), 7)
-		}, tweenInfo, v403.Instance)
-
-		local v421 = Suffix
-
-		v401.Instance.Text = tostring(min) .. v421 .. " - " .. tostring(max) .. Suffix
-		v405.Instance.Text = tostring(min)
-		v408.Instance.Text = tostring(max)
-		evenesce:SafeCall(v392.Callback, min, max)
+		a, b = (from - min) / span, (to - min) / span
+		paint(instant and INSTANT or TweenInfo.new(0.08))
+		value:Set(tostring(from) .. suffix .. " to " .. tostring(to) .. suffix)
+		Evenesce:SafeCall(options.Callback, from, to)
 	end
+	Hold(hit, function()
+		if twice() then
+			range:Set(options.DefaultMin or min, options.DefaultMax or max)
 
-	local function v422()
-		local v423 = Min + (Max - Min) * math.clamp(((v3:GetMouseLocation() - Vector2.new(0, Y)).X - v402.Instance.AbsolutePosition.X) / v402.Instance.AbsoluteSize.X, 0, 1)
+			return true
+		end
 
-		if s3 == "Min" then
-			t16:Set(v423, t16.Max, false, "Min")
+		local at = Along(rail.Instance)
+		local span = math.max(max - min, 0.0001)
+		local a, b = (range.Min - min) / span, (range.Max - min) / span
+
+		side = math.abs(at - a) < math.abs(at - b) and "Min" or "Max"
+
+		if a == b then
+			side = at < a and "Min" or "Max"
+		end
+	end, function()
+		local number = min + (max - min) * Along(rail.Instance)
+
+		if side == "Min" then
+			range:Set(math.min(number, range.Max), range.Max, false, "Min")
 		else
-			t16:Set(t16.Min, v423, false, "Max")
+			range:Set(range.Min, math.max(number, range.Min), false, "Max")
 		end
+	end)
+	value.OnFocus = function()
+		local box = value.Input.Instance
+
+		box.Text = tostring(range.Min) .. " to " .. tostring(range.Max)
+		box.SelectionStart = 1
+		box.CursorPosition = #box.Text + 1
+	end
+	value.OnDone = function(text)
+		local numbers = {}
+
+		for number in string.gmatch(text, "%-?%d*%.?%d+") do
+			table.insert(numbers, tonumber(number))
+		end
+
+		range:Set(numbers[1] or range.Min, numbers[2] or range.Max)
 	end
 
-	evenesce:Connect(tween2.Instance.InputBegan, function(p237)
-		if p237.UserInputType == Enum.UserInputType.MouseButton1 or p237.UserInputType == Enum.UserInputType.Touch then
-			local v424 = v3:GetMouseLocation() - Vector2.new(0, Y)
-			local AbsolutePosition = v403.Instance.AbsolutePosition
-			local AbsoluteSize = v403.Instance.AbsoluteSize
-
-			s3 = math.abs(v424.X - AbsolutePosition.X) < math.abs(v424.X - (AbsolutePosition.X + AbsoluteSize.X)) and "Min" or "Max"
-			u412 = true
-
-			if s3 == "Min" then
-				v406(true)
-			else
-				v409(true)
-			end
-
-			v422()
-		end
-	end)
-	evenesce:Connect(v3.InputChanged, function(p238)
-		if u412 and (p238.UserInputType == Enum.UserInputType.MouseMovement or p238.UserInputType == Enum.UserInputType.Touch) then
-			v422()
-		end
-	end)
-	evenesce:Connect(v3.InputEnded, function(p239)
-		if (p239.UserInputType == Enum.UserInputType.MouseButton1 or p239.UserInputType == Enum.UserInputType.Touch) and u412 then
-			u412 = false
-			v406(false)
-			v409(false)
-		end
-	end)
-
-	if v392.Flag then
-		evenesce.SetFlags[v392.Flag] = function(p240)
-			if type(p240) == "table" and p240.Min ~= nil then
-				t16:Set(p240.Min, p240.Max, true)
+	if options.Flag then
+		Evenesce.SetFlags[options.Flag] = function(data)
+			if type(data) == "table" and data.Min ~= nil then
+				range:Set(data.Min, data.Max, true)
 			end
 		end
 	end
 
-	v287(p230, "RangeSlider", v392.Name or "Range", t16)
-	t16.Extra = function()
-		v401.Instance.Position = UDim2.new(1, -165, 0, 4)
+	Index(section, "RangeSlider", options.Name or "Range", range)
+	range.Extra = function()
+		value:Shift(26)
 
-		return v288(p230, v398, 8)
+		return ExtraPopup(section, row, UDim2.new(1, -section.Pad, 0, 7), nil, Vector2.new(1, 0))
 	end
-	t16:Set(t16.Min, t16.Max, true)
+	range:Set(range.Min, range.Max, true)
 
-	return t16
+	return range
 end
-evenesce.Dropdown = function(p241, p242)
-	local v427 = p242 or {}
-	local Options = v427.Options or {}
-	local Multi = v427.Multi or v427.MultiSelect or false
-	local v430 = p241:AddRow(64, v427.NoDivider)
-	local ZIndex = v430.Instance.ZIndex
-	local Width = p241.Width
 
-	v142({
-		Parent = v430.Instance,
-		Text = v427.Name or "Dropdown",
-		Pos = UDim2.fromOffset(15, 4),
-		Size = UDim2.new(1, -60, 0, 17),
-		Color = "DimText",
-		Truncate = true,
-		Z = ZIndex + 1
-	})
+local function FieldRow(section, name, options)
+	local pad = section.Pad
 
-	local v433 = v140({
-		Parent = v430.Instance,
-		Pos = UDim2.fromOffset(15, 27),
-		Size = UDim2.fromOffset(Width - 30, 30),
-		Color = "Element",
-		Round = 6,
-		Clips = true,
-		Z = ZIndex + 1
-	})
-	local v434 = v142({
-		Parent = v433.Instance,
-		Text = "None",
-		Pos = UDim2.fromOffset(12, 0),
-		Size = UDim2.new(1, -44, 1, 0),
-		Truncate = true,
-		Z = ZIndex + 2
-	})
-	local v435 = v145({
-		Parent = v433.Instance,
-		Icon = "115907894584787",
-		Pos = UDim2.new(1, -25, 0, 11),
-		Size = UDim2.fromOffset(13, 9),
-		Color = "DimText",
-		Z = ZIndex + 2
-	})
-	local v436 = v147(v433.Instance, ZIndex + 3)
-	local v437 = v188(function()
-		return v433.Instance
-	end, math.max(72, ZIndex + 12))
-
-	v437.Host = p241.HostPopup
-	v437.OnState = function(p243)
-		local v438 = evenesce
-		local Tween = evenesce.Tween
-		local v441 = p243
-		local t17 = {
-			Rotation = v441 and 180 or 0
-		}
-
-		Tween(v438, t17, nil, v435.Instance)
+	local function half()
+		return math.floor((section.Width - pad * 2) * 0.54)
+	end
+	local function rest()
+		return section.Width - pad * 2 - half()
 	end
 
-	local t18 = {
-		Value = Multi and {} or nil,
-		Multi = Multi,
-		Popup = v437
-	}
+	local wide = not name or TextSize(name, 15, 1000).X > rest() - 10
+	local row = section:AddRow(wide and name and 58 or 36)
+	local z = row.Instance.ZIndex
 
-	local function v443(p244)
-		if Multi then
-			local value = {}
-
-			for _, v in v437.Order, nil, nil do
-				if v.Selected then
-					table.insert(value, v.Option)
-				end
-			end
-
-			t18.Value = value
-			v434.Instance.Text = #value > 0 and table.concat(value, ", ") or "None"
-
-			if v427.Flag then
-				evenesce.Flags[v427.Flag] = value
-			end
-		else
-			v434.Instance.Text = t18.Value ~= nil and tostring(t18.Value) or "None"
-
-			if v427.Flag then
-				evenesce.Flags[v427.Flag] = t18.Value
-			end
-		end
-
-		if t18.SearchMini then
-			t18.SearchMini.Text = v434.Instance.Text
-		end
-
-		if not p244 then
-			evenesce:SafeCall(v427.Callback, t18.Value)
-		end
-	end
-
-	for _, v in Options, nil, nil do
-		v437:AddRow(tostring(v)).Option = v
-	end
-
-	v437.OnPick = function(p245)
-		if Multi then
-			p245:Set(not p245.Selected)
-		else
-			for _, v in v437.Order, nil, nil do
-				v:Set(v == p245)
-			end
-
-			t18.Value = p245.Option
-		end
-
-		v443()
-	end
-	t18.Set = function(p246, p247, p248)
-		if Multi then
-			local t19 = {}
-
-			if type(p247) == "table" then
-				for _, v in p247, nil, nil do
-					t19[tostring(v)] = true
-				end
-			end
-
-			for _, v in v437.Order, nil, nil do
-				v:Set(t19[tostring(v.Option)] == true, p248)
-			end
-		else
-			t18.Value = nil
-
-			for _, v in v437.Order, nil, nil do
-				local v458 = tostring(v.Option) == tostring(p247)
-
-				v:Set(v458, p248)
-
-				if v458 then
-					t18.Value = v.Option
-				end
-			end
-		end
-
-		v443(p248)
-	end
-	t18.Refresh = function(p249, p250)
-		v437:Clear()
-
-		for _, v in p250, nil, nil do
-			v437:AddRow(tostring(v)).Option = v
-		end
-
-		t18.Value = Multi and {} or nil
-		v443(true)
-	end
-	v436:Connect("MouseButton1Down", function()
-		v437.AnchorOverride = nil
-		v437.Host = p241.HostPopup
-		v437:SetOpen(not v437.IsOpen)
-	end)
-
-	if v427.Flag then
-		evenesce.SetFlags[v427.Flag] = function(p251)
-			t18:Set(p251, true)
-		end
-	end
-
-	v287(p241, "Dropdown", v427.Name or "Dropdown", t18)
-	t18.Extra = function()
-		return v288(p241, v430, 8)
-	end
-
-	if v427.Default == nil then
-		v443(true)
-	else
-		t18:Set(v427.Default, true)
-	end
-
-	return t18
-end
-evenesce.Textbox = function(p252, p253)
-	local v461 = p253 or {}
-	local Inputs = v461.Inputs or { {
-		Placeholder = v461.Placeholder,
-		Default = v461.Default,
-		Flag = v461.Flag
-	} }
-	local v463 = v461.Name ~= nil
-	local v464 = p252:AddRow(v463 and 58 or 40, v461.NoDivider)
-	local ZIndex = v464.Instance.ZIndex
-	local Width = p252.Width
-	local v467 = v463 and 27 or 5
-
-	if v463 then
-		v142({
-			Parent = v464.Instance,
-			Text = v461.Name,
-			Pos = UDim2.fromOffset(15, 4),
-			Size = UDim2.new(1, -60, 0, 17),
+	if name then
+		local label = Label({
+			Parent = row.Instance,
+			Text = name,
+			Pos = UDim2.fromOffset(pad, wide and 4 or 0),
+			Size = wide and UDim2.new(1, -pad * 2, 0, 20) or UDim2.new(0, rest() - 8, 1, 0),
 			Color = "DimText",
 			Truncate = true,
-			Z = ZIndex + 1
+			Z = z + 1
 		})
+
+		NameTip(label, label, options)
+
+		if not wide then
+			section:OnFit(function()
+				label.Instance.Size = UDim2.new(0, rest() - 8, 1, 0)
+			end)
+		end
 	end
 
-	local v468 = #Inputs
-	local v469 = math.floor((Width - 30 - (v468 - 1) * 8) / v468)
-	local t20 = {
+	return row, z, function()
+		return wide and section.Width - pad * 2 or half()
+	end, wide and name and 27 or 4
+end
+
+Evenesce.Dropdown = function(section, options)
+	options = options or {}
+
+	local choices = options.Options or {}
+	local multi = options.Multi or options.MultiSelect or false
+	local row, z, room, top = FieldRow(section, options.Name or "Dropdown", options)
+	local shift = 0
+	local field = Box({
+		Parent = row.Instance,
+		Anchor = Vector2.new(1, 0),
+		Pos = UDim2.new(1, -section.Pad, 0, top),
+		Size = UDim2.fromOffset(room(), 28),
+		Color = "Element",
+		Round = 5,
+		Z = z + 1
+	})
+	local text = Label({
+		Parent = field.Instance,
+		Text = "None",
+		TextSize = 14,
+		Pos = UDim2.fromOffset(10, 0),
+		Size = UDim2.new(1, -34, 1, 0),
+		Truncate = true,
+		Z = z + 2
+	})
+	local arrow = Icon({
+		Parent = field.Instance,
+		Icon = "chevron-down",
+		Anchor = Vector2.new(1, 0.5),
+		Pos = UDim2.new(1, -7, 0.5, 0),
+		Size = UDim2.fromOffset(14, 14),
+		Color = "DimText",
+		Z = z + 2
+	})
+	local hit = Hit(field.Instance, z + 3)
+	local popup = ListPopup(function()
+		return field.Instance
+	end, math.max(72, z + 12))
+
+	HoverFill(field, hit)
+	popup.NoDim = true
+	popup.Host = section.HostPopup
+	popup.OnState = function(open)
+		Evenesce:Tween({ Rotation = open and 180 or 0 }, nil, arrow.Instance)
+	end
+
+	local dropdown = {
+		Value = multi and {} or nil,
+		Multi = multi,
+		Popup = popup,
+		Names = {}
+	}
+
+	Tip(field, function()
+		return #dropdown.Names > 1 and table.concat(dropdown.Names, ", ") ~= text.Instance.Text and table.concat(dropdown.Names, ", ") or nil
+	end, hit)
+
+	local function sync(silent)
+		if multi then
+			local value = {}
+
+			for _, entry in popup.Order do
+				if entry.Selected then
+					table.insert(value, entry.Option)
+				end
+			end
+
+			local names = {}
+
+			for index, option in value do
+				names[index] = tostring(option)
+			end
+
+			dropdown.Value = value
+			dropdown.Names = names
+			text.Instance.Text = Summary(names, field.Instance.Size.X.Offset - 34)
+		else
+			dropdown.Names = dropdown.Value ~= nil and { tostring(dropdown.Value) } or {}
+			text.Instance.Text = dropdown.Names[1] or "None"
+		end
+
+		Tint(text, "TextColor3", #dropdown.Names > 0 and "Text" or "DimText", true)
+
+		if options.Flag then
+			Evenesce.Flags[options.Flag] = dropdown.Value
+		end
+
+		if dropdown.SearchMini then
+			dropdown.SearchMini.Text = text.Instance.Text
+		end
+
+		if not silent then
+			Evenesce:SafeCall(options.Callback, dropdown.Value)
+		end
+	end
+
+	section:OnFit(function()
+		field.Instance.Size = UDim2.fromOffset(room() - shift, 28)
+		sync(true)
+	end)
+
+	for _, option in choices do
+		popup:AddRow(tostring(option)).Option = option
+	end
+
+	popup.OnPick = function(picked)
+		if multi then
+			picked:Set(not picked.Selected)
+		else
+			for _, entry in popup.Order do
+				entry:Set(entry == picked)
+			end
+
+			dropdown.Value = picked.Option
+		end
+
+		sync()
+
+		if not multi then
+			popup:SetOpen(false)
+		end
+	end
+	dropdown.Set = function(_, value, silent)
+		if multi then
+			local wanted = {}
+
+			if type(value) == "table" then
+				for _, option in value do
+					wanted[tostring(option)] = true
+				end
+			end
+
+			for _, entry in popup.Order do
+				entry:Set(wanted[tostring(entry.Option)] == true, silent)
+			end
+		else
+			dropdown.Value = nil
+
+			for _, entry in popup.Order do
+				local same = tostring(entry.Option) == tostring(value)
+
+				entry:Set(same, silent)
+
+				if same then
+					dropdown.Value = entry.Option
+				end
+			end
+		end
+
+		sync(silent)
+	end
+	dropdown.Refresh = function(_, list)
+		popup:Clear()
+
+		for _, option in list do
+			popup:AddRow(tostring(option)).Option = option
+		end
+
+		dropdown.Value = multi and {} or nil
+		sync(true)
+	end
+	hit:Connect("MouseButton1Down", function()
+		popup.AnchorOverride = nil
+		popup.Host = section.HostPopup
+		popup:SetOpen(not popup.IsOpen)
+	end)
+
+	if options.Flag then
+		Evenesce.SetFlags[options.Flag] = function(value)
+			dropdown:Set(value, true)
+			Evenesce:SafeCall(options.Callback, dropdown.Value)
+		end
+	end
+
+	Index(section, "Dropdown", options.Name or "Dropdown", dropdown)
+	dropdown.Extra = function()
+		shift = 26
+		field.Instance.Position = UDim2.new(1, -section.Pad - shift, 0, top)
+		field.Instance.Size = UDim2.fromOffset(room() - shift, 28)
+		sync(true)
+
+		return ExtraPopup(section, row, UDim2.new(1, -section.Pad, 0, top + 6), nil, Vector2.new(1, 0))
+	end
+
+	if options.Default == nil then
+		sync(true)
+	else
+		dropdown:Set(options.Default, true)
+	end
+
+	return dropdown
+end
+Evenesce.Textbox = function(section, options)
+	options = options or {}
+
+	local inputs = options.Inputs or { {
+		Placeholder = options.Placeholder,
+		Default = options.Default,
+		Flag = options.Flag
+	} }
+	local count = #inputs
+	local row, z, room, top = FieldRow(section, options.Name, options)
+	local shift = 0
+	local fields = {}
+
+	local function fit()
+		local each = math.floor((room() - shift - (count - 1) * 8) / count)
+
+		for index, field in fields do
+			field.Instance.Position = UDim2.new(1, -section.Pad - shift - (count - index) * (each + 8), 0, top)
+			field.Instance.Size = UDim2.fromOffset(each, 28)
+		end
+	end
+
+	section:OnFit(fit)
+
+	local textbox = {
 		Values = {}
 	}
-	local t21 = {}
+	local boxes = {}
 
-	local function v472()
-		evenesce:SafeCall(v461.Callback, table.unpack(t20.Values, 1, v468))
+	local function report()
+		Evenesce:SafeCall(options.Callback, table.unpack(textbox.Values, 1, count))
 	end
 
-	for k, v in Inputs, nil, nil do
-		local v475 = v148({
-			Parent = v140({
-				Parent = v464.Instance,
-				Pos = UDim2.fromOffset(15 + (k - 1) * (v469 + 8), v467),
-				Size = UDim2.fromOffset(v469, 30),
-				Color = "Element",
-				Round = 6,
-				Clips = true,
-				Z = ZIndex + 1
-			}).Instance,
-			Text = v.Default and tostring(v.Default) or "",
-			Placeholder = v.Placeholder or "",
-			Pos = UDim2.fromOffset(6, 0),
-			Size = UDim2.new(1, -12, 1, 0),
-			Align = Enum.TextXAlignment.Center,
-			Z = ZIndex + 2
+	for index, input in inputs do
+		local field = Box({
+			Parent = row.Instance,
+			Anchor = Vector2.new(1, 0),
+			Color = "Element",
+			Round = 5,
+			Rim = "Element",
+			Z = z + 1
+		})
+		local box = Input({
+			Parent = field.Instance,
+			Text = input.Default and tostring(input.Default) or "",
+			Placeholder = input.Placeholder or "",
+			TextSize = 14,
+			Pos = UDim2.fromOffset(10, 0),
+			Size = UDim2.new(1, -20, 1, 0),
+			Grab = true,
+			Z = z + 2
 		})
 
-		t21[k] = v475
-		t20.Values[k] = v.Default and tostring(v.Default) or ""
+		fields[index] = field
+		boxes[index] = box
+		textbox.Values[index] = input.Default and tostring(input.Default) or ""
 
-		local function v476(p254)
-			t20.Values[k] = v475.Instance.Text
+		local function store(tell)
+			textbox.Values[index] = box.Instance.Text
 
-			if v.Flag then
-				evenesce.Flags[v.Flag] = v475.Instance.Text
+			if input.Flag then
+				Evenesce.Flags[input.Flag] = box.Instance.Text
 			end
 
-			if p254 then
-				v472()
+			if tell then
+				report()
 			end
 		end
 
-		evenesce:Connect(v475.Instance.FocusLost, function()
-			v476(true)
+		Evenesce:Connect(box.Instance.Focused, function()
+			Tint(field.Rim, "Color", "DimText")
 		end)
-		evenesce:Connect(v475.Instance:GetPropertyChangedSignal("Text"), function()
-			v476(false)
+		Evenesce:Connect(box.Instance.FocusLost, function()
+			Tint(field.Rim, "Color", "Element")
+			store(true)
+		end)
+		Evenesce:Connect(box.Instance:GetPropertyChangedSignal("Text"), function()
+			store(false)
 		end)
 
-		if v.Flag then
-			evenesce.SetFlags[v.Flag] = function(p255)
-				v475.Instance.Text = tostring(p255)
-				v476(false)
+		if input.Flag then
+			if input.Default ~= nil then
+				Evenesce.Flags[input.Flag] = tostring(input.Default)
+			end
+
+			Evenesce.SetFlags[input.Flag] = function(value)
+				box.Instance.Text = tostring(value)
+				store(true)
 			end
 		end
 	end
 
-	t20.Set = function(p256, p257, p258)
-		if t21[p257] then
-			t21[p257].Instance.Text = tostring(p258)
-			t20.Values[p257] = tostring(p258)
+	fit()
+	textbox.Set = function(_, index, value)
+		if boxes[index] then
+			boxes[index].Instance.Text = tostring(value)
+			textbox.Values[index] = tostring(value)
+
+			if inputs[index].Flag then
+				Evenesce.Flags[inputs[index].Flag] = tostring(value)
+			end
 		end
 	end
-	t20.Get = function(p259, p260)
-		return t20.Values[p260]
+	textbox.Get = function(_, index)
+		return textbox.Values[index]
 	end
-	v287(p252, "Textbox", v461.Name or Inputs[1] and Inputs[1].Placeholder or "Textbox", t20)
-	t20.Extra = function()
-		return v288(p252, v464, v463 and 8 or 15)
+	textbox.Report = report
+	Index(section, "Textbox", options.Name or inputs[1] and inputs[1].Placeholder or "Textbox", textbox)
+	textbox.Extra = function()
+		shift = 26
+		fit()
+
+		return ExtraPopup(section, row, UDim2.new(1, -section.Pad, 0, top + 6), nil, Vector2.new(1, 0))
 	end
 
-	return t20
+	return textbox
 end
-evenesce.Button = function(p261, p262)
-	local v477 = p262 or {}
-	local v478 = p261:AddRow(46, v477.NoDivider)
-	local ZIndex = v478.Instance.ZIndex
-	local Width = p261.Width
-	local v481 = v140({
-		Parent = v478.Instance,
-		Pos = UDim2.fromOffset(15, 8),
-		Size = UDim2.fromOffset(Width - 30, 30),
-		Clips = true,
+Evenesce.Button = function(section, options)
+	options = options or {}
+
+	local row = section:AddRow(38)
+	local z = row.Instance.ZIndex
+	local pad = section.Pad
+	local face = Box({
+		Parent = row.Instance,
+		Pos = UDim2.fromOffset(pad, 5),
+		Size = UDim2.new(1, -pad * 2, 0, 28),
 		Color = "Element",
-		Round = 6,
-		Z = ZIndex + 1
+		Round = 5,
+		Z = z + 1
 	})
-	local v482 = v142
-	local t22 = {
-		Parent = v481.Instance,
-		Text = v477.Name or "Button",
-		Size = UDim2.new(1, 0, 1, 0)
-	}
-
-	t22.Align = Enum.TextXAlignment.Center
-	t22.Z = ZIndex + 3
-
-	local v484 = v482(t22)
-	local t23 = {
+	local label = Label({
+		Parent = face.Instance,
+		Text = options.Name or "Button",
+		TextSize = 14,
+		Pos = UDim2.fromOffset(0, -1),
+		Size = UDim2.fromScale(1, 1),
+		Align = Enum.TextXAlignment.Center,
+		Truncate = true,
+		Z = z + 2
+	})
+	local hit = Hit(face.Instance, z + 4)
+	local button = {
 		Press = function()
-			ripple(v481.Instance)
-			evenesce:SafeCall(v477.Callback)
+			Flash(face.Instance)
+			Evenesce:SafeCall(options.Callback)
 		end,
-		SetText = function(p263, p264)
-			v484.Instance.Text = p264
+		SetText = function(_, text)
+			label.Instance.Text = text
 		end
 	}
 
-	v147(v481.Instance, ZIndex + 4):Connect("MouseButton1Down", function()
-		t23:Press()
+	HoverFill(face, hit)
+	NameTip(label, hit, options)
+	hit:Connect("MouseButton1Down", function()
+		button:Press()
 	end)
-	v287(p261, "Button", v477.Name or "Button", t23)
-	t23.Extra = function()
-		v481.Instance.Size = UDim2.fromOffset(Width - 52, 30)
+	Index(section, "Button", options.Name or "Button", button)
+	button.Extra = function()
+		face.Instance.Size = UDim2.new(1, -pad * 2 - 26, 0, 28)
 
-		return v288(p261, v478, 18)
+		return ExtraPopup(section, row, UDim2.new(1, -pad, 0, 11), nil, Vector2.new(1, 0))
 	end
 
-	return t23
+	return button
 end
-evenesce.Colorpicker = function(p265, p266)
-	local v486 = p266 or {}
-	local v487 = p265:AddRow(37, v486.NoDivider)
-	local ZIndex = v487.Instance.ZIndex
+Evenesce.Colorpicker = function(section, options)
+	options = options or {}
 
-	v142({
-		Parent = v487.Instance,
-		Text = v486.Name or "Color",
-		Pos = UDim2.fromOffset(15, 0),
-		Size = UDim2.new(1, -80, 1, 0),
+	local row = section:AddRow(32)
+	local z = row.Instance.ZIndex
+	local label = Label({
+		Parent = row.Instance,
+		Text = options.Name or "Color",
+		Pos = UDim2.fromOffset(section.Pad, 0),
+		Size = UDim2.new(1, -section.Pad * 2 - 54, 1, 0),
+		Color = "DimText",
 		Truncate = true,
-		Z = ZIndex + 1
+		Z = z + 1
 	})
-
-	local v489 = v219(v487.Instance, UDim2.new(1, -35, 0, 8), ZIndex + 2)
-	local tween2 = evenesce:Create("TextButton", {
-		Parent = v487.Instance,
-		Name = "\0",
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		Position = UDim2.new(1, -45, 0, 0),
-		Size = UDim2.new(0, 45, 1, 0),
-		ZIndex = ZIndex + 4,
-		BorderSizePixel = 0
+	local swatch = Swatch(row.Instance, UDim2.new(1, -section.Pad - 42, 0, 8), z + 2)
+	local arrow = Icon({
+		Parent = row.Instance,
+		Icon = "chevron-right",
+		Anchor = Vector2.new(1, 0.5),
+		Pos = UDim2.new(1, -section.Pad + 4, 0.5, 0),
+		Size = UDim2.fromOffset(14, 14),
+		Color = "DimText",
+		Z = z + 2
 	})
-	local v491 = v223(function()
-		return v489.Halo.Instance
-	end, v486.Name, math.max(73, ZIndex + 14))
-
-	v491.Host = p265.HostPopup
-
-	local t24 = {
-		Value = v486.Default or evenesce.Theme.Accent,
-		Alpha = v486.Alpha or 0,
-		Popup = v491
+	local hit = Hit(row.Instance, z + 4)
+	local popup = ColorPopup(function()
+		return row.Instance
+	end, options.Name, math.max(73, z + 14), options.Solid)
+	local picker = {
+		Value = options.Default or Evenesce.Theme.Accent,
+		Alpha = options.Alpha or 0,
+		Popup = popup
 	}
 
-	local function v493(p267, p268, p269)
-		t24.Value = p267
-		t24.Alpha = p268 or 0
-		v489:SetColor(p267, t24.Alpha)
+	popup.Host = section.HostPopup
 
-		if v486.Flag then
-			evenesce.Flags[v486.Flag] = {
-				__color = p267:ToHex(),
-				__alpha = t24.Alpha
+	local function apply(color, alpha, silent)
+		picker.Value = color
+		picker.Alpha = alpha or 0
+		swatch:SetColor(color, picker.Alpha)
+
+		if picker.SearchSwatch and picker.SearchSwatch.Core.Instance.Parent then
+			picker.SearchSwatch:SetColor(color, picker.Alpha)
+		end
+
+		if options.Flag then
+			Evenesce.Flags[options.Flag] = {
+				__color = color:ToHex(),
+				__alpha = picker.Alpha
 			}
 		end
 
-		if not p269 then
-			evenesce:SafeCall(v486.Callback, p267, t24.Alpha)
+		if not silent then
+			Evenesce:SafeCall(options.Callback, color, picker.Alpha)
 		end
 	end
 
-	v491.Callback = function(p270, p271)
-		v493(p270, p271, false)
+	popup.Callback = function(color, alpha)
+		apply(color, alpha, false)
 	end
-	t24.Set = function(p272, p273, p274, p275)
-		v491:Set(p273, p274 or 0, true)
-		v493(p273, p274, p275)
+	picker.Set = function(_, color, alpha, silent)
+		popup:Set(color, alpha or 0, true)
+		apply(color, alpha, silent)
 	end
-	tween2:Connect("MouseButton1Down", function()
-		v491.AnchorOverride = nil
-		v491.Host = p265.HostPopup
-		v491:SetOpen(not v491.IsOpen)
+	hit:Connect("MouseButton1Down", function()
+		popup.AnchorOverride = nil
+		popup.Host = section.HostPopup
+		popup:SetOpen(not popup.IsOpen)
 	end)
+	hit:OnHover(function()
+		Evenesce:Tween({ TextColor3 = Evenesce.Theme.Text }, nil, label.Instance)
+		Evenesce:Tween({ ImageColor3 = Evenesce.Theme.Text }, nil, arrow.Instance)
+	end, function()
+		Evenesce:Tween({ TextColor3 = Evenesce.Theme.DimText }, nil, label.Instance)
+		Evenesce:Tween({ ImageColor3 = Evenesce.Theme.DimText }, nil, arrow.Instance)
+	end)
+	NameTip(label, hit, options)
 
-	if v486.Flag then
-		evenesce.SetFlags[v486.Flag] = function(p276, p277)
-			t24:Set(p276, p277, true)
-		end
-	end
-
-	v287(p265, "Colorpicker", v486.Name or "Color", t24)
-	t24:Set(t24.Value, t24.Alpha, true)
-
-	return t24
-end
-evenesce.Paragraph = function(p278, p279)
-	local v494 = p279 or {}
-	local Width = p278.Width
-	local Content = v494.Content or ""
-	local vector2 = Content ~= "" and v24(Content, 13, Width - 30, evenesce.Font) or Vector2.new(0, 0)
-	local v498 = p278:AddRow(28 + (Content ~= "" and vector2.Y + 8 or 4), v494.NoDivider)
-	local ZIndex = v498.Instance.ZIndex
-	local v500 = v142({
-		Parent = v498.Instance,
-		Text = v494.Title or "Paragraph",
-		Pos = UDim2.fromOffset(15, 6),
-		Size = UDim2.new(1, -30, 0, 17),
-		Z = ZIndex + 1
-	})
-	local v501
-
-	if Content ~= "" then
-		v501 = v142({
-			Parent = v498.Instance,
-			Text = Content,
-			TextSize = 13,
-			Wrapped = true,
-			Pos = UDim2.fromOffset(15, 27),
-			Size = UDim2.new(1, -30, 0, vector2.Y),
-			Color = "DimText",
-			YAlign = Enum.TextYAlignment.Top,
-			Z = ZIndex + 1
-		})
-	end
-
-	return {
-		SetTitle = function(p280, p281)
-			v500.Instance.Text = p281
-		end,
-		SetContent = function(p282, p283)
-			if v501 then
-				v501.Instance.Text = p283
+	if options.Flag then
+		Evenesce.SetFlags[options.Flag] = function(color, alpha)
+			if typeof(color) == "Color3" then
+				picker:Set(color, alpha)
 			end
 		end
-	}
+	end
+
+	Index(section, "Colorpicker", options.Name or "Color", picker)
+	picker:Set(picker.Value, picker.Alpha, true)
+
+	return picker
 end
-evenesce.Window = function(p284, p285)
-	local v502 = p285 or {}
+Evenesce.Paragraph = function(section, options)
+	options = options or {}
+
+	local pad = section.Pad
+	local row = section:AddRow(26)
+	local z = row.Instance.ZIndex
+	local head = Label({
+		Parent = row.Instance,
+		Pos = UDim2.fromOffset(pad, 4),
+		Size = UDim2.new(1, -pad * 2, 0, 20),
+		Truncate = true,
+		Z = z + 1
+	})
+	local body = Label({
+		Parent = row.Instance,
+		TextSize = 14,
+		Wrapped = true,
+		Color = "DimText",
+		YAlign = Enum.TextYAlignment.Top,
+		Z = z + 1
+	})
+	local paragraph = {
+		Title = options.Title or "Paragraph",
+		Content = options.Content or ""
+	}
+
+	local function fit()
+		local title, content = paragraph.Title, paragraph.Content
+		local tall = content ~= "" and math.ceil(TextSize(content, 14, section.Width - pad * 2).Y) or 0
+		local top = title ~= "" and 25 or 4
+
+		head.Instance.Text = title
+		body.Instance.Text = content
+		body.Instance.Position = UDim2.fromOffset(pad, top)
+		body.Instance.Size = UDim2.new(1, -pad * 2, 0, tall + 4)
+		section:ResizeRow(row, (title ~= "" and 26 or 4) + (content ~= "" and tall + 8 or 0))
+	end
+
+	paragraph.SetTitle = function(_, text)
+		paragraph.Title = tostring(text)
+		fit()
+	end
+	paragraph.SetContent = function(_, text)
+		paragraph.Content = tostring(text)
+		fit()
+	end
+	fit()
+	section:OnFit(fit)
+
+	return paragraph
+end
+
+Evenesce.Window = function(_, options)
+	options = options or {}
+
 	local window = {
-		Name = v502.Name or "Evenesce",
-		Icon = v502.Icon or "98995001413005",
+		Name = options.Name or "Evenesce",
+		Icon = options.Icon,
 		Tabs = {},
 		SelectedTab = nil,
 		CurrentSub = nil,
 		SidebarOrder = {},
+		Pages = {},
 		TabCount = 0,
 		IsOpen = true,
-		Debounce = false,
 		IntroPlayed = false
 	}
 	local items = {}
 
 	window.Items = items
 
-	local v505 = evenesce.WindowWidth - evenesce.SidebarWidth
-	local v506 = evenesce.WindowHeight - 90
+	local SIDE = Evenesce.SidebarWidth
+	local TOP = 62
+	local EDGE = 24
+	local GAP = 30
+	local searchOpen = false
 
-	items.MainFrame = v140({
-		Parent = evenesce.Holder.Instance,
-		Anchor = Vector2.new(0.5, 0.5),
-		Pos = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.fromOffset(evenesce.WindowWidth, evenesce.WindowHeight),
-		Visible = false,
-		Transparency = 1,
-		Clips = true,
-		Color = "Background",
-		Round = 15,
-		Z = 1
-	})
-	items.TabsHolder = v140({
-		Parent = items.MainFrame.Instance,
-		Size = UDim2.new(0, evenesce.SidebarWidth, 1, 0),
-		Transparency = 1,
-		Clips = true,
-		Color = "Sidebar",
-		Round = 15,
-		Z = 2
-	})
-	items.HolderPatch = v140({
-		Parent = items.TabsHolder.Instance,
-		Pos = UDim2.new(1, -15, 0, 0),
-		Size = UDim2.new(0, 15, 1, 0),
-		Transparency = 1,
-		Color = "Sidebar",
-		Z = 2
-	})
-	items.HubIcon = v145({
-		Parent = items.TabsHolder.Instance,
-		Icon = window.Icon,
-		Pos = UDim2.fromOffset(14, 14),
-		Size = UDim2.fromOffset(28, 28),
-		Transparency = 1,
-		Z = 3
-	})
-	items.HubName = v142({
-		Parent = items.TabsHolder.Instance,
-		Text = window.Name,
-		TextSize = 21,
-		Pos = UDim2.fromOffset(49, 14),
-		Size = UDim2.fromOffset(144, 28),
-		Transparency = 1,
-		Z = 3
-	})
-	items.HubName.Instance.FontFace = evenesce.TitleFont
-	evenesce:Create("UIPadding", {
-		Parent = items.HubName.Instance,
-		PaddingTop = UDim.new(0, 2)
-	})
-	items.SearchBar = v140({
-		Parent = items.TabsHolder.Instance,
-		Visible = false,
-		Pos = UDim2.fromOffset(0, 52),
-		Size = UDim2.new(1, 0, 0, 31),
-		Color = "Selected",
-		Z = 3
-	})
-	v145({
-		Parent = items.SearchBar.Instance,
-		Icon = "10734943674",
-		Pos = UDim2.fromOffset(15, 8),
-		Size = UDim2.fromOffset(14, 14),
-		Color = "DimText",
-		Z = 4
-	})
-	items.SearchInput = v148({
-		Parent = items.SearchBar.Instance,
-		Placeholder = "Search",
-		Pos = UDim2.fromOffset(38, 0),
-		Size = UDim2.new(1, -50, 1, 0),
-		Z = 4
-	})
-	items.SidebarDivider = v140({
-		Parent = items.TabsHolder.Instance,
-		Visible = false,
-		Pos = UDim2.fromOffset(0, 97),
-		Size = UDim2.new(1, 0, 0, 1),
-		Color = "Line",
-		Z = 3
-	})
-	table.insert(window.SidebarOrder, {
-		Object = items.SearchBar,
-		X = 0,
-		Y = 52
-	})
-	table.insert(window.SidebarOrder, {
-		Object = items.SidebarDivider,
-		X = 0,
-		Y = 97
-	})
+	local function spare()
+		return (Touch and RunWidth("Close", 14) + 16 or 0) + (window.ChatNarrow and RunWidth("Chat", 14) + 16 or 0)
+	end
+	local SEARCH = RunWidth("Search", 14) + 23
 
-	local function v507(p286, p287)
-		local v508 = v140({
-			Parent = items.MainFrame.Instance,
-			Visible = false,
-			Pos = UDim2.fromOffset(p286, 15),
-			Size = UDim2.fromOffset(35, 35),
-			Color = "Selected",
-			Round = 8,
-			Z = 3
-		})
+	local function subRoom(searching)
+		return UDim2.new(1, -SIDE - EDGE - 16 - (searching and 294 or 212) - spare(), 0, 36)
+	end
+	local function limit(width, height, margin)
+		local space = View() / Evenesce:GetScreenScale()
 
-		v145({
-			Parent = v508.Instance,
-			Icon = p287,
-			Anchor = Vector2.new(0.5, 0.5),
-			Pos = UDim2.new(0.5, 0, 0.5, 0),
-			Size = UDim2.fromOffset(16, 16),
-			Color = "DimText",
-			Z = 4
-		})
+		width = math.clamp(width, LEAST.X, math.max(LEAST.X, space.X - margin))
+		height = math.clamp(height, LEAST.Y, math.max(LEAST.Y, space.Y - margin))
 
-		return v508, v147(v508.Instance, 5)
+		return math.floor(width / 2) * 2, math.floor(height / 2) * 2
+	end
+	local function natural()
+		local space = View() / Evenesce:GetScreenScale()
+		local picked = type(Memory.Window) == "table" and Memory.Window or {}
+		local width = tonumber(picked.Width) or math.min(Evenesce.WindowWidth, space.X * 0.9)
+		local height = tonumber(picked.Height) or math.min(Evenesce.WindowHeight, space.Y * 0.9)
+
+		return limit(width, height, 16)
 	end
 
-	local v509, v510 = v507(225, "99910508437174")
+	window.Width, window.Height = natural()
 
-	items.ConfigsButton = v509
-	items.ConfigsHit = v510
+	items.Rig = Box({
+		Parent = Evenesce.Holder.Instance,
+		Transparency = 1,
+		Size = UDim2.fromOffset(window.Width, window.Height)
+	})
+	items.MainFrame = Box({
+		Parent = items.Rig.Instance,
+		Size = UDim2.fromScale(1, 1),
+		Visible = false,
+		Clips = true,
+		Color = "Background",
+		Round = 8,
+		Rim = true,
+		Z = 1
+	})
+	items.TabsHolder = Box({
+		Parent = items.MainFrame.Instance,
+		Size = UDim2.new(0, SIDE, 1, 0),
+		Transparency = 1,
+		Z = 2
+	})
+	items.HubIcon = Icon({
+		Parent = items.TabsHolder.Instance,
+		Icon = window.Icon,
+		Pos = UDim2.fromOffset(EDGE, 21),
+		Size = UDim2.fromOffset(22, 22),
+		Z = 3
+	})
+	items.HubIcon.Instance.Visible = false
+	items.HubName = Label({
+		Parent = items.TabsHolder.Instance,
+		Text = window.Name,
+		TextSize = 18,
+		Font = Evenesce.TitleFont,
+		Pos = UDim2.fromOffset(EDGE, 18),
+		Size = UDim2.fromOffset(0, 28),
+		Auto = Enum.AutomaticSize.X,
+		Z = 3
+	})
+	Evenesce:Create("UIGradient", {
+		Parent = items.HubName.Instance,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.42, 0),
+			NumberSequenceKeypoint.new(1, 0.82)
+		})
+	})
 
-	local v511, v512 = v507(evenesce.WindowWidth - 50, "10734950309")
+	local function showIcon()
+		local loaded = window.Icon ~= nil and items.HubIcon.Instance.Image ~= "" and items.HubIcon.Instance.IsLoaded
 
-	items.SettingsButton = v511
-	items.SettingsHit = v512
+		items.HubIcon.Instance.Visible = loaded
+		items.HubName.Instance.Position = UDim2.fromOffset(loaded and EDGE + 31 or EDGE, 18)
+	end
 
-	if v14 then
-		items.SettingsButton.Instance.Position = UDim2.fromOffset(evenesce.WindowWidth - 90, 15)
+	showIcon()
+	Evenesce:Connect(items.HubIcon.Instance:GetPropertyChangedSignal("IsLoaded"), showIcon)
+	items.TabList = Scroll({
+		Parent = items.TabsHolder.Instance,
+		AutoCanvas = true,
+		Pos = UDim2.fromOffset(0, TOP - 2),
+		Size = UDim2.new(1, 0, 1, Touch and -TOP - 10 or -TOP - 52),
+		Z = 3
+	})
+	Shade(items.TabList, items.TabsHolder.Instance, 8)
 
-		local v513, v514 = v507(evenesce.WindowWidth - 50, "10747384394")
+	if not Touch then
+		items.KeyHint = Box({
+			Parent = items.TabsHolder.Instance,
+			Transparency = 1,
+			Anchor = Vector2.new(0, 1),
+			Pos = UDim2.new(0, EDGE, 1, -20),
+			Size = UDim2.fromOffset(SIDE - EDGE - 8, 20),
+			Z = 3
+		})
+		Evenesce:Create("UIListLayout", {
+			Parent = items.KeyHint.Instance,
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 7)
+		})
+		items.KeyCap = Keycap({
+			Parent = items.KeyHint.Instance,
+			Text = KeyText(Evenesce.MenuKeybind),
+			Order = 1,
+			Z = 5
+		})
+		Evenesce:Create("UIPadding", {
+			Parent = Label({
+				Parent = items.KeyHint.Instance,
+				Text = "to hide",
+				TextSize = 13,
+				Size = UDim2.new(0, 0, 1, 0),
+				Auto = Enum.AutomaticSize.X,
+				Color = "DimText",
+				Order = 2,
+				Z = 4
+			}).Instance,
+			PaddingBottom = UDim.new(0, 2)
+		})
+		Tip(items.KeyCap, "Change it in Settings")
+	end
 
-		items.CloseButton = v513
-		items.CloseHit = v514
+	items.SubBar = Scroll({
+		Parent = items.MainFrame.Instance,
+		Direction = Enum.ScrollingDirection.X,
+		Pos = UDim2.fromOffset(SIDE, 14),
+		Size = subRoom(false),
+		Z = 3
+	})
+	items.SubBar.Instance.AutomaticCanvasSize = Enum.AutomaticSize.X
+	items.SubRow = Box({
+		Parent = items.SubBar.Instance,
+		Transparency = 1,
+		Size = UDim2.new(0, 0, 1, 0),
+		Z = 3
+	})
+	items.SubRow.Instance.AutomaticSize = Enum.AutomaticSize.X
+	Evenesce:Create("UIListLayout", {
+		Parent = items.SubRow.Instance,
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 20)
+	})
+	items.SubLine = Box({
+		Parent = items.SubBar.Instance,
+		Anchor = Vector2.new(0, 1),
+		Pos = UDim2.new(0, 0, 1, -1),
+		Size = UDim2.fromOffset(0, 2),
+		Color = "Accent",
+		Z = 4
+	})
+	items.Tools = Box({
+		Parent = items.MainFrame.Instance,
+		Transparency = 1,
+		Anchor = Vector2.new(1, 0),
+		Pos = UDim2.new(1, -EDGE, 0, 14),
+		Size = UDim2.fromOffset(294 + spare(), 36),
+		Z = 3
+	})
+	Evenesce:Create("UIListLayout", {
+		Parent = items.Tools.Instance,
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 16)
+	})
+	items.SearchInput = SearchField({
+		Parent = items.Tools.Instance,
+		Size = UDim2.fromOffset(SEARCH, 26),
+		Order = 1,
+		Z = 4
+	})
+	items.SearchBar = items.SearchInput.Bar
+
+	local function stretch(searching)
+		searchOpen = searching
+		Evenesce:Tween({ Size = UDim2.fromOffset(searching and 150 or SEARCH, 26) }, SLIDE, items.SearchBar.Instance)
+		Evenesce:Tween({ Size = subRoom(searching) }, SLIDE, items.SubBar.Instance)
+	end
+
+	Evenesce:Connect(items.SearchInput.Instance.Focused, function()
+		stretch(true)
+	end)
+	Evenesce:Connect(items.SearchInput.Instance.FocusLost, function()
+		if items.SearchInput.Instance.Text == "" then
+			stretch(false)
+		end
+	end)
+	Evenesce:Connect(items.SearchInput.Instance:GetPropertyChangedSignal("Text"), function()
+		if items.SearchInput.Instance.Text == "" and not items.SearchInput.Instance:IsFocused() then
+			stretch(false)
+		end
+	end)
+	items.ChatLink = TextLink({
+		Parent = items.Tools.Instance,
+		Text = "Chat",
+		TextSize = 14,
+		Order = 2,
+		Z = 5
+	})
+	items.ChatLink.Instance.Visible = false
+	window.FitTools = function()
+		items.ChatLink.Instance.Visible = window.ChatNarrow == true
+		items.Tools.Instance.Size = UDim2.fromOffset(294 + spare(), 36)
+		stretch(searchOpen)
+	end
+	items.ConfigsButton = TextLink({
+		Parent = items.Tools.Instance,
+		Text = "Configs",
+		TextSize = 14,
+		Arrow = true,
+		Order = 3,
+		Z = 5
+	})
+	items.ConfigsHit = items.ConfigsButton
+	items.SettingsButton = TextLink({
+		Parent = items.Tools.Instance,
+		Text = "Settings",
+		TextSize = 14,
+		Order = 4,
+		Z = 5
+	})
+	items.SettingsHit = items.SettingsButton
+
+	if Touch then
+		items.CloseButton = TextLink({
+			Parent = items.Tools.Instance,
+			Text = "Close",
+			TextSize = 14,
+			Order = 5,
+			Z = 5
+		})
+		items.CloseHit = items.CloseButton
 		items.CloseHit:Connect("MouseButton1Down", function()
 			window:SetOpen(false)
 		end)
 	end
 
-	items.Changer = v140({
-		Parent = items.MainFrame.Instance,
-		Visible = false,
-		Pos = UDim2.fromOffset(270, 15),
-		Size = UDim2.fromOffset(190, 35),
-		Color = "Selected",
-		Round = 8,
-		Z = 3
-	})
-	items.ChangerName = v142({
-		Parent = items.Changer.Instance,
-		Text = "...",
-		Pos = UDim2.fromOffset(14, 0),
-		Size = UDim2.new(1, -46, 1, 0),
-		Color = "DimText",
-		Truncate = true,
-		Z = 4
-	})
-	items.ChangerArrow = v145({
-		Parent = items.Changer.Instance,
-		Icon = "115907894584787",
-		Pos = UDim2.new(1, -26, 0, 13),
-		Size = UDim2.fromOffset(13, 9),
-		Color = "DimText",
-		Z = 4
-	})
-	items.ChangerHit = v147(items.Changer.Instance, 5)
-	items.TabInfo = v142({
-		Parent = items.MainFrame.Instance,
-		Text = "",
-		TextSize = 15,
-		Pos = UDim2.fromOffset(225, 60),
-		Size = UDim2.fromOffset(240, 18),
-		Z = 3
-	})
-	items.HeaderArrow = v145({
-		Parent = items.MainFrame.Instance,
-		Icon = "115907894584787",
-		Rotation = 270,
-		Pos = UDim2.fromOffset(280, 65),
-		Size = UDim2.fromOffset(11, 8),
-		Color = "DimText",
-		Z = 3
-	})
-	items.SubInfo = v142({
-		Parent = items.MainFrame.Instance,
-		Text = "",
-		TextSize = 15,
-		Pos = UDim2.fromOffset(300, 60),
-		Size = UDim2.fromOffset(240, 18),
-		Color = "DimText",
-		Z = 3
-	})
-	items.ContentArea = v140({
+	local function subEdge(right)
+		local edge = Box({
+			Parent = items.MainFrame.Instance,
+			Anchor = Vector2.new(right and 1 or 0, 0),
+			Pos = UDim2.fromOffset(SIDE, 14),
+			Size = UDim2.fromOffset(40, 36),
+			Color = "Background",
+			Visible = false,
+			Z = 6
+		})
+		local arrow = IconButton({
+			Parent = edge.Instance,
+			Icon = "chevron-right",
+			Rotation = right and 0 or 180,
+			Anchor = Vector2.new(0.5, 0.5),
+			Pos = UDim2.new(right and 1 or 0, right and -6 or 6, 0.5, 1),
+			Size = UDim2.fromOffset(16, 16),
+			Z = 8
+		})
+
+		Evenesce:Create("UIGradient", {
+			Parent = edge.Instance,
+			Transparency = right and NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.55, 0),
+				NumberSequenceKeypoint.new(1, 0)
+			}) or NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.45, 0),
+				NumberSequenceKeypoint.new(1, 1)
+			})
+		})
+		arrow:Connect("MouseButton1Down", function()
+			local bar = items.SubBar.Instance
+			local most = math.max(0, bar.AbsoluteCanvasSize.X - bar.AbsoluteWindowSize.X)
+			local step = (right and 140 or -140) * Evenesce:GetScreenScale()
+
+			Evenesce:Tween({ CanvasPosition = Vector2.new(math.clamp(bar.CanvasPosition.X + step, 0, most), 0) }, SLIDE, bar)
+		end)
+
+		return edge
+	end
+
+	local subLeft, subRight = subEdge(false), subEdge(true)
+
+	local function syncEdges()
+		local bar = items.SubBar.Instance
+
+		subRight.Instance.Position = UDim2.new(1, SIDE + bar.Size.X.Offset, 0, 14)
+		subLeft.Instance.Visible = bar.CanvasPosition.X > 2
+		subRight.Instance.Visible = bar.AbsoluteCanvasSize.X - bar.CanvasPosition.X - bar.AbsoluteWindowSize.X > 4
+	end
+
+	for _, property in { "CanvasPosition", "AbsoluteCanvasSize", "AbsoluteWindowSize", "Size" } do
+		Evenesce:Connect(items.SubBar.Instance:GetPropertyChangedSignal(property), syncEdges)
+	end
+
+	items.ContentArea = Box({
 		Parent = items.MainFrame.Instance,
 		Transparency = 1,
 		Clips = true,
-		Pos = UDim2.fromOffset(evenesce.SidebarWidth, 90),
-		Size = UDim2.fromOffset(v505, v506),
+		Pos = UDim2.fromOffset(SIDE - 8, TOP),
+		Size = UDim2.new(1, 8 - SIDE, 1, -TOP - 2),
 		Z = 2
 	})
-	evenesce:MakeDraggable(items.MainFrame.Instance)
-	table.insert(evenesce.Windows, window)
-
-	local n10 = 0
-
-	local function v516()
-		local X = items.TabInfo.Instance.TextBounds.X
-
-		items.HeaderArrow.Instance.Position = UDim2.fromOffset(225 + X + 12, 65)
-		items.SubInfo.Instance.Position = UDim2.fromOffset(225 + X + 32, 60)
-	end
-
-	evenesce:Connect(items.TabInfo.Instance:GetPropertyChangedSignal("TextBounds"), function()
-		if os.clock() - n10 > 0.6 then
-			v516()
-		end
-	end)
-	window.UpdateHeader = function(p288, p289)
-		items.TabInfo.Instance.Text = window.SelectedTab and window.SelectedTab.Name or ""
-		items.SubInfo.Instance.Text = window.CurrentSub and window.CurrentSub.Name or ""
-		items.ChangerName.Instance.Text = window.CurrentSub and window.CurrentSub.Name or "..."
-
-		if not p289 then
-			v516()
-
-			return
-		end
-
-		n10 = os.clock()
-		evenesce:StampResting(items.TabInfo.Instance, "TextTransparency", 0)
-		evenesce:StampResting(items.SubInfo.Instance, "TextTransparency", 0)
-		evenesce:StampResting(items.HeaderArrow.Instance, "ImageTransparency", 0)
-		items.TabInfo.Instance.TextTransparency = 1
-		items.SubInfo.Instance.TextTransparency = 1
-		items.HeaderArrow.Instance.ImageTransparency = 1
-		task.delay(0.05, function()
-			v516()
-
-			local tweenInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-
-			items.TabInfo.Instance.Position = UDim2.fromOffset(210, 60)
-			evenesce:Tween({
-				Position = UDim2.fromOffset(225, 60),
-				TextTransparency = 0
-			}, tweenInfo, items.TabInfo.Instance)
-
-			local Position2 = items.HeaderArrow.Instance.Position
-
-			items.HeaderArrow.Instance.Position = Position2 - UDim2.fromOffset(15, 0)
-			evenesce:Tween({
-				Position = Position2,
-				ImageTransparency = 0
-			}, tweenInfo, items.HeaderArrow.Instance)
-
-			local Position3 = items.SubInfo.Instance.Position
-
-			items.SubInfo.Instance.Position = Position3 - UDim2.fromOffset(15, 0)
-			evenesce:Tween({
-				Position = Position3,
-				TextTransparency = 0
-			}, tweenInfo, items.SubInfo.Instance)
-		end)
-	end
 	window.Center = function()
-		items.MainFrame.Instance.Position = UDim2.new(0.5, 0, 0.5, 0)
+		local scale = Evenesce:GetScreenScale()
+		local space = Evenesce.Holder.Instance.AbsoluteSize
+		local size = Vector2.new(window.Width, window.Height) * scale
+
+		Place(items.Rig.Instance, math.max(0, (space.X - size.X) / 2), math.max(0, (space.Y - size.Y) / 2), size)
 	end
-	window.SetOpen = function(p290, p291)
-		if window.Debounce or window.IsOpen == p291 then
+	window.Resize = function(_, width, height)
+		if width == window.Width and height == window.Height then
 			return
 		end
 
-		window.Debounce = true
-		window.IsOpen = p291
+		local stretched = width ~= window.Width
 
-		if not p291 then
-			evenesce:CloseAllPopups()
+		window.Width, window.Height = width, height
+		items.Rig.Instance.Size = UDim2.fromOffset(width, height)
+
+		if stretched then
+			for _, sub in window.Pages do
+				sub.Stale = true
+			end
+
+			if window.CurrentSub then
+				window.CurrentSub:Reflow()
+			end
+		end
+	end
+	window.Settle = function()
+		window:Resize(natural())
+		window:Center()
+	end
+	window:Center()
+	Evenesce:MakeDraggable(items.Rig.Instance, items.MainFrame.Instance)
+	items.Notch = Box({
+		Parent = items.MainFrame.Instance,
+		Transparency = 1,
+		Anchor = Vector2.new(1, 1),
+		Pos = UDim2.new(1, -6, 1, -6),
+		Size = UDim2.fromOffset(10, 10),
+		Clips = true,
+		Z = 27
+	})
+
+	local notchMark = Stroke(Box({
+		Parent = items.Notch.Instance,
+		Transparency = 1,
+		Anchor = Vector2.new(1, 1),
+		Pos = UDim2.fromScale(1, 1),
+		Size = UDim2.fromOffset(30, 30),
+		Round = 5,
+		Z = 27
+	}), "DimText")
+	local notchHit = Hit(items.MainFrame.Instance, 28, UDim2.new(1, -26, 1, -26), UDim2.fromOffset(26, 26))
+	local notchTwice = Twice()
+	local notchFrom, notchSize
+	local notchHeld, notchOver = false, false
+
+	notchMark.Instance.Thickness = 2
+	items.Notch.Show = function(_, shown)
+		items.Notch.Instance.Visible = shown
+		notchHit.Instance.Visible = shown
+	end
+
+	local function paintNotch()
+		Tint(notchMark, "Color", notchHeld and "Accent" or notchOver and "Text" or "DimText")
+	end
+
+	notchHit:OnHover(function()
+		notchOver = true
+		paintNotch()
+	end, function()
+		notchOver = false
+		paintNotch()
+	end)
+	Tip(items.Notch, "Drag to resize", notchHit)
+	Hold(notchHit, function()
+		HideTip()
+
+		if notchTwice() then
+			Remember("Window", nil)
+			window:Settle()
+
+			return true
 		end
 
-		items.MainFrame:FadeDescendants(p291, function()
-			window.Debounce = false
-		end)
+		Evenesce:CloseAllPopups()
+		notchHeld = true
+		notchFrom = MousePoint()
+		notchSize = Vector2.new(window.Width, window.Height)
+		paintNotch()
+	end, function()
+		local scale = Evenesce:GetScreenScale()
+		local moved = (MousePoint() - notchFrom) / scale
+		local corner = items.Rig.Instance.AbsolutePosition + Vector2.new(0, InsetY)
+		local most = (Evenesce.Holder.Instance.AbsoluteSize - corner) / scale - Vector2.new(8, 8)
 
-		if evenesce.KeybindListObj and not evenesce.KeybindPinned then
-			evenesce.KeybindListObj:ApplyState()
+		window:Resize(limit(math.min(notchSize.X + moved.X, most.X), math.min(notchSize.Y + moved.Y, most.Y), 16))
+	end, function()
+		notchHeld = false
+		paintNotch()
+		Remember("Window", {
+			Width = window.Width,
+			Height = window.Height
+		})
+	end)
+	table.insert(Evenesce.Windows, window)
+
+	local function paintSubs(instant)
+		local tab = window.SelectedTab
+
+		if not tab then
+			return
+		end
+
+		local at
+
+		for index, sub in tab.SubSections do
+			if sub == window.CurrentSub then
+				at = index
+			end
+		end
+
+		for index, sub in tab.SubSections do
+			if sub.Link then
+				sub.Link:Light(index == at, instant)
+			end
+		end
+
+		local link = at and tab.SubSections[at].Link
+		local line = items.SubLine.Instance
+
+		line.Visible = link ~= nil and #tab.SubSections > 1
+
+		if link and #tab.SubSections > 1 then
+			local scale = Evenesce:GetScreenScale()
+			local goal = {
+				Position = UDim2.new(0, (link.Instance.AbsolutePosition.X - items.SubRow.Instance.AbsolutePosition.X) / scale, 1, -1),
+				Size = UDim2.fromOffset(link.Instance.AbsoluteSize.X / scale, 2)
+			}
+
+			Evenesce:Tween(goal, instant and INSTANT or SLIDE, line)
+
+			local bar = items.SubBar.Instance
+			local from = link.Instance.AbsolutePosition.X - items.SubRow.Instance.AbsolutePosition.X
+			local to = from + link.Instance.AbsoluteSize.X
+			local edge = 36 * scale
+
+			if from < bar.CanvasPosition.X + edge then
+				bar.CanvasPosition = Vector2.new(math.max(0, from - edge), 0)
+			elseif to > bar.CanvasPosition.X + bar.AbsoluteWindowSize.X - edge then
+				bar.CanvasPosition = Vector2.new(math.max(0, math.min(to + edge, bar.AbsoluteCanvasSize.X) - bar.AbsoluteWindowSize.X), 0)
+			end
+		end
+	end
+	local function buildSubs()
+		for _, child in items.SubRow.Instance:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+
+		local tab = window.SelectedTab
+
+		if not tab then
+			return
+		end
+
+		for index, sub in tab.SubSections do
+			local single = #tab.SubSections == 1
+			local link = TextLink({
+				Parent = items.SubRow.Instance,
+				Text = single and sub.Name == "Main" and tab.Name or sub.Name,
+				TextSize = 16,
+				Strong = single,
+				Size = nil,
+				Order = index,
+				Z = 5
+			})
+
+			link.Instance.Size = UDim2.fromOffset(0, 34)
+			sub.Link = link
+			link:Connect("MouseButton1Down", function()
+				tab:ShowSub(sub)
+			end)
+		end
+
+		items.SubBar.Instance.CanvasPosition = Vector2.zero
+		task.defer(paintSubs, true)
+	end
+
+	window.UpdateHeader = function(_, animate)
+		paintSubs(not animate)
+	end
+	window.PaintTabs = function(_, instant)
+		local at
+
+		for index, tab in window.Tabs do
+			if tab == window.SelectedTab then
+				at = index
+			end
+		end
+
+		for index, tab in window.Tabs do
+			tab.Distance = at and math.abs(index - at) or 1
+			tab:Paint(instant)
+		end
+
+		items.SettingsButton:Light(window.SelectedTab ~= nil and window.SelectedTab == window.SettingsTab, instant)
+	end
+	window.SyncOutside = function()
+		if not Touch then
+			return
+		end
+
+		items.Opener.Instance.Visible = not window.IsOpen
+
+		if Evenesce.WatermarkBar then
+			Evenesce.WatermarkBar.Instance.Visible = not window.IsOpen and not Evenesce.WatermarkHidden
+		end
+	end
+	window.SetOpen = function(_, open)
+		if window.IsOpen == open then
+			return
+		end
+
+		window.IsOpen = open
+
+		HideTip()
+
+		if not open then
+			Evenesce:CloseAllPopups()
+		end
+
+		items.MainFrame:FadeDescendants(open)
+		window:SyncOutside()
+
+		if Evenesce.KeybindListObj and not Evenesce.KeybindPinned then
+			Evenesce.KeybindListObj:ApplyState()
 		end
 
 		if window.GlobalChatObj and window.GlobalChatObj.SyncWindowState then
 			window.GlobalChatObj:SyncWindowState()
 		end
 	end
-	evenesce:Connect(v3.InputBegan, function(p292, p293)
-		if evenesce.ListeningMenuKey or (evenesce.MenuKeybindCooldown and os.clock() - evenesce.MenuKeybindCooldown < 0.15) then
+	Evenesce:Connect(UserInput.InputBegan, function(input, processed)
+		if Evenesce.ListeningMenuKey or Evenesce.MenuKeybindCooldown and os.clock() - Evenesce.MenuKeybindCooldown < 0.15 then
 			return
 		end
 
-		if p293 then
+		if processed or UserInput:GetFocusedTextBox() then
 			return
 		end
 
-		if v3:GetFocusedTextBox() then
-			return
-		end
-
-		if p292.UserInputType == Enum.UserInputType.Keyboard and p292.KeyCode == evenesce.MenuKeybind then
+		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Evenesce.MenuKeybind then
 			window:SetOpen(not window.IsOpen)
 		end
 	end)
 
-	if v14 then
-		local function v521()
-			local v522 = workspace.CurrentCamera.ViewportSize / evenesce:GetScreenScale()
-			local v523 = math.clamp(v522.X * 0.62 - 22, 0, v522.X - 44)
-			local v524 = math.clamp(v522.Y * 0.46 - 22, 0, v522.Y - 44)
-
-			return UDim2.fromOffset(v523, v524)
-		end
-
-		local v525 = evenesce:Create("ImageButton", {
-			Parent = evenesce.Holder.Instance,
-			Name = "\0",
+	if Touch then
+		local opener = Evenesce:Create("TextButton", {
+			Parent = Evenesce.Holder.Instance,
+			FontFace = Evenesce.StrongFont,
+			Text = window.Name,
+			TextSize = 16,
 			AutoButtonColor = false,
-			Position = v521(),
-			Size = UDim2.fromOffset(44, 44),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 10),
+			Size = UDim2.fromOffset(0, 40),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Visible = false,
 			ZIndex = 95,
-			BorderSizePixel = 0,
-			BackgroundColor3 = evenesce.Theme.Background
+			BorderSizePixel = 0
 		}):AddToTheme({
-			BackgroundColor3 = "Background"
+			BackgroundColor3 = "Background",
+			TextColor3 = "Text"
 		})
 
-		v139(v525)
-		evenesce:Create("UIStroke", {
-			Parent = v525.Instance,
-			Color = evenesce.Theme.Line,
-			Thickness = 1
-		}):AddToTheme({
-			Color = "Line"
+		items.Opener = opener
+		Corner(opener, 6)
+		Stroke(opener, "Line")
+		Evenesce:Create("UIPadding", {
+			Parent = opener.Instance,
+			PaddingLeft = UDim.new(0, 16),
+			PaddingRight = UDim.new(0, 16)
 		})
-		v145({
-			Parent = v525.Instance,
-			Icon = "menu",
-			Anchor = Vector2.new(0.5, 0.5),
-			Pos = UDim2.new(0.5, 0, 0.5, 0),
-			Size = UDim2.fromOffset(18, 18),
-			Color = "Accent",
-			Z = 96
-		})
-		v525:Connect("MouseButton1Click", function()
+		opener:Connect("MouseButton1Click", function()
 			window:SetOpen(not window.IsOpen)
 		end)
-		evenesce:MakeDraggable(v525.Instance)
+		Evenesce:MakeDraggable(opener.Instance)
 	end
 
-	local v526 = v140({
-		Parent = evenesce.UnusedHolder.Instance,
-		Visible = false,
-		Size = UDim2.fromOffset(380, 45),
-		Color = "Section",
-		Round = 8,
-		Z = 60
-	})
-	local v527 = v150({
-		Parent = v526.Instance,
+	local RESULT = 340
+	local resultFrame = Panel(RESULT, 45, 60)
+	local resultScroll = Scroll({
+		Parent = resultFrame.Instance,
 		AutoCanvas = true,
-		Bar = 4,
-		Pos = UDim2.fromOffset(0, 4),
-		Size = UDim2.new(1, -6, 1, -8),
+		Bar = 2,
+		Pos = UDim2.fromOffset(0, 6),
+		Size = UDim2.new(1, -2, 1, -12),
 		Z = 61
 	})
 
-	evenesce:Create("UIListLayout", {
-		Parent = v527.Instance,
+	Evenesce:Create("UIListLayout", {
+		Parent = resultScroll.Instance,
 		SortOrder = Enum.SortOrder.LayoutOrder
 	})
 
-	local v528 = v173(v526, 60, function(p294)
-		local screenScale = evenesce:GetScreenScale()
-		local Instance_ = items.SearchBar.Instance
-
-		return UDim2.fromOffset((Instance_.AbsolutePosition.X + Instance_.AbsoluteSize.X) / screenScale + (p294 or 0) + 2, (Instance_.AbsolutePosition.Y + Y) / screenScale)
+	local resultPopup = Popup(resultFrame, 60, function(gap)
+		return Below(function()
+			return items.Tools.Instance
+		end, gap - 2, true, RESULT)
 	end, function()
 		return items.SearchBar.Instance
 	end)
-	local v531 = v140({
-		Parent = v526.Instance,
-		RawColor = Color3.new(0, 0, 0),
-		Transparency = 1,
-		Visible = false,
-		Size = UDim2.new(1, 0, 1, 0),
-		Round = 8,
-		Z = 69
-	})
+	local resultRows = {}
+	local firstResult
 
-	evenesce:StampResting(v531.Instance, "BackgroundTransparency", 1)
-	v528.OnChildState = function()
-		if v170(v528) then
-			evenesce:StampResting(v531.Instance, "BackgroundTransparency", 0.5)
-			v531.Instance.Visible = true
-			evenesce:Tween({
-				BackgroundTransparency = 0.5
-			}, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), v531.Instance)
-		else
-			evenesce:StampResting(v531.Instance, "BackgroundTransparency", 1)
-			evenesce:Tween({
-				BackgroundTransparency = 1
-			}, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), v531.Instance)
-			task.delay(0.28, function()
-				if not v170(v528) then
-					v531.Instance.Visible = false
-				end
-			end)
-		end
+	local function goTo(entry)
+		entry.SubSection.Tab:Select()
+		entry.SubSection.Tab:ShowSub(entry.SubSection)
+		resultPopup:SetOpen(false)
+		items.SearchInput.Instance.Text = ""
 	end
+	local function buildResult(entry, order)
+		local ref = entry.Ref
+		local narrow = entry.Kind == "Toggle" or entry.Kind == "Button" or entry.Kind == "Colorpicker"
+		local reach = narrow and 84 or 146
+		local row = Box({
+			Parent = resultScroll.Instance,
+			Transparency = 1,
+			Size = UDim2.new(1, 0, 0, 40),
+			Order = order,
+			Z = 62
+		})
+		local name = Label({
+			Parent = row.Instance,
+			Text = entry.Name,
+			TextSize = 14,
+			Pos = UDim2.fromOffset(14, 3),
+			Size = UDim2.new(1, -reach - 14, 0, 18),
+			Truncate = true,
+			Z = 63
+		})
+		local where = entry.SubSection.Tab.Name .. ", " .. entry.SectionName
+		local place = Label({
+			Parent = row.Instance,
+			Text = where,
+			TextSize = 12,
+			Pos = UDim2.fromOffset(14, 20),
+			Size = UDim2.new(1, -reach - 30, 0, 16),
+			Color = "DimText",
+			Truncate = true,
+			Z = 63
+		})
+		local arrow = Icon({
+			Parent = row.Instance,
+			Icon = "chevron-right",
+			Anchor = Vector2.new(0, 0.5),
+			Pos = UDim2.fromOffset(14 + math.min(RunWidth(where, 12), RESULT - reach - 30), 29),
+			Size = UDim2.fromOffset(12, 12),
+			Color = "DimText",
+			Z = 63
+		})
+		local open = Hit(row.Instance, 64, UDim2.new(), UDim2.new(1, -reach, 1, 0))
 
-	local t25 = {}
+		local function control(width, callback)
+			local hit = Hit(row.Instance, 66, UDim2.new(1, -width, 0, 0), UDim2.new(0, width, 1, 0))
 
-	local function v533(p295)
-		for _, v in t25, nil, nil do
-			v.Instance:Destroy()
+			hit:Connect("MouseButton1Down", callback)
+
+			return hit
 		end
 
-		t25 = {}
+		NameTip(name, open)
+		open:OnHover(function()
+			Evenesce:Tween({ TextColor3 = Evenesce.Theme.Text }, nil, place.Instance)
+			Evenesce:Tween({ ImageColor3 = Evenesce.Theme.Text }, nil, arrow.Instance)
+		end, function()
+			Evenesce:Tween({ TextColor3 = Evenesce.Theme.DimText }, nil, place.Instance)
+			Evenesce:Tween({ ImageColor3 = Evenesce.Theme.DimText }, nil, arrow.Instance)
+		end)
+		open:Connect("MouseButton1Down", function()
+			goTo(entry)
+		end)
 
-		local t26 = {}
+		if entry.Kind == "Toggle" then
+			local switch = Switch(row.Instance, UDim2.new(1, -42, 0, 12), 63)
 
-		for _, v in evenesce.SearchIndex, nil, nil do
-			if string.find(string.lower(v.Name), p295, 1, true) or v.SectionName and string.find(string.lower(v.SectionName), p295, 1, true) then
-				table.insert(t26, v)
+			switch:SetVisual(ref.Value, true)
+			control(56, function()
+				ref:Set(not ref.Value)
+				switch:SetVisual(ref.Value)
+			end)
+		elseif entry.Kind == "Slider" or entry.Kind == "RangeSlider" then
+			local ranged = entry.Kind == "RangeSlider"
+			local amount = Digits({
+				Parent = row.Instance,
+				TextSize = 13,
+				Anchor = Vector2.new(1, 0),
+				Pos = UDim2.new(1, -14, 0, 4),
+				Height = 16,
+				Z = 63
+			})
+			local rail, fill, makeHandle = Track(row.Instance, UDim2.new(1, -134, 0, 27), UDim2.fromOffset(120, 4), 63)
+			local low, high = makeHandle(), makeHandle()
+			local side = "Max"
+			local span = math.max(ref.MaxValue - ref.MinValue, 0.0001)
+			local suffix = ref.Suffix or ""
+
+			low.Instance.Visible = ranged
+
+			local function paint()
+				local a = ranged and (ref.Min - ref.MinValue) / span or 0
+				local b = ((ranged and ref.Max or ref.Value) - ref.MinValue) / span
+				local position, size = Span(a, b, 120)
+
+				fill.Instance.Position = position
+				fill.Instance.Size = size
+				low.Instance.Position = Spot(a, 120)
+				high.Instance.Position = Spot(b, 120)
+				amount:Set(ranged and ref.Min .. suffix .. " to " .. ref.Max .. suffix or ref.Value .. suffix)
 			end
-		end
 
-		local n11 = 0
+			paint()
+			Hold(Hit(row.Instance, 70, UDim2.new(1, -138, 0, 18), UDim2.fromOffset(128, 20)), function()
+				if ranged then
+					local at = Along(rail.Instance)
 
-		for k, v in t26, nil, nil do
-			local v542 = (v.Kind == "Slider" or v.Kind == "RangeSlider") and 48 or 37
+					side = math.abs(at - (ref.Min - ref.MinValue) / span) < math.abs(at - (ref.Max - ref.MinValue) / span) and "Min" or "Max"
+				end
+			end, function()
+				if not rail.Instance.Parent then
+					return
+				end
 
-			n11 += v542
+				local number = ref.MinValue + span * Along(rail.Instance)
 
-			local v543 = v140({
-				Parent = v527.Instance,
-				Transparency = 1,
-				Size = UDim2.new(1, 0, 0, v542),
-				Z = 62
+				if not ranged then
+					ref:Set(number)
+				elseif side == "Min" then
+					ref:Set(math.min(number, ref.Max), ref.Max, false, "Min")
+				else
+					ref:Set(ref.Min, math.max(number, ref.Min), false, "Max")
+				end
+
+				paint()
+			end)
+		elseif entry.Kind == "Textbox" then
+			local field = Box({
+				Parent = row.Instance,
+				Pos = UDim2.new(1, -134, 0, 7),
+				Size = UDim2.fromOffset(120, 26),
+				Color = "Element",
+				Round = 5,
+				Z = 66
+			})
+			local box = Input({
+				Parent = field.Instance,
+				Text = tostring(ref.Values[1] or ""),
+				TextSize = 13,
+				Pos = UDim2.fromOffset(9, 0),
+				Size = UDim2.new(1, -18, 1, 0),
+				Grab = true,
+				Z = 67
 			})
 
-			v543.Instance.LayoutOrder = k
-
-			if k > 1 then
-				v140({
-					Parent = v543.Instance,
-					Pos = UDim2.fromOffset(15, 0),
-					Size = UDim2.new(1, -30, 0, 1),
-					Color = "Line",
-					Z = 63
-				})
-			end
-
-			v142({
-				Parent = v543.Instance,
-				Text = v.Name,
-				Pos = UDim2.fromOffset(15, 0),
-				Size = UDim2.new(1, -150, 1, 0),
-				Truncate = true,
+			Evenesce:Connect(box.Instance.FocusLost, function()
+				ref:Set(1, box.Instance.Text)
+				ref:Report()
+			end)
+		elseif entry.Kind == "Button" then
+			local face = Box({
+				Parent = row.Instance,
+				Pos = UDim2.new(1, -74, 0, 7),
+				Size = UDim2.fromOffset(60, 26),
+				Color = "Element",
+				Round = 5,
 				Z = 63
 			})
 
-			local v544
-			local v545
-			local v546
+			Label({
+				Parent = face.Instance,
+				Text = "Run",
+				TextSize = 13,
+				Pos = UDim2.fromOffset(0, -1),
+				Size = UDim2.fromScale(1, 1),
+				Align = Enum.TextXAlignment.Center,
+				Z = 64
+			})
+			HoverFill(face, control(84, function()
+				Flash(face.Instance)
+				ref:Press()
+			end))
+		elseif entry.Kind == "Dropdown" then
+			local field = Box({
+				Parent = row.Instance,
+				Pos = UDim2.new(1, -134, 0, 7),
+				Size = UDim2.fromOffset(120, 26),
+				Color = "Element",
+				Round = 5,
+				Z = 63
+			})
+			local mini = Label({
+				Parent = field.Instance,
+				Text = Summary(ref.Names, 90, 13),
+				TextSize = 13,
+				Pos = UDim2.fromOffset(9, 0),
+				Size = UDim2.new(1, -30, 1, 0),
+				Truncate = true,
+				Z = 64
+			})
 
-			if v.Kind == "Toggle" then
-				v544 = v163(v543.Instance, UDim2.new(1, -32, 0, 10), 63)
-				v544:SetVisual(v.Ref.Value, true)
-			elseif v.Kind == "Slider" or v.Kind == "RangeSlider" then
-				local v547 = v.Kind == "RangeSlider"
-				local v548 = v140({
-					Parent = v543.Instance,
-					Pos = UDim2.new(1, -125, 0, 30),
-					Size = UDim2.fromOffset(110, 7),
-					Color = "Element",
-					Round = true,
-					Z = 63
-				})
-				local v549 = v140({
-					Parent = v548.Instance,
-					Size = UDim2.fromOffset(4, 7),
-					Round = true,
-					Z = 64
-				})
+			Icon({
+				Parent = field.Instance,
+				Icon = "chevron-down",
+				Anchor = Vector2.new(1, 0.5),
+				Pos = UDim2.new(1, -6, 0.5, 0),
+				Size = UDim2.fromOffset(14, 14),
+				Color = "DimText",
+				Z = 64
+			})
+			ref.SearchMini = mini.Instance
+			HoverFill(field, control(140, function()
+				ref.Popup.Host = resultPopup
+				ref.Popup.AnchorOverride = field.Instance
+				ref.Popup:SetOpen(not ref.Popup.IsOpen)
+			end))
+		elseif entry.Kind == "Colorpicker" then
+			local swatch = Swatch(row.Instance, UDim2.new(1, -56, 0, 12), 63)
 
-				evenesce:RegisterGradient(evenesce:Create("UIGradient", {
-					Parent = v549.Instance
-				}).Instance)
-
-				if v547 then
-					v549.Instance.Position = UDim2.fromOffset(0, 0)
-				end
-
-				local _, v551, v552 = v362(v549.Instance, UDim2.new(0, 0, 0.5, 0), 63)
-				local _, v554, v555 = v362(v549.Instance, UDim2.new(1, 0, 0.5, 0), 63)
-
-				local function v556(p296)
-					local v557 = math.max(v.Ref.MaxValue - v.Ref.MinValue, 0.0001)
-					local tweenInfo = p296 and TweenInfo.new(0) or nil
-
-					if v547 then
-						local v559 = (v.Ref.Min - v.Ref.MinValue) / v557
-						local v560 = (v.Ref.Max - v.Ref.MinValue) / v557
-
-						evenesce:Tween({
-							Position = UDim2.fromOffset(v559 * 110, 0),
-							Size = UDim2.fromOffset(math.max((v560 - v559) * 110, 2), 7)
-						}, tweenInfo, v549.Instance)
-						v551.Instance.Text = tostring(v.Ref.Min)
-						v554.Instance.Text = tostring(v.Ref.Max)
-					else
-						evenesce:Tween({
-							Size = UDim2.fromOffset(math.max((v.Ref.Value - v.Ref.MinValue) / v557 * 110, 4), 7)
-						}, tweenInfo, v549.Instance)
-						v554.Instance.Text = tostring(v.Ref.Value)
-					end
-				end
-
-				v556(true)
-
-				local u561 = false
-				local s4 = "Max"
-
-				local function v563()
-					if not v548.Instance.Parent then
-						return
-					end
-
-					local v564 = v.Ref.MinValue + (v.Ref.MaxValue - v.Ref.MinValue) * math.clamp(((v3:GetMouseLocation() - Vector2.new(0, Y)).X - v548.Instance.AbsolutePosition.X) / v548.Instance.AbsoluteSize.X, 0, 1)
-
-					if v547 then
-						if s4 == "Min" then
-							v.Ref:Set(v564, v.Ref.Max, false, "Min")
-						else
-							v.Ref:Set(v.Ref.Min, v564, false, "Max")
-						end
-					else
-						v.Ref:Set(v564)
-					end
-
-					v556()
-				end
-
-				evenesce:Connect(evenesce:Create("TextButton", {
-					Parent = v543.Instance,
-					Name = "\0",
-					Text = "",
-					AutoButtonColor = false,
-					BackgroundTransparency = 1,
-					Position = UDim2.new(1, -130, 0, 24),
-					Size = UDim2.fromOffset(120, 20),
-					ZIndex = 70,
-					BorderSizePixel = 0
-				}).Instance.InputBegan, function(p297)
-					if p297.UserInputType == Enum.UserInputType.MouseButton1 or p297.UserInputType == Enum.UserInputType.Touch then
-						if v547 then
-							local v565 = math.clamp(((v3:GetMouseLocation() - Vector2.new(0, Y)).X - v548.Instance.AbsolutePosition.X) / v548.Instance.AbsoluteSize.X, 0, 1)
-							local v566 = math.max(v.Ref.MaxValue - v.Ref.MinValue, 0.0001)
-							local v567 = (v.Ref.Max - v.Ref.MinValue) / v566
-
-							s4 = math.abs(v565 - (v.Ref.Min - v.Ref.MinValue) / v566) < math.abs(v565 - v567) and "Min" or "Max"
-
-							if s4 == "Min" then
-								v552(true)
-							else
-								v555(true)
-							end
-						else
-							s4 = "Max"
-							v555(true)
-						end
-
-						u561 = true
-						v563()
-					end
-				end)
-				evenesce:Connect(v3.InputChanged, function(p298)
-					if u561 and (p298.UserInputType == Enum.UserInputType.MouseMovement or p298.UserInputType == Enum.UserInputType.Touch) then
-						v563()
-					end
-				end)
-				evenesce:Connect(v3.InputEnded, function(p299)
-					if (p299.UserInputType == Enum.UserInputType.MouseButton1 or p299.UserInputType == Enum.UserInputType.Touch) and u561 then
-						u561 = false
-						v552(false)
-						v555(false)
-					end
-				end)
-			elseif v.Kind == "Textbox" then
-				local v568 = v148({
-					Parent = v140({
-						Parent = v543.Instance,
-						Pos = UDim2.new(1, -130, 0, 6),
-						Size = UDim2.fromOffset(115, 26),
-						Color = "Element",
-						Round = 5,
-						Clips = true,
-						Z = 66
-					}).Instance,
-					Text = tostring(v.Ref.Values[1] or ""),
-					TextSize = 13,
-					Pos = UDim2.fromOffset(6, 0),
-					Size = UDim2.new(1, -12, 1, 0),
-					Align = Enum.TextXAlignment.Center,
-					Z = 67
-				})
-
-				evenesce:Connect(v568.Instance.FocusLost, function()
-					v.Ref:Set(1, v568.Instance.Text)
-				end)
-			elseif v.Kind == "Button" then
-				v545 = v140({
-					Parent = v543.Instance,
-					Pos = UDim2.new(1, -130, 0, 6),
-					Size = UDim2.fromOffset(115, 26),
-					Clips = true,
-					Color = "Element",
-					Round = 5,
-					Z = 63
-				})
-				v142({
-					Parent = v545.Instance,
-					Text = "Press",
-					TextSize = 13,
-					Size = UDim2.new(1, 0, 1, 0),
-					Align = Enum.TextXAlignment.Center,
-					Z = 64
-				})
-			elseif v.Kind == "Dropdown" then
-				v546 = v140({
-					Parent = v543.Instance,
-					Pos = UDim2.new(1, -145, 0, 6),
-					Size = UDim2.fromOffset(130, 26),
-					Color = "Element",
-					Round = 5,
-					Clips = true,
-					Z = 63
-				})
-
-				local v569 = v142({
-					Parent = v546.Instance,
-					Text = "None",
-					TextSize = 13,
-					Pos = UDim2.fromOffset(8, 0),
-					Size = UDim2.new(1, -28, 1, 0),
-					Truncate = true,
-					Z = 64
-				})
-
-				v145({
-					Parent = v546.Instance,
-					Icon = "115907894584787",
-					Pos = UDim2.new(1, -19, 0, 9),
-					Size = UDim2.fromOffset(11, 8),
-					Color = "DimText",
-					Z = 64
-				})
-
-				if v.Ref.Multi then
-					v569.Instance.Text = #v.Ref.Value > 0 and table.concat(v.Ref.Value, ", ") or "None"
-				else
-					v569.Instance.Text = v.Ref.Value ~= nil and tostring(v.Ref.Value) or "None"
-				end
-
-				v.Ref.SearchMini = v569.Instance
-			elseif v.Kind == "Colorpicker" then
-				v219(v543.Instance, UDim2.new(1, -35, 0, 9), 63):SetColor(v.Ref.Value, v.Ref.Alpha)
-			else
-				v142({
-					Parent = v543.Instance,
-					Text = v.SectionName or "",
-					TextSize = 12,
-					Pos = UDim2.new(1, -125, 0, 0),
-					Size = UDim2.new(0, 110, 1, 0),
-					Align = Enum.TextXAlignment.Right,
-					Color = "DimText",
-					Truncate = true,
-					Z = 63
-				})
-			end
-
-			v147(v543.Instance, 65):Connect("MouseButton1Down", function()
-				if v.Kind == "Toggle" then
-					v.Ref:Set(not v.Ref.Value)
-					v544:SetVisual(v.Ref.Value)
-				elseif v.Kind == "Button" then
-					ripple(v545.Instance)
-					v.Ref:Press()
-				else
-					if v.Kind == "Slider" or v.Kind == "RangeSlider" or v.Kind == "Textbox" then
-						return
-					end
-
-					if v.Kind == "Dropdown" then
-						v.Ref.Popup.Host = v528
-						v.Ref.Popup.AnchorOverride = v546.Instance
-						v.Ref.Popup:SetOpen(not v.Ref.Popup.IsOpen)
-					elseif v.Kind == "Colorpicker" then
-						v.Ref.Popup.Host = v528
-						v.Ref.Popup.AnchorOverride = v543.Instance
-						v.Ref.Popup:SetOpen(not v.Ref.Popup.IsOpen)
-					else
-						v.SubSection.Tab:Select()
-						v.SubSection.Tab:ShowSub(v.SubSection)
-						v528:SetOpen(false)
-						items.SearchInput.Instance.Text = ""
-					end
-				end
+			Icon({
+				Parent = row.Instance,
+				Icon = "chevron-right",
+				Anchor = Vector2.new(1, 0.5),
+				Pos = UDim2.new(1, -10, 0.5, 0),
+				Size = UDim2.fromOffset(14, 14),
+				Color = "DimText",
+				Z = 63
+			})
+			swatch:SetColor(ref.Value, ref.Alpha)
+			ref.SearchSwatch = swatch
+			control(84, function()
+				ref.Popup.Host = resultPopup
+				ref.Popup.AnchorOverride = row.Instance
+				ref.Popup:SetOpen(not ref.Popup.IsOpen)
 			end)
-			table.insert(t25, v543)
 		end
 
-		if #t26 == 0 then
-			n11 = 37
+		table.insert(resultRows, row)
+	end
+	local function runSearch(text)
+		for _, row in resultRows do
+			row.Instance:Destroy()
+		end
 
-			local v570 = v142({
-				Parent = v527.Instance,
-				Text = "No results",
-				Size = UDim2.new(1, 0, 0, 37),
+		resultRows = {}
+
+		local found, later = {}, {}
+
+		for _, entry in Evenesce.SearchIndex do
+			if string.find(string.lower(entry.Name), text, 1, true) then
+				table.insert(entry.SubSection.Tab.Hidden and later or found, entry)
+			end
+		end
+
+		for _, entry in Evenesce.SearchIndex do
+			if entry.SectionName and not string.find(string.lower(entry.Name), text, 1, true) and string.find(string.lower(entry.SectionName), text, 1, true) then
+				table.insert(entry.SubSection.Tab.Hidden and later or found, entry)
+			end
+		end
+
+		table.move(later, 1, #later, #found + 1, found)
+
+		local count = #found
+
+		firstResult = found[1]
+
+		for order = 1, math.min(count, 40) do
+			buildResult(found[order], order)
+		end
+
+		if count == 0 then
+			table.insert(resultRows, Label({
+				Parent = resultScroll.Instance,
+				Text = "Nothing called that",
+				TextSize = 14,
+				Size = UDim2.new(1, 0, 0, 40),
 				Align = Enum.TextXAlignment.Center,
 				Color = "DimText",
 				Z = 62
-			})
-
-			table.insert(t25, v570)
+			}))
 		end
 
-		evenesce:Tween({
-			Size = UDim2.fromOffset(380, math.clamp(n11, 37, 260) + 8)
-		}, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), v526.Instance)
+		resultFrame.Instance.Size = UDim2.fromOffset(RESULT, math.clamp(count, 1, 7) * 40 + 12)
 	end
 
-	evenesce:Connect(items.SearchInput.Instance:GetPropertyChangedSignal("Text"), function()
-		local v571 = string.lower(items.SearchInput.Instance.Text)
+	Evenesce:Connect(items.SearchInput.Instance:GetPropertyChangedSignal("Text"), function()
+		local text = string.lower(items.SearchInput.Instance.Text)
 
-		if v571 ~= "" then
-			v533(v571)
-			v528:SetOpen(true)
+		if text == "" then
+			resultPopup:SetOpen(false)
 
 			return
 		end
 
-		v528:SetOpen(false)
+		runSearch(text)
+		resultPopup:SetOpen(true)
+	end)
+	Evenesce:Connect(items.SearchInput.Instance.FocusLost, function(enter)
+		if enter and items.SearchInput.Instance.Text ~= "" and firstResult then
+			goTo(firstResult)
+		end
 	end)
 
-	local v572 = v140({
-		Parent = evenesce.UnusedHolder.Instance,
-		Visible = false,
-		Size = UDim2.fromOffset(230, 153),
-		Color = "Section",
-		Round = 10,
-		Z = 45
-	})
-	local v573 = v173(v572, 45, function(p300)
-		return v181(function()
+	local CONFIG = 270
+	local configFrame = Panel(CONFIG, 153, 45)
+	local configPopup = Popup(configFrame, 45, function(gap)
+		return Below(function()
 			return items.ConfigsButton.Instance
-		end, p300)
+		end, gap + 2, true, CONFIG)
 	end, function()
 		return items.ConfigsButton.Instance
 	end)
-	local t27 = {}
-	local v575 = v140({
-		Parent = v572.Instance,
-		Pos = UDim2.fromOffset(10, 10),
-		Size = UDim2.fromOffset(84, 30),
+	local configRows = {}
+	local nameBox = Box({
+		Parent = configFrame.Instance,
+		Pos = UDim2.fromOffset(12, 12),
+		Size = UDim2.new(1, -82, 0, 28),
 		Color = "Element",
 		Round = 5,
 		Z = 46
 	})
-
-	v145({
-		Parent = v575.Instance,
-		Icon = "88303705242749",
-		Pos = UDim2.fromOffset(7, 9),
-		Size = UDim2.fromOffset(16, 12),
-		Color = "DimText",
+	local nameInput = Input({
+		Parent = nameBox.Instance,
+		Placeholder = "Config name",
+		TextSize = 14,
+		Pos = UDim2.fromOffset(10, 0),
+		Size = UDim2.new(1, -20, 1, 0),
+		Grab = true,
 		Z = 47
 	})
-	v142({
-		Parent = v575.Instance,
-		Text = "Presets",
-		TextSize = 13,
-		Pos = UDim2.fromOffset(27, 0),
-		Size = UDim2.fromOffset(53, 30),
-		Z = 47
-	})
-
-	local v576 = v147(v575.Instance, 48)
-	local owBtn = v140({
-		Parent = v572.Instance,
-		Clips = true,
-		Pos = UDim2.fromOffset(100, 10),
-		Size = UDim2.fromOffset(84, 30),
-		Color = "Element",
-		Round = 5,
-		Z = 46
-	})
-	local owIcon = v145({
-		Parent = owBtn.Instance,
-		Icon = "save",
-		Pos = UDim2.fromOffset(8, 8),
-		Size = UDim2.fromOffset(13, 13),
-		Color = "DimText",
-		Z = 47
-	})
-	v142({
-		Parent = owBtn.Instance,
-		Text = "Overwrite",
-		TextSize = 12,
-		Pos = UDim2.fromOffset(25, 0),
-		Size = UDim2.fromOffset(55, 30),
-		Z = 47
-	})
-
-	local owHit = v147(owBtn.Instance, 48)
-	owHit:OnHover(function()
-		evenesce:Tween({ BackgroundColor3 = evenesce.Theme.Selected }, nil, owBtn.Instance)
-		evenesce:Tween({ ImageColor3 = evenesce.Theme.Accent }, nil, owIcon.Instance)
-	end, function()
-		evenesce:Tween({ BackgroundColor3 = evenesce.Theme.Element }, nil, owBtn.Instance)
-		evenesce:Tween({ ImageColor3 = evenesce.Theme.DimText }, nil, owIcon.Instance)
-	end)
-	local v577 = v140({
-		Parent = v572.Instance,
-		Clips = true,
-		Pos = UDim2.fromOffset(190, 10),
-		Size = UDim2.fromOffset(30, 30),
-		Color = "Element",
+	local saveFace = Box({
+		Parent = configFrame.Instance,
+		Anchor = Vector2.new(1, 0),
+		Pos = UDim2.new(1, -12, 0, 12),
+		Size = UDim2.fromOffset(52, 28),
+		Color = "Accent",
 		Round = 5,
 		Z = 46
 	})
 
-	v145({
-		Parent = v577.Instance,
-		Icon = "10734924532",
-		Anchor = Vector2.new(0.5, 0.5),
-		Pos = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.fromOffset(14, 14),
-		Color = "Text",
-		Z = 48
-	})
-
-	local v578 = v147(v577.Instance, 49)
-
-	v140({
-		Parent = v572.Instance,
-		Pos = UDim2.fromOffset(10, 50),
-		Size = UDim2.fromOffset(210, 1),
-		Color = "Line",
-		Z = 46
-	})
-
-	local v579 = v140({
-		Parent = v572.Instance,
-		Pos = UDim2.fromOffset(10, 60),
-		Size = UDim2.fromOffset(175, 35),
-		Color = "Element",
-		Round = 6,
-		Clips = true,
-		Z = 46
-	})
-
-	v145({
-		Parent = v579.Instance,
-		Icon = "10734943674",
-		Pos = UDim2.fromOffset(10, 10),
-		Size = UDim2.fromOffset(14, 14),
-		Color = "DimText",
+	Label({
+		Parent = saveFace.Instance,
+		Text = "Save",
+		TextSize = 14,
+		Strong = true,
+		Pos = UDim2.fromOffset(0, -1),
+		Size = UDim2.fromScale(1, 1),
+		Align = Enum.TextXAlignment.Center,
+		Color = "CheckColor",
 		Z = 47
 	})
 
-	local v580 = v148({
-		Parent = v579.Instance,
-		Placeholder = "Search",
-		Pos = UDim2.fromOffset(32, 0),
-		Size = UDim2.new(1, -40, 1, 0),
-		Z = 47
-	})
-
-	v145({
-		Parent = v572.Instance,
-		Icon = "10734965287",
-		Pos = UDim2.fromOffset(193, 68),
-		Size = UDim2.fromOffset(20, 20),
-		Color = "DimText",
-		Z = 46
-	})
-
-	local v581 = v150({
-		Parent = v572.Instance,
+	local saveHit = Hit(saveFace.Instance, 48)
+	local configScroll = Scroll({
+		Parent = configFrame.Instance,
 		AutoCanvas = true,
-		Pos = UDim2.fromOffset(0, 105),
-		Size = UDim2.new(1, 0, 1, -113),
+		Bar = 2,
+		Pos = UDim2.fromOffset(1, 48),
+		Size = UDim2.new(1, -2, 1, -54),
+		Z = 46
+	})
+	local configEmpty = Label({
+		Parent = configFrame.Instance,
+		Text = "No configs yet. Name one and press Save.",
+		TextSize = 13,
+		Wrapped = true,
+		Pos = UDim2.fromOffset(14, 46),
+		Size = UDim2.new(1, -28, 0, 40),
+		Color = "DimText",
+		Visible = false,
 		Z = 46
 	})
 
-	evenesce:Create("UIListLayout", {
-		Parent = v581.Instance,
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0, 8)
-	})
-	evenesce:Create("UIPadding", {
-		Parent = v581.Instance,
-		PaddingTop = UDim.new(0, 2),
-		PaddingBottom = UDim.new(0, 6)
+	Evenesce:Create("UIListLayout", {
+		Parent = configScroll.Instance,
+		SortOrder = Enum.SortOrder.LayoutOrder
 	})
 
-	local function v582(p301)
-		return evenesce.ConfigFolder .. "/" .. p301 .. ".json"
-	end
-	local function v583()
-		local uDim2 = UDim2.fromOffset(230, 105 + math.clamp(#t27 * 38 + 8, 46, 202))
+	local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
 
-		if v573.IsOpen then
-			evenesce:Tween({
-				Size = uDim2
-			}, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), v572.Instance)
-		else
-			v572.Instance.Size = uDim2
+	local function configPath(name)
+		return Evenesce.ConfigFolder .. "/" .. name .. ".json"
+	end
+	local function tell(text)
+		Evenesce:Notification({
+			Name = "Configs",
+			Description = text,
+			Duration = 3
+		})
+	end
+	local function paintConfigs()
+		for _, row in configRows do
+			Tint(row.Label, "TextColor3", row.Name == Evenesce.SelectedConfig and "Text" or "DimText")
+			Evenesce:StampResting(row.Tick.Instance, "ImageTransparency", row.Name == Evenesce.SelectedConfig and 0 or 1)
+			row.Tick.Instance.ImageTransparency = row.Name == Evenesce.SelectedConfig and 0 or 1
 		end
 	end
-	local function v585()
-		for _, v in t27, nil, nil do
-			local v588 = v.Name == evenesce.SelectedConfig and 0 or 1
+	local function filterConfigs()
+		local text = string.lower(nameInput.Instance.Text)
 
-			evenesce:StampResting(v.Stroke.Instance, "Transparency", v588)
-			evenesce:Tween({
-				Transparency = v588
-			}, nil, v.Stroke.Instance)
-		end
-	end
-	local function v589()
-		local v590 = string.lower(v580.Instance.Text)
-
-		for _, v in t27, nil, nil do
-			v.Row.Instance.Visible = v590 == "" or string.find(string.lower(v.Name), v590, 1, true) ~= nil
+		for _, row in configRows do
+			row.Row.Instance.Visible = #configRows <= 6 or text == "" or string.find(string.lower(row.Name), text, 1, true) ~= nil
 		end
 	end
 
-	evenesce:Connect(v580.Instance:GetPropertyChangedSignal("Text"), v589)
+	Evenesce:Connect(nameInput.Instance:GetPropertyChangedSignal("Text"), filterConfigs)
 
-	local u593
-	local v594
-	local function OverwriteConfig(cfgName)
-		if not cfgName or cfgName == "" then
-			evenesce:Notification({
-				Name = "Configs",
-				Description = "Select a config to overwrite first.",
-				Icon = "save"
-			})
+	local menuFor
+	local refreshConfigs
+	local function loadConfig(name)
+		local path = configPath(name)
 
+		if not isfile(path) then
 			return
 		end
 
-		local path = v582(cfgName)
-		local __created
+		Evenesce.SelectedConfig = name
+		paintConfigs()
+		Evenesce:LoadConfig(readfile(path))
+		tell("Loaded " .. name)
+	end
+	local function saveConfig(name)
+		local path = configPath(name)
+		local created
 
 		pcall(function()
 			if isfile(path) then
-				__created = v5:JSONDecode(readfile(path)).__created
+				created = HttpService:JSONDecode(readfile(path)).__created
 			end
 		end)
-		writefile(path, evenesce:GetConfig(__created))
-		evenesce.SelectedConfig = cfgName
-		v585()
-		evenesce:Notification({
-			Name = "Configs",
-			Description = "Overwrote \"" .. cfgName .. "\".",
-			Icon = "save"
-		})
+		writefile(path, Evenesce:GetConfig(created))
+		Evenesce.SelectedConfig = name
+		refreshConfigs()
 	end
-
-	owHit:Connect("MouseButton1Down", function()
-		ripple(owBtn.Instance)
-		OverwriteConfig(evenesce.SelectedConfig)
-	end)
-
-	local v595 = v210({
+	local configMenu = MenuPopup({
 		{
-			Icon = "10734933222",
-			Text = "Reset all values",
+			Text = "Load",
 			Callback = function()
-				if not u593 then
-					return
-				end
-
-				local v596 = v582(u593)
-
-				if isfile(v596) then
-					evenesce:LoadConfig(readfile(v596))
-					evenesce:Notification({
-						Name = "Configs",
-						Description = "All values reset to \"" .. u593 .. "\".",
-						Icon = "rotate-ccw"
-					})
+				if menuFor then
+					loadConfig(menuFor)
 				end
 			end
 		},
 		{
-			Icon = "save",
-			Text = "Overwrite",
+			Text = "Save over it",
 			Callback = function()
-				OverwriteConfig(u593)
+				if menuFor then
+					saveConfig(menuFor)
+					tell("Saved over " .. menuFor)
+				end
 			end
 		},
 		{
-			Icon = "10747362241",
-			Text = "Delete config",
+			Text = "Delete",
 			Red = true,
 			Callback = function()
-				if not u593 then
+				if not menuFor then
 					return
 				end
 
-				local v599 = v582(u593)
+				local path = configPath(menuFor)
 
-				if isfile(v599) then
-					delfile(v599)
+				if isfile(path) then
+					delfile(path)
 				end
 
-				if evenesce.SelectedConfig == u593 then
-					evenesce.SelectedConfig = nil
+				if Evenesce.SelectedConfig == menuFor then
+					Evenesce.SelectedConfig = nil
 				end
 
-				evenesce:Notification({
-					Name = "Configs",
-					Description = "Deleted \"" .. u593 .. "\".",
-					Icon = "trash-2"
-				})
-				v594()
+				tell("Deleted " .. menuFor)
+				refreshConfigs()
 			end
 		}
 	}, 55)
 
-	v595.Host = v573
+	configMenu.Host = configPopup
 
-	local v600 = v140({
-		Parent = evenesce.UnusedHolder.Instance,
-		Visible = false,
-		Size = UDim2.fromOffset(220, 98),
-		Color = "Section",
-		Round = 10,
-		Z = 55
-	})
-	local v601 = v173(v600, 55, function(p302)
-		local function v602()
-			return v577.Instance
-		end
-
-		return v185(v602, p302)
-	end, function()
-		return v577.Instance
-	end)
-
-	v601.Host = v573
-
-	local v603 = v140({
-		Parent = v600.Instance,
-		Pos = UDim2.fromOffset(10, 10),
-		Size = UDim2.fromOffset(200, 32),
-		Color = "Element",
-		Round = 6,
-		Clips = true,
-		Z = 56
-	})
-
-	v145({
-		Parent = v603.Instance,
-		Icon = "circle-plus",
-		Pos = UDim2.fromOffset(10, 9),
-		Size = UDim2.fromOffset(14, 14),
-		Color = "DimText",
-		Z = 57
-	})
-
-	local v604 = v148({
-		Parent = v603.Instance,
-		Placeholder = "Create a new config...",
-		Pos = UDim2.fromOffset(32, 0),
-		Size = UDim2.new(1, -38, 1, 0),
-		Z = 57
-	})
-
-	v140({
-		Parent = v600.Instance,
-		Pos = UDim2.fromOffset(10, 50),
-		Size = UDim2.fromOffset(200, 1),
-		Color = "Line",
-		Z = 56
-	})
-
-	local v605 = v140({
-		Parent = v600.Instance,
-		Pos = UDim2.fromOffset(10, 58),
-		Size = UDim2.fromOffset(200, 30),
-		Color = "Accent",
-		Round = 6,
-		Clips = true,
-		Z = 56
-	})
-	local v606 = v142({
-		Parent = v605.Instance,
-		Text = "Create",
-		Size = UDim2.new(1, 0, 1, 0),
-		Align = Enum.TextXAlignment.Center,
-		Z = 57
-	})
-
-	v606:ChangeItemTheme({
-		TextColor3 = function()
-			return Color3.new(0, 0, 0)
-		end
-	})
-	v606.Instance.TextColor3 = Color3.new(0, 0, 0)
-	v147(v605.Instance, 58):Connect("MouseButton1Down", function()
-		ripple(v605.Instance)
-
-		local v607 = string.gsub(v604.Instance.Text, "[^%w _%-]", "")
-
-		if v607 == "" then
-			evenesce:Notification({
-				Name = "Configs",
-				Description = "Enter a config name first.",
-				Icon = "alert-triangle"
-			})
-
-			return
-		end
-
-		local v608 = v582(v607)
-
-		if isfile(v608) then
-			evenesce:Notification({
-				Name = "Configs",
-				Description = "\"" .. v607 .. "\" already exists.",
-				Icon = "alert-triangle"
-			})
-
-			return
-		end
-
-		writefile(v608, evenesce:GetConfig())
-		v604.Instance.Text = ""
-		v594()
-		evenesce:Notification({
-			Name = "Configs",
-			Description = "Created \"" .. v607 .. "\".",
-			Icon = "plus"
-		})
-	end)
-	v578:Connect("MouseButton1Down", function()
-		v601:SetOpen(not v601.IsOpen)
-	end)
-
-	local function v609(p303)
-		local v610 = v140({
-			Parent = v581.Instance,
-			Size = UDim2.fromOffset(210, 30),
-			Color = "Element",
-			Round = 5,
+	local function addConfig(name, order, made)
+		local row = Box({
+			Parent = configScroll.Instance,
+			Transparency = 1,
+			Size = UDim2.new(1, 0, 0, 30),
+			Color = "Selected",
+			Order = order,
 			Z = 47
 		})
-		local v611 = evenesce:Create("UIStroke", {
-			Parent = v610.Instance,
-			Color = evenesce.Theme.Accent,
-			Thickness = 1,
-			Transparency = 1
-		}):AddToTheme({
-			Color = "Accent"
+		local tick = Icon({
+			Parent = row.Instance,
+			Icon = "check",
+			Anchor = Vector2.new(0, 0.5),
+			Pos = UDim2.new(0, 12, 0.5, 0),
+			Size = UDim2.fromOffset(14, 14),
+			Color = "Accent",
+			Transparency = 1,
+			Z = 48
 		})
-
-		evenesce:StampResting(v611.Instance, "Transparency", 1)
-		v142({
-			Parent = v610.Instance,
-			Text = p303,
-			Pos = UDim2.fromOffset(10, 0),
-			Size = UDim2.new(1, -60, 1, 0),
+		local label = Label({
+			Parent = row.Instance,
+			Text = name,
+			TextSize = 14,
+			Pos = UDim2.fromOffset(34, 0),
+			Size = UDim2.new(1, made and -144 or -72, 1, 0),
+			Color = "DimText",
 			Truncate = true,
 			Z = 48
 		})
 
-		local v612 = v147(v610.Instance, 49)
-		local rowSave = v140({
-			Parent = v610.Instance,
-			Pos = UDim2.new(1, -50, 0, 3),
-			Size = UDim2.fromOffset(24, 24),
-			Transparency = 1,
-			Color = "Selected",
-			Round = 5,
-			Z = 50
-		})
-		local rowSaveIcon = v145({
-			Parent = rowSave.Instance,
-			Icon = "save",
-			Anchor = Vector2.new(0.5, 0.5),
-			Pos = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(13, 13),
-			Color = "DimText",
+		if made then
+			Label({
+				Parent = row.Instance,
+				Text = made,
+				TextSize = 12,
+				Anchor = Vector2.new(1, 0),
+				Pos = UDim2.new(1, -38, 0, 0),
+				Size = UDim2.new(0, 70, 1, 0),
+				Align = Enum.TextXAlignment.Right,
+				Color = "DimText",
+				Z = 48
+			})
+		end
+
+		local hit = Hit(row.Instance, 49)
+		local more = IconButton({
+			Parent = row.Instance,
+			Icon = "ellipsis",
+			Anchor = Vector2.new(1, 0.5),
+			Pos = UDim2.new(1, -14, 0.5, 0),
+			Size = UDim2.fromOffset(16, 16),
 			Z = 51
 		})
-		local rowSaveHit = v147(rowSave.Instance, 52)
-		rowSaveHit:OnHover(function()
-			evenesce:Tween({ BackgroundTransparency = 0 }, nil, rowSave.Instance)
-			evenesce:Tween({ ImageColor3 = evenesce.Theme.Accent }, nil, rowSaveIcon.Instance)
+
+		Evenesce:StampResting(row.Instance, "BackgroundTransparency", 1)
+		hit:OnHover(function()
+			Evenesce:StampResting(row.Instance, "BackgroundTransparency", 0.35)
+			Evenesce:Tween({ BackgroundTransparency = 0.35 }, TweenInfo.new(0.08), row.Instance)
 		end, function()
-			evenesce:Tween({ BackgroundTransparency = 1 }, nil, rowSave.Instance)
-			evenesce:Tween({ ImageColor3 = evenesce.Theme.DimText }, nil, rowSaveIcon.Instance)
+			Evenesce:StampResting(row.Instance, "BackgroundTransparency", 1)
+			Evenesce:Tween({ BackgroundTransparency = 1 }, nil, row.Instance)
 		end)
-		rowSaveHit:Connect("MouseButton1Down", function()
-			OverwriteConfig(p303)
+		NameTip(label, hit)
+		hit:Connect("MouseButton1Down", function()
+			loadConfig(name)
 		end)
-		local v613 = evenesce:Create("TextButton", {
-			Parent = v610.Instance,
-			Name = "\0",
-			FontFace = evenesce.Font,
-			TextColor3 = evenesce.Theme.DimText,
-			Text = "...",
-			TextSize = 16,
-			AutoButtonColor = false,
-			BackgroundTransparency = 1,
-			Position = UDim2.new(1, -26, 0, -3),
-			Size = UDim2.fromOffset(24, 30),
-			ZIndex = 50,
-			BorderSizePixel = 0
-		}):AddToTheme({
-			TextColor3 = "DimText"
-		})
-
-		v612:Connect("MouseButton1Down", function()
-			local v614 = v582(p303)
-
-			if not isfile(v614) then
-				return
-			end
-
-			evenesce.SelectedConfig = p303
-			v585()
-			evenesce:LoadConfig(readfile(v614))
-			evenesce:Notification({
-				Name = "Configs",
-				Description = "Loaded \"" .. p303 .. "\".",
-				Icon = "check"
-			})
+		more:Connect("MouseButton1Down", function()
+			menuFor = name
+			configMenu.Anchor = more.Instance
+			configMenu:SetOpen(true)
 		end)
-		v613:Connect("MouseButton1Down", function()
-			u593 = p303
-			v595.Anchor = v613.Instance
-			v595:SetOpen(true)
-		end)
-		table.insert(t27, {
-			Name = p303,
-			Row = v610,
-			Stroke = v611
+		table.insert(configRows, {
+			Name = name,
+			Row = row,
+			Label = label,
+			Tick = tick
 		})
 	end
 
-	v594 = function()
-		for _, v in t27, nil, nil do
-			v.Row.Instance:Destroy()
+	refreshConfigs = function()
+		for _, row in configRows do
+			row.Row.Instance:Destroy()
 		end
 
-		t27 = {}
+		configRows = {}
+
+		local names = {}
 
 		if listfiles then
-			for _, v in listfiles(evenesce.ConfigFolder) do
-				local v619 = string.match(v, "([^/\\]+)%.json$")
+			for _, path in listfiles(Evenesce.ConfigFolder) do
+				local name = string.match(path, "([^/\\]+)%.json$")
 
-				if v619 then
-					v609(v619)
+				if name then
+					table.insert(names, name)
 				end
 			end
 		end
 
-		v585()
-		v589()
-		v583()
-	end
-
-	local v620 = v188(function()
-		return v575.Instance
-	end, 55, function(p304)
-		local screenScale = evenesce:GetScreenScale()
-		local Instance_ = v572.Instance
-
-		return UDim2.fromOffset((Instance_.AbsolutePosition.X + Instance_.AbsoluteSize.X) / screenScale + 6 + (p304 or 0), (v575.Instance.AbsolutePosition.Y + Y) / screenScale)
-	end)
-
-	v620.Host = v573
-	v620.FixedWidth = 140
-
-	for _, v in evenesce.PresetList, nil, nil do
-		local v625 = v620:AddRow(v)
-
-		v625.Preset = v
-		v625:Set(v == "Evenesce", true)
-	end
-
-	v620.OnPick = function(p305)
-		evenesce:SetPreset(p305.Preset)
-
-		for _, v in v620.Order, nil, nil do
-			v:Set(v == p305)
-		end
-	end
-	v576:Connect("MouseButton1Down", function()
-		v620:SetOpen(not v620.IsOpen)
-	end)
-	items.ConfigsHit:Connect("MouseButton1Down", function()
-		if not v573.IsOpen then
-			v594()
-		end
-
-		v573:SetOpen(not v573.IsOpen)
-	end)
-
-	local v628 = v188(function()
-		return items.Changer.Instance
-	end, 40)
-
-	v628.OnState = function(p306)
-		evenesce:Tween({
-			Rotation = p306 and 180 or 0
-		}, nil, items.ChangerArrow.Instance)
-	end
-	v628.OnPick = function(p307)
-		v628:SetOpen(false)
-
-		if window.SelectedTab and p307.Sub then
-			window.SelectedTab:ShowSub(p307.Sub)
-		end
-	end
-	items.ChangerHit:Connect("MouseButton1Down", function()
-		if not v628.IsOpen then
-			if window.SelectedTab then
-				v628:Clear()
-
-				for _, v in window.SelectedTab.SubSections, nil, nil do
-					local v631 = v628:AddRow(v.Name)
-
-					v631.Sub = v
-					v631:Set(v == window.CurrentSub, true)
-				end
-			end
-		end
-
-		v628:SetOpen(not v628.IsOpen)
-	end)
-
-	local v632 = v140({
-		Parent = evenesce.UnusedHolder.Instance,
-		Visible = false,
-		Size = UDim2.fromOffset(220, 296),
-		Color = "Section",
-		Round = 10,
-		Z = 45
-	})
-	local v633 = v173(v632, 45, function(p308)
-		return v181(function()
-			return items.SettingsButton.Instance
-		end, p308, true, 220)
-	end, function()
-		return items.SettingsButton.Instance
-	end)
-	local tween2 = evenesce:Create("ImageLabel", {
-		Parent = v632.Instance,
-		Name = "\0",
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(12, 12),
-		Size = UDim2.fromOffset(35, 35),
-		ZIndex = 46,
-		BorderSizePixel = 0,
-		Image = "rbxthumb://type=AvatarHeadShot&id=" .. LocalPlayer.UserId .. "&w=48&h=48"
-	})
-
-	v139(tween2)
-	evenesce:Thread(function()
-		pcall(function()
-			v9:PreloadAsync({ tween2.Instance })
+		table.sort(names, function(a, b)
+			return string.lower(a) < string.lower(b)
 		end)
-	end)
-	v142({
-		Parent = v632.Instance,
-		Text = LocalPlayer.DisplayName,
-		Pos = UDim2.fromOffset(58, 13),
-		Size = UDim2.fromOffset(150, 16),
-		Truncate = true,
-		Z = 46
-	})
-	v142({
-		Parent = v632.Instance,
-		Text = "@" .. LocalPlayer.Name,
-		TextSize = 12,
-		Pos = UDim2.fromOffset(58, 31),
-		Size = UDim2.fromOffset(150, 14),
-		Color = "DimText",
-		Truncate = true,
-		Z = 46
-	})
-	v140({
-		Parent = v632.Instance,
-		Pos = UDim2.fromOffset(10, 58),
-		Size = UDim2.fromOffset(200, 1),
-		Color = "Line",
-		Z = 46
-	})
 
-	local function v635(p309, p310, p311)
-		local v636 = v140({
-			Parent = v632.Instance,
-			Transparency = 1,
-			Pos = UDim2.fromOffset(10, p309),
-			Size = UDim2.fromOffset(200, 30),
-			Z = 46
-		})
+		for order, name in names do
+			local made
 
-		v145({
-			Parent = v636.Instance,
-			Icon = p310,
-			Pos = UDim2.fromOffset(2, 8),
-			Size = UDim2.fromOffset(14, 14),
-			Color = "DimText",
-			Z = 47
-		})
-		v142({
-			Parent = v636.Instance,
-			Text = p311,
-			Pos = UDim2.fromOffset(26, 0),
-			Size = UDim2.fromOffset(140, 30),
-			Z = 47
-		})
+			pcall(function()
+				local day, month, year = string.match(HttpService:JSONDecode(readfile(configPath(name))).__created, "(%d+)%.(%d+)%.(%d+)")
 
-		return v636
-	end
-
-	local v637 = v635(66, "10734951038", "Menu Scale")
-	local v638 = v145({
-		Parent = v637.Instance,
-		Icon = "115907894584787",
-		Rotation = 270,
-		Pos = UDim2.new(1, -20, 0, 11),
-		Size = UDim2.fromOffset(13, 9),
-		Color = "DimText",
-		Z = 47
-	})
-	local v639 = v147(v637.Instance, 48)
-	local v640 = v188(function()
-		return v637.Instance
-	end, 55, function(p312)
-		local screenScale = evenesce:GetScreenScale()
-		local Instance_ = v632.Instance
-
-		return UDim2.fromOffset((Instance_.AbsolutePosition.X + Instance_.AbsoluteSize.X) / screenScale + 6 + (p312 or 0), (v637.Instance.AbsolutePosition.Y + Y) / screenScale)
-	end)
-
-	v640.Host = v633
-	v640.FixedWidth = 130
-	v640.OnState = function(p313)
-		evenesce:Tween({
-			Rotation = p313 and 90 or 270
-		}, nil, v638.Instance)
-	end
-
-	local t28 = {
-		["50%"] = 0.5,
-		["70%"] = 0.7,
-		["100%"] = 1,
-		["125%"] = 1.25,
-		["150%"] = 1.5
-	}
-
-	for _, v in {
-		"50%",
-		"70%",
-		"100%",
-		"125%",
-		"150%"
-	}, nil, nil do
-		v640:AddRow(v):Set(v == "100%", true)
-	end
-
-	v640.OnPick = function(p314)
-		for _, v in v640.Order, nil, nil do
-			v:Set(v == p314, true)
+				made = tonumber(day) .. " " .. MONTHS[tonumber(month)] .. " " .. year
+			end)
+			addConfig(name, order, made)
 		end
 
-		evenesce:SetUIScale(t28[p314.Name] or 1)
-	end
-	v639:Connect("MouseButton1Down", function()
-		v640:SetOpen(not v640.IsOpen)
-	end)
-
-	local v648 = v635(98, "10734898756", "Style")
-	local v649 = v145({
-		Parent = v648.Instance,
-		Icon = "115907894584787",
-		Rotation = 270,
-		Pos = UDim2.new(1, -20, 0, 11),
-		Size = UDim2.fromOffset(13, 9),
-		Color = "DimText",
-		Z = 47
-	})
-	local v650 = v147(v648.Instance, 48)
-	local v651 = v188(function()
-		return v648.Instance
-	end, 55, function(p315)
-		local screenScale = evenesce:GetScreenScale()
-		local Instance_ = v632.Instance
-
-		return UDim2.fromOffset((Instance_.AbsolutePosition.X + Instance_.AbsoluteSize.X) / screenScale + 6 + (p315 or 0), (v648.Instance.AbsolutePosition.Y + Y) / screenScale)
-	end)
-
-	v651.Host = v633
-	v651.FixedWidth = 130
-	v651.OnState = function(p316)
-		local v654 = evenesce
-		local Tween = evenesce.Tween
-
-		Tween(v654, {
-			Rotation = p316 and 90 or 270
-		}, nil, v649.Instance)
+		configEmpty.Instance.Visible = #names == 0
+		paintConfigs()
+		filterConfigs()
+		configFrame.Instance.Size = UDim2.fromOffset(CONFIG, 54 + (#names == 0 and 40 or math.min(#names, 7) * 30))
 	end
 
-	for _, v in evenesce.PresetList, nil, nil do
-		v651:AddRow(v):Set(v == "External", true)
-	end
+	local function saveTyped()
+		local name = string.gsub(nameInput.Instance.Text, "[^%w _%-]", "")
 
-	v651.OnPick = function(p317)
-		for _, v in v651.Order, nil, nil do
-			v:Set(v == p317)
+		if name == "" then
+			name = Evenesce.SelectedConfig or ""
 		end
 
-		evenesce:SetPreset(p317.Name)
+		if name == "" then
+			tell("Type a name for it first")
+
+			return
+		end
+
+		local known = isfile(configPath(name))
+
+		Flash(saveFace.Instance)
+		saveConfig(name)
+		nameInput.Instance.Text = ""
+		tell((known and "Saved over " or "Saved ") .. name)
 	end
-	v650:Connect("MouseButton1Down", function()
-		v651:SetOpen(not v651.IsOpen)
-	end)
 
-	local v660 = v635(130, "10723433811", "Hide Watermark")
-	local v661 = v163(v660.Instance, UDim2.new(1, -22, 0, 6), 47)
-
-	v661:SetVisual(evenesce.WatermarkHidden, true)
-	v147(v660.Instance, 48):Connect("MouseButton1Down", function()
-		evenesce.WatermarkHidden = not evenesce.WatermarkHidden
-		v661:SetVisual(evenesce.WatermarkHidden)
-
-		if evenesce.WatermarkBar then
-			evenesce.WatermarkBar:FadeDescendants(not evenesce.WatermarkHidden)
+	saveHit:Connect("MouseButton1Down", saveTyped)
+	Evenesce:Connect(nameInput.Instance.FocusLost, function(enter)
+		if enter then
+			saveTyped()
 		end
 	end)
-
-	local v662 = v635(162, "bell-off", "Hide Notifications")
-	local v663 = v163(v662.Instance, UDim2.new(1, -22, 0, 6), 47)
-
-	v663:SetVisual(evenesce.NotifsHidden, true)
-	v147(v662.Instance, 48):Connect("MouseButton1Down", function()
-		evenesce.NotifsHidden = not evenesce.NotifsHidden
-		v663:SetVisual(evenesce.NotifsHidden)
-	end)
-
-	local v664 = v635(194, "keyboard", "Hide Keybind List")
-	local v665 = v163(v664.Instance, UDim2.new(1, -22, 0, 6), 47)
-
-	v665:SetVisual(evenesce.KeybindsHidden, true)
-	v147(v664.Instance, 48):Connect("MouseButton1Down", function()
-		evenesce.KeybindsHidden = not evenesce.KeybindsHidden
-		v665:SetVisual(evenesce.KeybindsHidden)
-
-		if evenesce.KeybindListObj then
-			if evenesce.KeybindsHidden then
-				evenesce.KeybindListObj.Frame:FadeDescendants(false)
-			else
-				evenesce.KeybindListObj:Reflow()
-
-				if evenesce.KeybindListObj.Frame.Instance.Visible then
-					evenesce.KeybindListObj.Frame:FadeDescendants(true)
-				end
-			end
+	configPopup.OnState = function(open)
+		items.ConfigsButton:Light(open)
+		items.ConfigsButton:Flip(open)
+	end
+	items.ConfigsHit:Connect("MouseButton1Down", function()
+		if not configPopup.IsOpen then
+			refreshConfigs()
 		end
-	end)
 
-	local chatSetRow = v635(226, "83881670383280", "Global Chat")
-	local chatSetToggle = v163(chatSetRow.Instance, UDim2.new(1, -22, 0, 6), 47)
+		configPopup:SetOpen(not configPopup.IsOpen)
+	end)
 
 	do
-		local envTbl = (typeof(getgenv) == "function" and getgenv()) or {}
-		local gOv = type(rawget(envTbl, "GlobalChatConfig")) == "table" and rawget(envTbl, "GlobalChatConfig") or {}
-		local bCfg = evenesce.GlobalChatConfig or {}
-		if gOv.Enabled ~= nil then
-			evenesce.GlobalChatEnabled = gOv.Enabled == true
-		elseif bCfg.Enabled ~= nil then
-			evenesce.GlobalChatEnabled = bCfg.Enabled == true
+		local env = getgenv and getgenv() or {}
+		local override = type(rawget(env, "GlobalChatConfig")) == "table" and rawget(env, "GlobalChatConfig") or {}
+		local base = Evenesce.GlobalChatConfig or {}
+
+		if override.Enabled ~= nil then
+			Evenesce.GlobalChatEnabled = override.Enabled == true
+		elseif base.Enabled ~= nil then
+			Evenesce.GlobalChatEnabled = base.Enabled == true
 		else
-			evenesce.GlobalChatEnabled = true
+			Evenesce.GlobalChatEnabled = true
 		end
 	end
 
-	chatSetToggle:SetVisual(evenesce.GlobalChatEnabled, true)
-	v147(chatSetRow.Instance, 48):Connect("MouseButton1Down", function()
-		evenesce.GlobalChatEnabled = not evenesce.GlobalChatEnabled
-		chatSetToggle:SetVisual(evenesce.GlobalChatEnabled)
-
-		if evenesce.GlobalChatEnabled and not window.GlobalChatObj then
-			window:GlobalChat({ Visible = true })
-		elseif window.GlobalChatObj then
-			window.GlobalChatObj:SetVisibility(evenesce.GlobalChatEnabled)
+	local chatSwitch = {
+		SetVisual = function(_, on, instant)
+			if window.ChatRow then
+				window.ChatRow:Show(on, instant)
+			end
 		end
-	end)
-
-	local keySetRow = v635(258, "key-round", "Menu Keybind")
-	local keyPill = v140({
-		Parent = keySetRow.Instance,
-		Anchor = Vector2.new(1, 0.5),
-		Pos = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.fromOffset(66, 22),
-		Color = "Element",
-		Round = 6,
-		Z = 47
-	})
-	local keyPillStroke = evenesce:Create("UIStroke", {
-		Parent = keyPill.Instance,
-		Color = evenesce.Theme.Line,
-		Thickness = 1
-	}):AddToTheme({ Color = "Line" })
-	local keyPillLbl = v142({
-		Parent = keyPill.Instance,
-		Text = "",
-		TextSize = 11,
-		Pos = UDim2.fromOffset(4, 0),
-		Size = UDim2.new(1, -8, 1, 0),
-		Align = Enum.TextXAlignment.Center,
-		Color = "DimText",
-		Truncate = true,
-		Z = 48
-	})
-
-	local ShortMenuKeys = {
-		RightShift = "RShift",
-		LeftShift = "LShift",
-		RightControl = "RCtrl",
-		LeftControl = "LCtrl",
-		RightAlt = "RAlt",
-		LeftAlt = "LAlt",
-		Insert = "Ins",
-		Delete = "Del",
-		Backspace = "Back",
-		Return = "Enter",
-		CapsLock = "Caps",
-		PageUp = "PgUp",
-		PageDown = "PgDn",
 	}
-
-	local function FormatMenuKey(kc)
-		if typeof(kc) ~= "EnumItem" then
-			return "None"
-		end
-		return ShortMenuKeys[kc.Name] or kc.Name
-	end
-
-	local listenMenuStamp = 0
-	local function SetListeningMenuKey(state)
-		evenesce.ListeningMenuKey = state == true
-		if evenesce.ListeningMenuKey then
-			listenMenuStamp = os.clock()
-			keyPillLbl.Instance.Text = "..."
-			keyPillLbl:ChangeItemTheme({ TextColor3 = "Text" })
-			keyPillStroke:ChangeItemTheme({ Color = "Accent" })
-			evenesce:Tween({ TextColor3 = evenesce.Theme.Text }, nil, keyPillLbl.Instance)
-			evenesce:Tween({ Color = evenesce.Theme.Accent }, nil, keyPillStroke.Instance)
-		else
-			keyPillLbl.Instance.Text = FormatMenuKey(evenesce.MenuKeybind)
-			keyPillLbl:ChangeItemTheme({ TextColor3 = "DimText" })
-			keyPillStroke:ChangeItemTheme({ Color = "Line" })
-			evenesce:Tween({ TextColor3 = evenesce.Theme.DimText }, nil, keyPillLbl.Instance)
-			evenesce:Tween({ Color = evenesce.Theme.Line }, nil, keyPillStroke.Instance)
-		end
-	end
-
-	local function RefreshMenuKeyLabel()
-		if not evenesce.ListeningMenuKey then
-			keyPillLbl.Instance.Text = FormatMenuKey(evenesce.MenuKeybind)
-		end
-	end
-
-	evenesce.RefreshMenuKeybind = RefreshMenuKeyLabel
-	keyPillLbl.Instance.Text = FormatMenuKey(evenesce.MenuKeybind)
-
-	v147(keySetRow.Instance, 49):Connect("MouseButton1Down", function()
-		SetListeningMenuKey(not evenesce.ListeningMenuKey)
-	end)
-
-	evenesce:Connect(v3.InputBegan, function(inp)
-		if not evenesce.ListeningMenuKey then
-			return
-		end
-		if os.clock() - listenMenuStamp < 0.08 then
-			return
-		end
-		if inp.UserInputType == Enum.UserInputType.Keyboard then
-			if inp.KeyCode ~= Enum.KeyCode.Escape and inp.KeyCode ~= Enum.KeyCode.Unknown then
-				evenesce.MenuKeybind = inp.KeyCode
-				evenesce.MenuKeybindCooldown = os.clock()
-			end
-			SetListeningMenuKey(false)
-		elseif inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.MouseButton2 then
-			if not evenesce:IsMouseOverFrame(keySetRow) then
-				SetListeningMenuKey(false)
-			end
-		end
-	end)
-
-	v633.OnState = function(isOpen)
-		if isOpen then
-			RefreshMenuKeyLabel()
-		elseif evenesce.ListeningMenuKey then
-			SetListeningMenuKey(false)
-		end
-	end
 
 	window.GlobalChat = function(selfWin, Params)
 		if window.GlobalChatObj then
@@ -5638,9 +5598,9 @@ evenesce.Window = function(p284, p285)
 				window.GlobalChatObj:Configure(Params.Url or "", Params.ApiKey or "")
 			end
 			if type(Params) == "table" and Params.Visible ~= nil then
-				evenesce.GlobalChatEnabled = Params.Visible == true
-				chatSetToggle:SetVisual(evenesce.GlobalChatEnabled, true)
-				window.GlobalChatObj:SetVisibility(evenesce.GlobalChatEnabled)
+				Evenesce.GlobalChatEnabled = Params.Visible == true
+				chatSwitch:SetVisual(Evenesce.GlobalChatEnabled, true)
+				window.GlobalChatObj:SetVisibility(Evenesce.GlobalChatEnabled)
 			end
 			return window.GlobalChatObj
 		end
@@ -5648,7 +5608,7 @@ evenesce.Window = function(p284, p285)
 		Params = Params or {}
 		local envTbl = (typeof(getgenv) == "function" and getgenv()) or {}
 		local gOv = type(rawget(envTbl, "GlobalChatConfig")) == "table" and rawget(envTbl, "GlobalChatConfig") or {}
-		local bCfg = evenesce.GlobalChatConfig or {}
+		local bCfg = Evenesce.GlobalChatConfig or {}
 
 		local _Url = tostring(Params.Url or Params.url or gOv.Url or bCfg.Url or "")
 		local _ApiKey = tostring(Params.ApiKey or Params.apiKey or gOv.ApiKey or bCfg.ApiKey or "")
@@ -5669,7 +5629,7 @@ evenesce.Window = function(p284, p285)
 			PollInterval = Params.PollInterval or gOv.PollInterval or bCfg.PollInterval or 2.5,
 			MaxMessages = Params.MaxMessages or gOv.MaxMessages or bCfg.MaxMessages or 80,
 			AutoConnect = Params.AutoConnect ~= nil and Params.AutoConnect or (gOv.AutoConnect ~= nil and gOv.AutoConnect or (bCfg.AutoConnect ~= false)),
-			Visible = Params.Visible ~= nil and (Params.Visible == true) or evenesce.GlobalChatEnabled,
+			Visible = Params.Visible ~= nil and (Params.Visible == true) or Evenesce.GlobalChatEnabled,
 			Connected = false,
 			Mode = "OFFLINE",
 			OnlineCount = 0,
@@ -5685,8 +5645,8 @@ evenesce.Window = function(p284, p285)
 			LastRenderedMeta = nil,
 			Items = {},
 		}
-		evenesce.GlobalChatEnabled = Chat.Visible
-		chatSetToggle:SetVisual(Chat.Visible, true)
+		Evenesce.GlobalChatEnabled = Chat.Visible
+		chatSwitch:SetVisual(Chat.Visible, true)
 
 		local DEFAULT_AVATAR = "rbxassetid://128193498106197"
 		local LocalUserId = (LocalPlayer and LocalPlayer.UserId) or 0
@@ -5843,16 +5803,16 @@ evenesce.Window = function(p284, p285)
 		local AvatarAssetCache, AvatarWaiters = {}, {}
 		local EmojiAssetCache, EmojiWaiters, EmojiQueue = {}, {}, {}
 		local ActiveEmojiWorkers = 0
-		local AvatarDir = evenesce.AssetsFolder .. "/ChatAvatars"
-		local EmojiDir = evenesce.AssetsFolder .. "/ChatEmojis"
+		local AvatarDir = Evenesce.AssetsFolder .. "/ChatAvatars"
+		local EmojiDir = Evenesce.AssetsFolder .. "/ChatEmojis"
 		local DirReady = false
 
 		local function EnsureChatDirs()
 			if DirReady then return true end
 			if typeof(isfolder) ~= "function" or typeof(makefolder) ~= "function" then return false end
 			pcall(function()
-				if not isfolder(evenesce.Directory) then makefolder(evenesce.Directory) end
-				if not isfolder(evenesce.AssetsFolder) then makefolder(evenesce.AssetsFolder) end
+				if not isfolder(Evenesce.Directory) then makefolder(Evenesce.Directory) end
+				if not isfolder(Evenesce.AssetsFolder) then makefolder(Evenesce.AssetsFolder) end
 				if not isfolder(AvatarDir) then makefolder(AvatarDir) end
 				if not isfolder(EmojiDir) then makefolder(EmojiDir) end
 				DirReady = true
@@ -6001,383 +5961,233 @@ evenesce.Window = function(p284, p285)
 			local bodyStr = nil
 			if bodyTbl ~= nil then
 				headers["Content-Type"] = "application/json"
-				bodyStr = v5:JSONEncode(bodyTbl)
+				bodyStr = HttpService:JSONEncode(bodyTbl)
 			end
 			local ok, res = pcall(req, { Url = base .. path, Method = method, Headers = headers, Body = bodyStr })
 			if not ok or type(res) ~= "table" then return false, 0, { error = "Network request failed." } end
 			local status = tonumber(res.StatusCode) or 0
 			local decoded = nil
 			if type(res.Body) == "string" and #res.Body > 0 then
-				local okD, data = pcall(v5.JSONDecode, v5, res.Body)
+				local okD, data = pcall(HttpService.JSONDecode, HttpService, res.Body)
 				if okD and type(data) == "table" then decoded = data end
 			end
 			return status >= 200 and status < 300, status, decoded or { error = "HTTP " .. tostring(status) }
 		end
 
-		-- Sleek Evenesce-native Global Chat Panel docked neatly left of MainFrame
 		local cItems = {}
-		local chatWidth = 316
+		local chatWidth = 290
 
-		cItems.Panel = v140({
-			Parent = evenesce.Holder.Instance,
-			Anchor = Vector2.new(0, 0),
-			Pos = UDim2.fromOffset(0, 0),
-			Size = UDim2.fromOffset(chatWidth, evenesce.WindowHeight),
+		cItems.Panel = Box({
+			Parent = items.Rig.Instance,
+			Anchor = Vector2.new(1, 0),
+			Pos = UDim2.fromOffset(-10, 0),
+			Size = UDim2.new(0, chatWidth, 1, 0),
 			Visible = false,
 			Clips = true,
 			Color = "Background",
-			Round = 15,
-			Z = 1
+			Round = 8,
+			Rim = true,
+			Z = 31
 		})
-		evenesce:Create("UIStroke", {
-			Parent = cItems.Panel.Instance,
-			Color = evenesce.Theme.Line,
-			Thickness = 1
-		}):AddToTheme({ Color = "Line" })
 
 		local function SyncChatAnchor()
-			local mf = items.MainFrame.Instance
-			local cp = cItems.Panel.Instance
-			if not mf or not cp then return end
-			local sc = math.max(evenesce:GetScreenScale(), 0.01)
-			local topLeftX = mf.AbsolutePosition.X / sc
-			local topLeftY = mf.AbsolutePosition.Y / sc
-			local mfW = mf.AbsoluteSize.X / sc
-			local h = mf.AbsoluteSize.Y / sc
-			if h <= 10 then h = evenesce.WindowHeight end
-			local gap = 12
-			local edge = 8
-			local minWidth = 220
-			local screenW = evenesce.Holder.Instance.AbsoluteSize.X / sc
-			local leftRoom = topLeftX - gap - edge
-			local rightRoom = screenW - (topLeftX + mfW + gap + edge)
-			local x, w
-			if leftRoom >= chatWidth then
-				w = chatWidth
-				x = topLeftX - gap - w
-			elseif rightRoom >= chatWidth then
-				w = chatWidth
-				x = topLeftX + mfW + gap
-			elseif leftRoom >= rightRoom then
-				w = math.max(minWidth, leftRoom)
-				x = math.max(edge, topLeftX - gap - w)
+			local rig = items.Rig.Instance
+			local panel = cItems.Panel.Instance
+			local scale = math.max(Evenesce:GetScreenScale(), 0.01)
+			local left = rig.AbsolutePosition.X / scale - 18
+			local right = (Evenesce.Holder.Instance.AbsoluteSize.X - rig.AbsolutePosition.X - rig.AbsoluteSize.X) / scale - 18
+			local onLeft = left >= chatWidth or right < chatWidth and left >= right
+			local room = math.floor(onLeft and left or right)
+			local narrow = room < 220
+
+			if narrow then
+				panel.AnchorPoint = Vector2.new(1, 1)
+				panel.Position = UDim2.new(1, -8, 1, -8)
+				panel.Size = UDim2.new(0, math.min(340, window.Width - SIDE - 16), 1, -TOP - 4)
 			else
-				w = math.max(minWidth, rightRoom)
-				x = math.min(topLeftX + mfW + gap, math.max(edge, screenW - edge - w))
+				panel.AnchorPoint = Vector2.new(onLeft and 1 or 0, 0)
+				panel.Position = onLeft and UDim2.fromOffset(-10, 0) or UDim2.new(1, 10, 0, 0)
+				panel.Size = UDim2.new(0, math.min(room, chatWidth), 1, 0)
 			end
-			cp.Position = UDim2.fromOffset(x, topLeftY)
-			cp.Size = UDim2.fromOffset(w, h)
+
+			narrow = narrow and Chat.Visible == true
+
+			if window.ChatNarrow ~= narrow then
+				window.ChatNarrow = narrow
+				Chat.Unfolded = false
+				window:FitTools()
+
+				if Chat.SyncWindowState then
+					Chat:SyncWindowState(true)
+				end
+			end
 		end
 
 		SyncChatAnchor()
-		evenesce:Connect(items.MainFrame.Instance:GetPropertyChangedSignal("Position"), SyncChatAnchor)
-		evenesce:Connect(items.MainFrame.Instance:GetPropertyChangedSignal("AbsolutePosition"), SyncChatAnchor)
-		evenesce:Connect(items.MainFrame.Instance:GetPropertyChangedSignal("AbsoluteSize"), SyncChatAnchor)
-		evenesce:Connect(evenesce.Holder.Instance:GetPropertyChangedSignal("AbsoluteSize"), SyncChatAnchor)
+		Evenesce:Connect(items.Rig.Instance:GetPropertyChangedSignal("AbsolutePosition"), SyncChatAnchor)
+		Evenesce:Connect(items.Rig.Instance:GetPropertyChangedSignal("AbsoluteSize"), SyncChatAnchor)
+		Evenesce:Connect(Evenesce.Holder.Instance:GetPropertyChangedSignal("AbsoluteSize"), SyncChatAnchor)
 
-		-- Header
-		cItems.Header = v140({
+		cItems.Title = Label({
 			Parent = cItems.Panel.Instance,
-			Size = UDim2.new(1, 0, 0, 52),
-			Color = "Sidebar",
-			Round = 15,
-			Z = 2
+			Text = Chat.Name,
+			TextSize = 16,
+			Strong = true,
+			Pos = UDim2.fromOffset(18, 12),
+			Size = UDim2.new(1, -116, 0, 22),
+			Truncate = true,
+			Z = 33
 		})
-		v140({
-			Parent = cItems.Header.Instance,
-			Anchor = Vector2.new(0, 1),
-			Pos = UDim2.new(0, 0, 1, 0),
-			Size = UDim2.new(1, 0, 0, 16),
-			Color = "Sidebar",
-			Z = 2
+		cItems.StatusDot = Box({
+			Parent = cItems.Panel.Instance,
+			Pos = UDim2.fromOffset(18, 42),
+			Size = UDim2.fromOffset(6, 6),
+			RawColor = Evenesce.Theme.DimText,
+			Round = true,
+			Z = 34
 		})
-		v140({
-			Parent = cItems.Header.Instance,
-			Anchor = Vector2.new(0, 1),
-			Pos = UDim2.new(0, 0, 1, 0),
+		cItems.OnlineText = Digits({
+			Parent = cItems.Panel.Instance,
+			Text = "Offline",
+			TextSize = 13,
+			Pos = UDim2.fromOffset(30, 35),
+			Height = 18,
+			Color = "DimText",
+			Z = 34
+		})
+
+		local syncHit = TextLink({
+			Parent = cItems.Panel.Instance,
+			Text = "Reconnect",
+			TextSize = 13,
+			Anchor = Vector2.new(1, 0),
+			Pos = UDim2.new(1, -18, 0, 13),
+			Z = 35
+		})
+
+		Box({
+			Parent = cItems.Panel.Instance,
+			Pos = UDim2.fromOffset(0, 62),
 			Size = UDim2.new(1, 0, 0, 1),
 			Color = "Line",
-			Z = 3
+			Z = 33
 		})
-
-		local badgeBox = evenesce:Create("Frame", {
-			Parent = cItems.Header.Instance,
-			Name = "\0",
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 12, 0.5, 0),
-			Size = UDim2.fromOffset(30, 30),
-			BackgroundColor3 = evenesce.Theme.Accent,
-			BackgroundTransparency = 0.85,
-			ZIndex = 3,
-			BorderSizePixel = 0
-		}):AddToTheme({ BackgroundColor3 = "Accent" })
-		v139(badgeBox, 8)
-		evenesce:Create("UIStroke", {
-			Parent = badgeBox.Instance,
-			Color = evenesce.Theme.Accent,
-			Transparency = 0.65,
-			Thickness = 1
-		}):AddToTheme({ Color = "Accent" })
-		v145({
-			Parent = badgeBox.Instance,
-			Icon = "83881670383280",
-			Anchor = Vector2.new(0.5, 0.5),
-			Pos = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(15, 15),
-			Color = "Accent",
-			Z = 4
-		})
-
-		cItems.Title = v142({
-			Parent = cItems.Header.Instance,
-			Text = Chat.Name,
-			TextSize = 15,
-			Pos = UDim2.fromOffset(50, 10),
-			Size = UDim2.new(1, -104, 0, 17),
-			Truncate = true,
-			Z = 3
-		})
-		cItems.Title.Instance.FontFace = evenesce.TitleFont
-
-		local statusRow = v140({
-			Parent = cItems.Header.Instance,
-			Transparency = 1,
-			Pos = UDim2.fromOffset(50, 28),
-			Size = UDim2.new(1, -104, 0, 14),
-			Z = 3
-		})
-		cItems.StatusDot = v140({
-			Parent = statusRow.Instance,
-			Anchor = Vector2.new(0, 0.5),
-			Pos = UDim2.new(0, 0, 0.5, 0),
-			Size = UDim2.fromOffset(6, 6),
-			RawColor = evenesce.Theme.DimText,
-			Round = true,
-			Z = 4
-		})
-		cItems.OnlineText = v142({
-			Parent = statusRow.Instance,
-			Text = "Offline",
-			TextSize = 12,
-			Pos = UDim2.fromOffset(11, 0),
-			Size = UDim2.new(1, -11, 1, 0),
-			Color = "DimText",
-			Z = 4
-		})
-
-		local syncBtn = v140({
-			Parent = cItems.Header.Instance,
-			Anchor = Vector2.new(1, 0.5),
-			Pos = UDim2.new(1, -12, 0.5, 0),
-			Size = UDim2.fromOffset(30, 30),
-			Color = "Element",
-			Round = 8,
-			Z = 3
-		})
-		local syncStroke = evenesce:Create("UIStroke", {
-			Parent = syncBtn.Instance,
-			Color = evenesce.Theme.Line,
-			Thickness = 1
-		}):AddToTheme({ Color = "Line" })
-		local syncIcon = v145({
-			Parent = syncBtn.Instance,
-			Icon = "138133190015277",
-			Anchor = Vector2.new(0.5, 0.5),
-			Pos = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(14, 14),
-			Color = "DimText",
-			Z = 4
-		})
-		local syncHit = v147(syncBtn.Instance, 5)
-		syncHit:OnHover(function()
-			evenesce:Tween({ BackgroundColor3 = evenesce.Theme.Selected }, nil, syncBtn.Instance)
-			evenesce:Tween({ ImageColor3 = evenesce.Theme.Text }, nil, syncIcon.Instance)
-			evenesce:Tween({ Color = evenesce.Theme.Accent }, nil, syncStroke.Instance)
-		end, function()
-			evenesce:Tween({ BackgroundColor3 = evenesce.Theme.Element }, nil, syncBtn.Instance)
-			evenesce:Tween({ ImageColor3 = evenesce.Theme.DimText }, nil, syncIcon.Instance)
-			evenesce:Tween({ Color = evenesce.Theme.Line }, nil, syncStroke.Instance)
-		end)
-
-		-- Message Scroller
-		cItems.Messages = v150({
+		cItems.Messages = Scroll({
 			Parent = cItems.Panel.Instance,
-			Pos = UDim2.fromOffset(0, 52),
+			Pos = UDim2.fromOffset(0, 63),
 			Size = UDim2.new(1, 0, 1, -112),
 			AutoCanvas = true,
-			Z = 2
+			Bar = 2,
+			Z = 32
 		})
-		cItems.Messages.Instance.ScrollBarThickness = 3
-		cItems.Messages.Instance.ScrollBarImageTransparency = 0.35
-		cItems.Messages.Instance.ScrollBarImageColor3 = evenesce.Theme.Accent
-		cItems.Messages:AddToTheme({ ScrollBarImageColor3 = "Accent" })
-
-		evenesce:Create("UIPadding", {
+		Evenesce:Create("UIPadding", {
 			Parent = cItems.Messages.Instance,
-			PaddingTop = UDim.new(0, 8),
-			PaddingBottom = UDim.new(0, 8),
-			PaddingLeft = UDim.new(0, 10),
-			PaddingRight = UDim.new(0, 14)
+			PaddingTop = UDim.new(0, 12),
+			PaddingBottom = UDim.new(0, 12),
+			PaddingLeft = UDim.new(0, 18),
+			PaddingRight = UDim.new(0, 18)
 		})
-		local msgLayout = evenesce:Create("UIListLayout", {
+
+		local msgLayout = Evenesce:Create("UIListLayout", {
 			Parent = cItems.Messages.Instance,
 			Padding = UDim.new(0, 2),
 			SortOrder = Enum.SortOrder.LayoutOrder
 		})
-		cItems.MessagesLayout = msgLayout
 
-		cItems.EmptyWrap = v140({
+		cItems.MessagesLayout = msgLayout
+		cItems.EmptyWrap = Box({
 			Parent = cItems.Panel.Instance,
 			Anchor = Vector2.new(0.5, 0.5),
-			Pos = UDim2.new(0.5, 0, 0.5, -4),
-			Size = UDim2.fromOffset(250, 74),
-			Transparency = 1,
-			Z = 3
-		})
-		local emptyBox = evenesce:Create("Frame", {
-			Parent = cItems.EmptyWrap.Instance,
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 0),
-			Size = UDim2.fromOffset(36, 36),
-			BackgroundColor3 = evenesce.Theme.Accent,
-			BackgroundTransparency = 0.86,
-			ZIndex = 3,
-			BorderSizePixel = 0
-		}):AddToTheme({ BackgroundColor3 = "Accent" })
-		v139(emptyBox, 10)
-		v145({
-			Parent = emptyBox.Instance,
-			Icon = "83881670383280",
-			Anchor = Vector2.new(0.5, 0.5),
 			Pos = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(18, 18),
-			Color = "Accent",
-			Z = 4
+			Size = UDim2.new(1, -60, 0, 60),
+			Transparency = 1,
+			Z = 33
 		})
-		cItems.EmptyState = v142({
+		cItems.EmptyState = Label({
 			Parent = cItems.EmptyWrap.Instance,
-			Text = "Connecting to Global Chat...",
-			TextSize = 13,
-			Pos = UDim2.fromOffset(0, 44),
-			Size = UDim2.new(1, 0, 0, 30),
+			Text = "Connecting",
+			TextSize = 14,
+			Size = UDim2.fromScale(1, 1),
 			Color = "DimText",
 			Align = Enum.TextXAlignment.Center,
 			Wrapped = true,
-			Z = 4
+			Z = 34
 		})
 
-		-- Emoji Picker Popup
 		local EmojiPickerOpen = false
 		local EmojiAssetsHydrated = false
 		local EmojiCells = {}
 
-		cItems.EmojiPanel = v140({
+		cItems.EmojiPanel = Box({
 			Parent = cItems.Panel.Instance,
 			Anchor = Vector2.new(1, 1),
-			Pos = UDim2.new(1, -12, 1, -66),
-			Size = UDim2.fromOffset(256, 210),
+			Pos = UDim2.new(1, -12, 1, -58),
+			Size = UDim2.fromOffset(254, 196),
 			Visible = false,
 			Clips = true,
 			Color = "Section",
-			Round = 10,
-			Z = 20
+			Round = 6,
+			Rim = true,
+			Z = 50
 		})
-		evenesce:Create("UIStroke", {
-			Parent = cItems.EmojiPanel.Instance,
-			Color = evenesce.Theme.Line,
-			Thickness = 1
-		}):AddToTheme({ Color = "Line" })
 
-		local emojiGrid = evenesce:Create("ScrollingFrame", {
+		local emojiGrid = Scroll({
 			Parent = cItems.EmojiPanel.Instance,
-			Name = "\0",
-			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(6, 6),
+			Pos = UDim2.fromOffset(6, 6),
 			Size = UDim2.new(1, -12, 1, -12),
-			AutomaticCanvasSize = Enum.AutomaticSize.Y,
-			CanvasSize = UDim2.new(0, 0, 0, 0),
-			ScrollBarThickness = 2,
-			ScrollBarImageColor3 = evenesce.Theme.Accent,
-			ZIndex = 21,
-			BorderSizePixel = 0
-		}):AddToTheme({ ScrollBarImageColor3 = "Accent" })
-		evenesce:Create("UIGridLayout", {
+			AutoCanvas = true,
+			Bar = 2,
+			Z = 51
+		})
+
+		Evenesce:Create("UIGridLayout", {
 			Parent = emojiGrid.Instance,
 			CellSize = UDim2.fromOffset(36, 34),
 			CellPadding = UDim2.fromOffset(4, 4),
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder
 		})
-
-		-- Bottom Composer Bar
-		local composer = v140({
+		Box({
 			Parent = cItems.Panel.Instance,
-			Anchor = Vector2.new(0, 1),
-			Pos = UDim2.new(0, 0, 1, 0),
-			Size = UDim2.new(1, 0, 0, 60),
-			Color = "Sidebar",
-			Round = 15,
-			Z = 3
-		})
-		v140({
-			Parent = composer.Instance,
-			Size = UDim2.new(1, 0, 0, 16),
-			Color = "Sidebar",
-			Z = 3
-		})
-		v140({
-			Parent = composer.Instance,
+			Pos = UDim2.new(0, 0, 1, -49),
 			Size = UDim2.new(1, 0, 0, 1),
 			Color = "Line",
-			Z = 4
+			Z = 33
 		})
-
-		cItems.InputBox = v140({
-			Parent = composer.Instance,
-			Anchor = Vector2.new(0, 0.5),
-			Pos = UDim2.new(0, 10, 0.5, 0),
-			Size = UDim2.new(1, -20, 0, 40),
-			Clips = true,
-			Color = "Section",
-			Round = 10,
-			Z = 4
-		})
-		cItems.InputStroke = evenesce:Create("UIStroke", {
-			Parent = cItems.InputBox.Instance,
-			Color = evenesce.Theme.Line,
-			Thickness = 1
-		}):AddToTheme({ Color = "Line" })
-
-		cItems.Input = v148({
-			Parent = cItems.InputBox.Instance,
-			Placeholder = "Message...",
-			TextSize = 13,
-			Pos = UDim2.fromOffset(12, 0),
-			Size = UDim2.new(1, -126, 1, 0),
-			Z = 5
-		})
-		cItems.Input.Instance.ClipsDescendants = true
-
-		local emojiBtn = v140({
-			Parent = cItems.InputBox.Instance,
-			Anchor = Vector2.new(1, 0.5),
-			Pos = UDim2.new(1, -82, 0.5, 0),
-			Size = UDim2.fromOffset(28, 28),
+		cItems.InputBox = Box({
+			Parent = cItems.Panel.Instance,
 			Transparency = 1,
-			Color = "Element",
-			Round = 7,
-			Z = 5
+			Pos = UDim2.new(0, 18, 1, -48),
+			Size = UDim2.new(1, -116, 0, 48),
+			Z = 34
 		})
-		local emojiIcon = v145({
-			Parent = emojiBtn.Instance,
-			Icon = "105880397565283",
-			Anchor = Vector2.new(0.5, 0.5),
-			Pos = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(15, 15),
-			Color = "DimText",
-			Z = 6
+		cItems.Input = Input({
+			Parent = cItems.InputBox.Instance,
+			Placeholder = "Say something",
+			TextSize = 14,
+			Size = UDim2.fromScale(1, 1),
+			Z = 35
 		})
-		local emojiHit = v147(emojiBtn.Instance, 7)
+
+		local emojiBtn = IconButton({
+			Parent = cItems.Panel.Instance,
+			Icon = "smile",
+			Anchor = Vector2.new(1, 0.5),
+			Pos = UDim2.new(1, -66, 1, -24),
+			Size = UDim2.fromOffset(18, 18),
+			Tip = "Emojis",
+			Z = 37
+		})
+		local sendHit = TextLink({
+			Parent = cItems.Panel.Instance,
+			Text = "Send",
+			TextSize = 14,
+			Strong = true,
+			Color = "Accent",
+			Anchor = Vector2.new(1, 0.5),
+			Pos = UDim2.new(1, -18, 1, -24),
+			Z = 37
+		})
 
 		local function SetEmojiPickerOpen(state)
 			EmojiPickerOpen = state == true
@@ -6388,52 +6198,42 @@ evenesce.Window = function(p284, p285)
 					ApplyTwemojiAsync(cell.img.Instance, cell.fb.Instance, cell.entry.code)
 				end
 			end
-			evenesce:Tween({ BackgroundTransparency = EmojiPickerOpen and 0 or 1 }, nil, emojiBtn.Instance)
-			evenesce:Tween({ ImageColor3 = EmojiPickerOpen and evenesce.Theme.Accent or evenesce.Theme.DimText }, nil, emojiIcon.Instance)
+			emojiBtn:Light(EmojiPickerOpen)
 		end
 
 		for idx, entry in ipairs(EmojiCatalog) do
-			local eb = evenesce:Create("TextButton", {
+			local eb = Evenesce:Create("TextButton", {
 				Parent = emojiGrid.Instance,
-				Name = "\0",
 				Text = "",
 				AutoButtonColor = false,
 				LayoutOrder = idx,
-				BackgroundColor3 = evenesce.Theme.Element,
 				BackgroundTransparency = 1,
-				ZIndex = 22,
+				ZIndex = 52,
 				BorderSizePixel = 0
-			}):AddToTheme({ BackgroundColor3 = "Element" })
-			v139(eb, 7)
-			local eImg = evenesce:Create("ImageLabel", {
+			}):AddToTheme({ BackgroundColor3 = "Selected" })
+			Corner(eb, 5)
+			local eImg = Evenesce:Create("ImageLabel", {
 				Parent = eb.Instance,
-				Name = "\0",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
 				Size = UDim2.fromOffset(20, 20),
 				Visible = false,
 				BackgroundTransparency = 1,
-				ZIndex = 23,
+				ZIndex = 53,
 				BorderSizePixel = 0
 			})
-			local eFb = evenesce:Create("TextLabel", {
+			local eFb = Label({
 				Parent = eb.Instance,
-				Name = "\0",
-				FontFace = evenesce.Font,
-				TextSize = 16,
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(1, 1),
 				Text = entry.char,
-				TextColor3 = evenesce.Theme.Text,
-				BackgroundTransparency = 1,
-				ZIndex = 23,
-				BorderSizePixel = 0
-			}):AddToTheme({ TextColor3 = "Text" })
+				TextSize = 17,
+				Size = UDim2.fromScale(1, 1),
+				Align = Enum.TextXAlignment.Center,
+				Z = 53
+			})
 			eb:OnHover(function()
-				evenesce:Tween({ BackgroundTransparency = 0 }, nil, eb.Instance)
+				Evenesce:Tween({ BackgroundTransparency = 0.3 }, nil, eb.Instance)
 			end, function()
-				evenesce:Tween({ BackgroundTransparency = 1 }, nil, eb.Instance)
+				Evenesce:Tween({ BackgroundTransparency = 1 }, nil, eb.Instance)
 			end)
 			eb:Connect("MouseButton1Down", function()
 				local cur = cItems.Input.Instance.Text or ""
@@ -6445,73 +6245,15 @@ evenesce.Window = function(p284, p285)
 			EmojiCells[idx] = { entry = entry, img = eImg, fb = eFb }
 		end
 
-		emojiHit:Connect("MouseButton1Down", function()
+		emojiBtn:Connect("MouseButton1Down", function()
 			SetEmojiPickerOpen(not EmojiPickerOpen)
 		end)
-		evenesce:Connect(v3.InputBegan, function(inp)
-			if not EmojiPickerOpen then return end
-			if inp.UserInputType ~= Enum.UserInputType.MouseButton1 and inp.UserInputType ~= Enum.UserInputType.Touch then return end
-			if evenesce:IsMouseOverFrame(cItems.EmojiPanel) or evenesce:IsMouseOverFrame(emojiBtn) then return end
+		Evenesce:Connect(UserInput.InputBegan, function(inp)
+			if not EmojiPickerOpen or not Pressed(inp) then return end
+			if Evenesce:IsMouseOverFrame(cItems.EmojiPanel) or Evenesce:IsMouseOverFrame(emojiBtn) then return end
 			SetEmojiPickerOpen(false)
 		end)
-
-		local sendBtn = v140({
-			Parent = cItems.InputBox.Instance,
-			Anchor = Vector2.new(1, 0.5),
-			Pos = UDim2.new(1, -5, 0.5, 0),
-			Size = UDim2.fromOffset(72, 30),
-			Color = "Accent",
-			Round = 7,
-			Z = 5
-		})
-		local sendContent = v140({
-			Parent = sendBtn.Instance,
-			Transparency = 1,
-			Size = UDim2.fromScale(1, 1),
-			Z = 6
-		})
-		evenesce:Create("UIListLayout", {
-			Parent = sendContent.Instance,
-			FillDirection = Enum.FillDirection.Horizontal,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Padding = UDim.new(0, 5),
-			SortOrder = Enum.SortOrder.LayoutOrder
-		})
-		local sendIco = v145({
-			Parent = sendContent.Instance,
-			Icon = "127751956873796",
-			Size = UDim2.fromOffset(13, 13),
-			Color = "Text",
-			Z = 6
-		})
-		sendIco.Instance.LayoutOrder = 1
-		local sendLbl = v142({
-			Parent = sendContent.Instance,
-			Text = "Send",
-			TextSize = 12,
-			Size = UDim2.fromOffset(0, 16),
-			Align = Enum.TextXAlignment.Center,
-			YAlign = Enum.TextYAlignment.Center,
-			Color = "Text",
-			Z = 6
-		})
-		sendLbl.Instance.AutomaticSize = Enum.AutomaticSize.X
-		sendLbl.Instance.LayoutOrder = 2
-		local sendHit = v147(sendBtn.Instance, 7)
-		sendHit:OnHover(function()
-			evenesce:Tween({ BackgroundTransparency = 0.16 }, nil, sendBtn.Instance)
-		end, function()
-			evenesce:Tween({ BackgroundTransparency = 0 }, nil, sendBtn.Instance)
-		end)
-
-		cItems.Input:Connect("Focused", function()
-			cItems.InputStroke:ChangeItemTheme({ Color = "Accent" })
-			evenesce:Tween({ Color = evenesce.Theme.Accent }, nil, cItems.InputStroke.Instance)
-		end)
 		cItems.Input:Connect("FocusLost", function(enter)
-			cItems.InputStroke:ChangeItemTheme({ Color = "Line" })
-			evenesce:Tween({ Color = evenesce.Theme.Line }, nil, cItems.InputStroke.Instance)
 			if enter then
 				SetEmojiPickerOpen(false)
 				local txt = cItems.Input.Instance.Text
@@ -6520,7 +6262,7 @@ evenesce.Window = function(p284, p285)
 				end
 			end
 		end)
-		evenesce:Connect(cItems.Input.Instance:GetPropertyChangedSignal("Text"), function()
+		Evenesce:Connect(cItems.Input.Instance:GetPropertyChangedSignal("Text"), function()
 			local cur = cItems.Input.Instance.Text
 			if #cur > 240 then
 				cItems.Input.Instance.Text = string.sub(cur, 1, 240)
@@ -6536,7 +6278,7 @@ evenesce.Window = function(p284, p285)
 				if instant then
 					scroller.CanvasPosition = Vector2.new(0, targetY)
 				else
-					evenesce:Tween({ CanvasPosition = Vector2.new(0, targetY) }, TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), scroller)
+					Evenesce:Tween({ CanvasPosition = Vector2.new(0, targetY) }, TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), scroller)
 				end
 			end)
 		end
@@ -6562,12 +6304,12 @@ evenesce.Window = function(p284, p285)
 
 		local function SetStatus(mode, dotCol, emptyHint)
 			Chat.Mode = mode
-			evenesce:Tween({ BackgroundColor3 = dotCol }, nil, cItems.StatusDot.Instance)
+			Evenesce:Tween({ BackgroundColor3 = dotCol }, nil, cItems.StatusDot.Instance)
 			local isLive = (mode == "LIVE" or mode == "POLL")
-			cItems.OnlineText:ChangeItemTheme({ TextColor3 = isLive and "Text" or "DimText" })
-			cItems.OnlineText.Instance.TextColor3 = isLive and evenesce.Theme.Text or evenesce.Theme.DimText
+			syncHit.Instance.Visible = not isLive and mode ~= "SYNCING"
+			cItems.OnlineText:Tint(isLive and "Text" or "DimText", true)
 			if not isLive then
-				cItems.OnlineText.Instance.Text = (mode == "SETUP" and "Not configured" or mode == "RETRY" and "Reconnecting..." or mode == "SYNCING" and "Connecting..." or "Offline")
+				cItems.OnlineText:Set(mode == "SETUP" and "Not configured" or mode == "RETRY" and "Reconnecting" or mode == "SYNCING" and "Connecting" or "Offline")
 			end
 			if emptyHint and #Chat.RenderedRows == 0 then
 				cItems.EmptyState.Instance.Text = emptyHint
@@ -6577,48 +6319,53 @@ evenesce.Window = function(p284, p285)
 		function Chat:SetOnlineCount(count)
 			Chat.OnlineCount = math.max(0, tonumber(count) or 0)
 			if Chat.Mode == "LIVE" or Chat.Mode == "POLL" then
-				cItems.OnlineText.Instance.Text = tostring(Chat.OnlineCount) .. " online"
+				cItems.OnlineText:Set(Chat.OnlineCount .. " online")
 			end
+		end
+
+		local function KeepNewest()
+			while #Chat.RenderedRows > Chat.MaxMessages do
+				local old = table.remove(Chat.RenderedRows, 1)
+				if old and old.Instance and old.Instance.Parent then old.Instance:Destroy() end
+			end
+		end
+		local function NewRow(order, top)
+			local row = Box({
+				Parent = cItems.Messages.Instance,
+				Transparency = 1,
+				Size = UDim2.new(1, 0, 0, 0),
+				Order = order,
+				Z = 33
+			})
+			row.Instance.AutomaticSize = Enum.AutomaticSize.Y
+			if top then
+				Evenesce:Create("UIPadding", { Parent = row.Instance, PaddingTop = UDim.new(0, top) })
+			end
+			return row
+		end
+		local function Body(parent, text, x, y, color)
+			local label = Label({
+				Parent = parent,
+				Text = text,
+				TextSize = 14,
+				Pos = UDim2.fromOffset(x, y),
+				Size = UDim2.new(1, -x, 0, 0),
+				Auto = Enum.AutomaticSize.Y,
+				Wrapped = true,
+				Color = color,
+				YAlign = Enum.TextYAlignment.Top,
+				Z = 34
+			})
+			label.Instance.LineHeight = 1.1
+			return label
 		end
 
 		local function RenderSystemNotice(noticeTxt)
 			if type(noticeTxt) ~= "string" or noticeTxt == "" then return end
 			cItems.EmptyWrap.Instance.Visible = false
 			Chat.LastRenderedMeta = nil
-			local row = evenesce:Create("Frame", {
-				Parent = cItems.Messages.Instance,
-				Name = "\0",
-				Size = UDim2.new(1, 0, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				LayoutOrder = (Chat.LastMessageId > 0 and Chat.LastMessageId + 1) or (#Chat.RenderedRows + 1),
-				BackgroundTransparency = 1,
-				ZIndex = 3,
-				BorderSizePixel = 0
-			})
-			local pill = v140({
-				Parent = row.Instance,
-				Size = UDim2.new(1, 0, 0, 0),
-				Color = "Section",
-				Round = 8,
-				Z = 3
-			})
-			pill.Instance.AutomaticSize = Enum.AutomaticSize.Y
-			evenesce:Create("UIPadding", {
-				Parent = pill.Instance,
-				PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6),
-				PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)
-			})
-			local lbl = v142({
-				Parent = pill.Instance,
-				Text = noticeTxt,
-				TextSize = 12,
-				Size = UDim2.new(1, 0, 0, 0),
-				Color = "DimText",
-				Align = Enum.TextXAlignment.Center,
-				Wrapped = true,
-				Z = 4
-			})
-			lbl.Instance.AutomaticSize = Enum.AutomaticSize.Y
+			local row = NewRow((Chat.LastMessageId > 0 and Chat.LastMessageId + 1) or (#Chat.RenderedRows + 1), 8)
+			Body(row.Instance, noticeTxt, 0, 0, "DimText").Instance.TextXAlignment = Enum.TextXAlignment.Center
 			table.insert(Chat.RenderedRows, row)
 			ScrollToBottom(false)
 		end
@@ -6644,8 +6391,7 @@ evenesce.Window = function(p284, p285)
 			local msgClientId = tostring(Msg.clientId or "")
 			local msgUserId = tonumber(Msg.userId) or 0
 			local msgRole = tostring(Msg.role or "")
-			local msgRoleCol = ParseHexColor(Msg.roleColor, evenesce.Theme.Accent)
-			local isAnnouncement = Msg.isAnnouncement == true
+			local msgRoleCol = ParseHexColor(Msg.roleColor, Evenesce.Theme.Accent)
 			local createdAtMs = tonumber(Msg.createdAt) or (os.time() * 1000)
 
 			local isSelf = (msgClientId ~= "" and msgClientId == ClientId)
@@ -6658,227 +6404,164 @@ evenesce.Window = function(p284, p285)
 				or (msgClientId ~= "" and msgClientId)
 				or (msgUserId > 0 and ("rbx:" .. tostring(msgUserId)))
 				or senderUser
+			local order = msgId or (#Chat.RenderedRows + 1)
 
-			if isAnnouncement then
+			if Msg.isAnnouncement == true then
 				Chat.LastRenderedMeta = nil
-				local row = evenesce:Create("Frame", {
-					Parent = scroller, Name = "\0", BackgroundTransparency = 1,
-					Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-					LayoutOrder = msgId or (#Chat.RenderedRows + 1), ZIndex = 3, BorderSizePixel = 0
+				local row = NewRow(order, 10)
+				Label({
+					Parent = row.Instance,
+					Text = "Announcement from " .. senderDisplay,
+					TextSize = 13,
+					Strong = true,
+					Size = UDim2.new(1, -44, 0, 18),
+					Color = "Accent",
+					Truncate = true,
+					Z = 34
 				})
-				evenesce:Create("UIPadding", { Parent = row.Instance, PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5) })
-				local banner = v140({
-					Parent = row.Instance, Size = UDim2.new(1, 0, 0, 0),
-					Clips = true, Color = "Section", Round = 10, Z = 3
+				Label({
+					Parent = row.Instance,
+					Text = FormatTimestamp(createdAtMs),
+					TextSize = 12,
+					Anchor = Vector2.new(1, 0),
+					Pos = UDim2.fromScale(1, 0),
+					Size = UDim2.fromOffset(40, 18),
+					Align = Enum.TextXAlignment.Right,
+					Color = "DimText",
+					Z = 34
 				})
-				banner.Instance.AutomaticSize = Enum.AutomaticSize.Y
-				evenesce:Create("UIStroke", { Parent = banner.Instance, Color = evenesce.Theme.Accent, Transparency = 0.55, Thickness = 1 }):AddToTheme({ Color = "Accent" })
-				v140({ Parent = banner.Instance, Pos = UDim2.fromOffset(4, 7), Size = UDim2.new(0, 3, 1, -14), Color = "Accent", Round = true, Z = 4 })
-
-				local body = v140({ Parent = banner.Instance, Transparency = 1, Size = UDim2.new(1, 0, 0, 0), Z = 4 })
-				body.Instance.AutomaticSize = Enum.AutomaticSize.Y
-				evenesce:Create("UIPadding", {
-					Parent = body.Instance,
-					PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8),
-					PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 10)
-				})
-
-				local meta = v140({ Parent = body.Instance, Transparency = 1, Size = UDim2.new(1, 0, 0, 16), Z = 5 })
-				local annLeft = v140({ Parent = meta.Instance, Transparency = 1, Clips = true, Size = UDim2.new(1, -46, 1, 0), Z = 5 })
-				evenesce:Create("UIListLayout", {
-					Parent = annLeft.Instance, FillDirection = Enum.FillDirection.Horizontal,
-					VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6),
-					SortOrder = Enum.SortOrder.LayoutOrder
-				})
-				local tag = evenesce:Create("TextLabel", {
-					Parent = annLeft.Instance, Name = "\0", FontFace = evenesce.TitleFont, TextSize = 10,
-					Text = "ANNOUNCEMENT", TextColor3 = evenesce.Theme.Accent, BackgroundColor3 = evenesce.Theme.Accent,
-					BackgroundTransparency = 0.84, Size = UDim2.fromOffset(0, 15), AutomaticSize = Enum.AutomaticSize.X,
-					LayoutOrder = 1, ZIndex = 5, BorderSizePixel = 0
-				}):AddToTheme({ TextColor3 = "Accent", BackgroundColor3 = "Accent" })
-				v139(tag, 4)
-				evenesce:Create("UIPadding", { Parent = tag.Instance, PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) })
-				local annSender = v142({
-					Parent = annLeft.Instance, Text = senderDisplay, TextSize = 12,
-					Size = UDim2.fromOffset(0, 16), Truncate = true, Z = 5
-				})
-				annSender.Instance.AutomaticSize = Enum.AutomaticSize.X
-				annSender.Instance.LayoutOrder = 2
-				evenesce:Create("UISizeConstraint", { Parent = annSender.Instance, MaxSize = Vector2.new(115, 16) })
-				v142({
-					Parent = meta.Instance, Text = FormatTimestamp(createdAtMs), TextSize = 11,
-					Pos = UDim2.new(1, -42, 0, 0), Size = UDim2.fromOffset(42, 16),
-					Align = Enum.TextXAlignment.Right, Color = "DimText", Z = 5
-				})
-
-				local msgLbl = v142({
-					Parent = body.Instance, Text = content, TextSize = 13,
-					Pos = UDim2.fromOffset(0, 20), Size = UDim2.new(1, 0, 0, 0),
-					Wrapped = true, YAlign = Enum.TextYAlignment.Top, Z = 5
-				})
-				msgLbl.Instance.AutomaticSize = Enum.AutomaticSize.Y
-				msgLbl.Instance.LineHeight = 1.2
+				Body(row.Instance, content, 0, 19)
 				table.insert(Chat.RenderedRows, row)
-				while #Chat.RenderedRows > Chat.MaxMessages do
-					local old = table.remove(Chat.RenderedRows, 1)
-					if old and old.Instance and old.Instance.Parent then old.Instance:Destroy() end
-				end
+				KeepNewest()
 				if nearBottom or isSelf then ScrollToBottom(not animateIn) end
 				return
 			end
 
 			local prev = Chat.LastRenderedMeta
-			local isFirst = #Chat.RenderedRows == 0
 			local isGrouped = prev ~= nil and prev.key == senderKey and math.abs(createdAtMs - prev.at) <= 120000
+			local row = NewRow(order, not isGrouped and #Chat.RenderedRows > 0 and 10 or nil)
 			Chat.LastRenderedMeta = { key = senderKey, at = createdAtMs }
 
-			local row = evenesce:Create("Frame", {
-				Parent = scroller, Name = "\0", BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-				LayoutOrder = msgId or (#Chat.RenderedRows + 1), ZIndex = 3, BorderSizePixel = 0
-			})
-			if not isGrouped and not isFirst then
-				evenesce:Create("UIPadding", { Parent = row.Instance, PaddingTop = UDim.new(0, 6) })
-			end
-
-			local rowSurf = v140({
-				Parent = row.Instance, Size = UDim2.new(1, 0, 0, 0),
-				Color = "Section", Round = 8, Transparency = 1, Z = 3
-			})
-			rowSurf.Instance.AutomaticSize = Enum.AutomaticSize.Y
-			evenesce:Create("UIPadding", {
-				Parent = rowSurf.Instance,
-				PaddingTop = UDim.new(0, isGrouped and 2 or 4),
-				PaddingBottom = UDim.new(0, isGrouped and 2 or 4),
-				PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6)
-			})
-
-			local hoverTime = nil
-			rowSurf:OnHover(function()
-				evenesce:Tween({ BackgroundTransparency = 0.45 }, nil, rowSurf.Instance)
-				if hoverTime then evenesce:Tween({ TextTransparency = 0.2 }, nil, hoverTime.Instance) end
-			end, function()
-				evenesce:Tween({ BackgroundTransparency = 1 }, nil, rowSurf.Instance)
-				if hoverTime then evenesce:Tween({ TextTransparency = 1 }, nil, hoverTime.Instance) end
-			end)
-
 			local jumbo = ParseJumboEmojis(content)
-			local function BuildBody(parentInst, leftOff, yOff)
-				if jumbo then
-					local jr = evenesce:Create("Frame", {
-						Parent = parentInst, Name = "\0", BackgroundTransparency = 1,
-						Position = UDim2.fromOffset(leftOff, yOff),
-						Size = UDim2.new(1, -leftOff, 0, 30), ZIndex = 4, BorderSizePixel = 0
-					})
-					evenesce:Create("UIListLayout", {
-						Parent = jr.Instance, FillDirection = Enum.FillDirection.Horizontal,
-						VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6),
-						SortOrder = Enum.SortOrder.LayoutOrder
-					})
-					for jIdx, jEntry in ipairs(jumbo) do
-						local slot = evenesce:Create("Frame", {
-							Parent = jr.Instance, Name = "\0", BackgroundTransparency = 1,
-							Size = UDim2.fromOffset(28, 28), LayoutOrder = jIdx, ZIndex = 4, BorderSizePixel = 0
-						})
-						local ji = evenesce:Create("ImageLabel", {
-							Parent = slot.Instance, Name = "\0", Size = UDim2.fromScale(1, 1),
-							Visible = false, BackgroundTransparency = 1, ZIndex = 4, BorderSizePixel = 0
-						})
-						local jfb = evenesce:Create("TextLabel", {
-							Parent = slot.Instance, Name = "\0", FontFace = evenesce.Font, TextSize = 20,
-							Size = UDim2.fromScale(1, 1), Text = jEntry.char, TextColor3 = evenesce.Theme.Text,
-							BackgroundTransparency = 1, ZIndex = 4, BorderSizePixel = 0
-						}):AddToTheme({ TextColor3 = "Text" })
-						ApplyTwemojiAsync(ji.Instance, jfb.Instance, jEntry.code)
-					end
+			local function BuildBody(y)
+				if not jumbo then
+					Body(row.Instance, content, 36, y)
 					return
 				end
-				local bodyLbl = v142({
-					Parent = parentInst, Text = content, TextSize = 13,
-					Pos = UDim2.fromOffset(leftOff, yOff), Size = UDim2.new(1, -leftOff, 0, 0),
-					Wrapped = true, YAlign = Enum.TextYAlignment.Top, Z = 4
+				local holder = Box({
+					Parent = row.Instance,
+					Transparency = 1,
+					Pos = UDim2.fromOffset(36, y),
+					Size = UDim2.new(1, -36, 0, 30),
+					Z = 34
 				})
-				bodyLbl.Instance.AutomaticSize = Enum.AutomaticSize.Y
-				bodyLbl.Instance.LineHeight = 1.2
+				Evenesce:Create("UIListLayout", {
+					Parent = holder.Instance,
+					FillDirection = Enum.FillDirection.Horizontal,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+					Padding = UDim.new(0, 6),
+					SortOrder = Enum.SortOrder.LayoutOrder
+				})
+				for index, entry in ipairs(jumbo) do
+					local slot = Box({
+						Parent = holder.Instance,
+						Transparency = 1,
+						Size = UDim2.fromOffset(28, 28),
+						Order = index,
+						Z = 34
+					})
+					local image = Evenesce:Create("ImageLabel", {
+						Parent = slot.Instance,
+						Size = UDim2.fromScale(1, 1),
+						Visible = false,
+						BackgroundTransparency = 1,
+						ZIndex = 34,
+						BorderSizePixel = 0
+					})
+					local fallback = Label({
+						Parent = slot.Instance,
+						Text = entry.char,
+						TextSize = 22,
+						Size = UDim2.fromScale(1, 1),
+						Z = 34
+					})
+					ApplyTwemojiAsync(image.Instance, fallback.Instance, entry.code)
+				end
 			end
 
 			if isGrouped then
-				hoverTime = v142({
-					Parent = rowSurf.Instance, Text = FormatTimestamp(createdAtMs), TextSize = 10,
-					Pos = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(36, 14),
-					Color = "DimText", Align = Enum.TextXAlignment.Right, Transparency = 1, Z = 4
-				})
-				BuildBody(rowSurf.Instance, 40, 0)
+				BuildBody(0)
 			else
-				local avImg = evenesce:Create("ImageLabel", {
-					Parent = rowSurf.Instance, Name = "\0", Position = UDim2.fromOffset(1, 2),
-					Size = UDim2.fromOffset(30, 30), BackgroundColor3 = evenesce.Theme.Element,
-					ScaleType = Enum.ScaleType.Crop, ZIndex = 4, BorderSizePixel = 0
+				local avatar = Evenesce:Create("ImageLabel", {
+					Parent = row.Instance,
+					Position = UDim2.fromOffset(0, 2),
+					Size = UDim2.fromOffset(26, 26),
+					ScaleType = Enum.ScaleType.Crop,
+					ZIndex = 34,
+					BorderSizePixel = 0
 				}):AddToTheme({ BackgroundColor3 = "Element" })
-				v139(avImg)
-				local avStroke = evenesce:Create("UIStroke", {
-					Parent = avImg.Instance,
-					Color = (msgRole ~= "" and msgRoleCol) or evenesce.Theme.Line,
-					Transparency = (msgRole ~= "") and 0.4 or 0.25,
-					Thickness = 1
-				})
-				if msgRole == "" then avStroke:AddToTheme({ Color = "Line" }) end
-				ApplyAvatarAsync(avImg.Instance, Msg.avatarUrl, msgUserId)
+				Corner(avatar, 5)
+				ApplyAvatarAsync(avatar.Instance, Msg.avatarUrl, msgUserId)
 
-				local metaRow = v140({
-					Parent = rowSurf.Instance, Transparency = 1,
-					Pos = UDim2.fromOffset(40, 0), Size = UDim2.new(1, -40, 0, 17), Z = 4
+				local head = Box({
+					Parent = row.Instance,
+					Transparency = 1,
+					Clips = true,
+					Pos = UDim2.fromOffset(36, 0),
+					Size = UDim2.new(1, -36, 0, 17),
+					Z = 34
 				})
-				local metaLeft = v140({
-					Parent = metaRow.Instance, Transparency = 1, Clips = true,
-					Size = UDim2.new(1, -46, 1, 0), Z = 4
-				})
-				evenesce:Create("UIListLayout", {
-					Parent = metaLeft.Instance, FillDirection = Enum.FillDirection.Horizontal,
-					VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 5),
+				Evenesce:Create("UIListLayout", {
+					Parent = head.Instance,
+					FillDirection = Enum.FillDirection.Horizontal,
+					VerticalAlignment = Enum.VerticalAlignment.Bottom,
+					Padding = UDim.new(0, 7),
 					SortOrder = Enum.SortOrder.LayoutOrder
 				})
-
-				local nameLbl = evenesce:Create("TextLabel", {
-					Parent = metaLeft.Instance, Name = "\0", FontFace = evenesce.TitleFont, TextSize = 13,
-					TextColor3 = (msgRole ~= "" and msgRoleCol) or (isSelf and evenesce.Theme.Accent) or evenesce.Theme.Text,
-					Text = senderDisplay, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1,
-					BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.XY, ZIndex = 4, BorderSizePixel = 0
+				local name = Label({
+					Parent = head.Instance,
+					Text = senderDisplay,
+					TextSize = 14,
+					Strong = true,
+					Size = UDim2.fromOffset(0, 17),
+					Auto = Enum.AutomaticSize.X,
+					Truncate = true,
+					Color = isSelf and "Accent" or "Text",
+					Order = 1,
+					Z = 34
 				})
-				evenesce:Create("UISizeConstraint", {
-					Parent = nameLbl.Instance,
-					MaxSize = Vector2.new(msgRole ~= "" and 138 or 185, 20)
+				Evenesce:Create("UISizeConstraint", {
+					Parent = name.Instance,
+					MaxSize = Vector2.new(msgRole ~= "" and 112 or 160, 20)
 				})
-				if msgRole == "" then
-					nameLbl:AddToTheme({ TextColor3 = isSelf and "Accent" or "Text" })
-				end
-
 				if msgRole ~= "" then
-					local rBadge = evenesce:Create("TextLabel", {
-						Parent = metaLeft.Instance, Name = "\0", FontFace = evenesce.TitleFont, TextSize = 10,
-						Text = string.upper(msgRole), TextColor3 = msgRoleCol, BackgroundColor3 = msgRoleCol,
-						BackgroundTransparency = 0.85, Size = UDim2.fromOffset(0, 15), AutomaticSize = Enum.AutomaticSize.X,
-						LayoutOrder = 2, ZIndex = 4, BorderSizePixel = 0
+					local role = Label({
+						Parent = head.Instance,
+						Text = msgRole,
+						TextSize = 12,
+						Size = UDim2.fromOffset(0, 16),
+						Auto = Enum.AutomaticSize.X,
+						Order = 2,
+						Z = 34
 					})
-					v139(rBadge, 4)
-					evenesce:Create("UIPadding", { Parent = rBadge.Instance, PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) })
+					role:ChangeItemTheme({ TextColor3 = function() return msgRoleCol end })
+					role.Instance.TextColor3 = msgRoleCol
 				end
-
-				v142({
-					Parent = metaRow.Instance, Text = FormatTimestamp(createdAtMs), TextSize = 11,
-					Pos = UDim2.new(1, -42, 0, 0), Size = UDim2.fromOffset(42, 17),
-					Align = Enum.TextXAlignment.Right, YAlign = Enum.TextYAlignment.Center,
-					Color = "DimText", Transparency = 0.25, Z = 4
+				Label({
+					Parent = head.Instance,
+					Text = FormatTimestamp(createdAtMs),
+					TextSize = 12,
+					Size = UDim2.fromOffset(0, 16),
+					Auto = Enum.AutomaticSize.X,
+					Color = "DimText",
+					Order = 3,
+					Z = 34
 				})
-
-				BuildBody(rowSurf.Instance, 40, 18)
+				BuildBody(18)
 			end
 
 			table.insert(Chat.RenderedRows, row)
-			while #Chat.RenderedRows > Chat.MaxMessages do
-				local old = table.remove(Chat.RenderedRows, 1)
-				if old and old.Instance and old.Instance.Parent then old.Instance:Destroy() end
-			end
+			KeepNewest()
 			if nearBottom or isSelf then ScrollToBottom(not animateIn) end
 		end
 
@@ -6892,16 +6575,16 @@ evenesce.Window = function(p284, p285)
 		local ActiveSession = 0
 
 		local function StartHttpPolling(sessionId)
-			SetStatus("POLL", Color3.fromRGB(52, 211, 153), "No messages yet — say hello!")
-			evenesce:Thread(function()
+			SetStatus("POLL", Color3.fromRGB(52, 211, 153), "No messages yet")
+			Evenesce:Thread(function()
 				local firstBatch = true
 				while not Chat.Disposed and sessionId == ActiveSession do
-					local q = string.format("/messages?since=%d&limit=60&clientId=%s", Chat.LastMessageId, v5:UrlEncode(ClientId))
+					local q = string.format("/messages?since=%d&limit=60&clientId=%s", Chat.LastMessageId, HttpService:UrlEncode(ClientId))
 					local ok, status, data = ApiRequest("GET", q, nil)
 					if Chat.Disposed or sessionId ~= ActiveSession then return end
 					if ok and type(data) == "table" then
 						Chat.Connected = true
-						SetStatus("POLL", Color3.fromRGB(52, 211, 153), "No messages yet — say hello!")
+						SetStatus("POLL", Color3.fromRGB(52, 211, 153), "No messages yet")
 						if data.online ~= nil then Chat:SetOnlineCount(data.online) end
 						if type(data.messages) == "table" then
 							for _, msg in ipairs(data.messages) do RenderMessage(msg, not firstBatch) end
@@ -6909,11 +6592,11 @@ evenesce.Window = function(p284, p285)
 						end
 					elseif status == 401 then
 						Chat.Connected = false
-						SetStatus("AUTH ERR", Color3.fromRGB(239, 68, 68), "Invalid Global Chat API key (401).")
+						SetStatus("AUTH ERR", Color3.fromRGB(239, 68, 68), "The chat's ApiKey was rejected")
 						return
 					else
 						Chat.Connected = false
-						SetStatus("RETRY", Color3.fromRGB(245, 158, 11), "Unable to reach Global Chat — retrying...")
+						SetStatus("RETRY", Color3.fromRGB(245, 158, 11), "Can't reach the chat, trying again")
 					end
 					task.wait(math.max(1.2, tonumber(Chat.PollInterval) or 2.5))
 				end
@@ -6928,7 +6611,7 @@ evenesce.Window = function(p284, p285)
 			if base ~= "" and _ApiKey ~= "" then
 				task.spawn(function() ApiRequest("POST", "/leave", { clientId = ClientId }) end)
 			end
-			SetStatus("OFFLINE", evenesce.Theme.DimText)
+			SetStatus("OFFLINE", Evenesce.Theme.DimText)
 		end
 
 		function Chat:Connect()
@@ -6939,18 +6622,18 @@ evenesce.Window = function(p284, p285)
 			CloseSocket()
 			local base = NormalizeBaseUrl(_Url)
 			if base == "" or _ApiKey == "" then
-				SetStatus("SETUP", Color3.fromRGB(245, 158, 11), "Set GlobalChatConfig.Url & ApiKey to connect.")
+				SetStatus("SETUP", Color3.fromRGB(245, 158, 11), "This chat needs a Url and ApiKey in GlobalChatConfig.")
 				return
 			end
-			SetStatus("SYNCING", Color3.fromRGB(245, 158, 11), "Connecting to Global Chat...")
-			evenesce:Thread(function()
+			SetStatus("SYNCING", Color3.fromRGB(245, 158, 11), "Connecting")
+			Evenesce:Thread(function()
 				local wsConnect = GetWebSocketConnect()
 				if wsConnect then
 					local uName, dName = GetIdentity()
 					local wsUrl = string.format(
 						"%s/ws?key=%s&clientId=%s&userId=%d&discordId=%s&username=%s&displayName=%s",
-						ToWebSocketUrl(base), v5:UrlEncode(_ApiKey), v5:UrlEncode(ClientId),
-						LocalUserId, v5:UrlEncode(Chat.DiscordId), v5:UrlEncode(uName), v5:UrlEncode(dName)
+						ToWebSocketUrl(base), HttpService:UrlEncode(_ApiKey), HttpService:UrlEncode(ClientId),
+						LocalUserId, HttpService:UrlEncode(Chat.DiscordId), HttpService:UrlEncode(uName), HttpService:UrlEncode(dName)
 					)
 					local ok, sock = pcall(wsConnect, wsUrl)
 					if Chat.Disposed or sessionId ~= ActiveSession then
@@ -6960,12 +6643,12 @@ evenesce.Window = function(p284, p285)
 					if ok and sock then
 						Chat.Socket = sock
 						Chat.Connected = true
-						SetStatus("LIVE", Color3.fromRGB(52, 211, 153), "No messages yet — say hello!")
+						SetStatus("LIVE", Color3.fromRGB(52, 211, 153), "No messages yet")
 						local msgSig = sock.OnMessage or sock.MessageReceived
 						if msgSig then
 							msgSig:Connect(function(raw)
 								if Chat.Disposed or sessionId ~= ActiveSession or raw == "pong" then return end
-								local okD, payload = pcall(v5.JSONDecode, v5, raw)
+								local okD, payload = pcall(HttpService.JSONDecode, HttpService, raw)
 								if not okD or type(payload) ~= "table" then return end
 								if payload.online ~= nil then Chat:SetOnlineCount(payload.online) end
 								if payload.type == "init" then
@@ -6981,7 +6664,7 @@ evenesce.Window = function(p284, p285)
 								elseif payload.type == "notice" and payload.message then
 									RenderSystemNotice(tostring(payload.message))
 								elseif payload.type == "error" and payload.error then
-									evenesce:Notification({ Title = "Global Chat", Description = tostring(payload.error), Duration = 3 })
+									Evenesce:Notification({ Title = "Global Chat", Description = tostring(payload.error), Duration = 3 })
 								end
 							end)
 						end
@@ -6991,13 +6674,13 @@ evenesce.Window = function(p284, p285)
 								if Chat.Disposed or sessionId ~= ActiveSession then return end
 								Chat.Socket = nil
 								Chat.Connected = false
-								SetStatus("RETRY", Color3.fromRGB(245, 158, 11), "Reconnecting via HTTP...")
+								SetStatus("RETRY", Color3.fromRGB(245, 158, 11), "Connection dropped, trying again")
 								task.delay(1.5, function()
 									if not Chat.Disposed and sessionId == ActiveSession then StartHttpPolling(sessionId) end
 								end)
 							end)
 						end
-						evenesce:Thread(function()
+						Evenesce:Thread(function()
 							while not Chat.Disposed and sessionId == ActiveSession and Chat.Socket == sock do
 								task.wait(25)
 								if Chat.Disposed or sessionId ~= ActiveSession or Chat.Socket ~= sock then break end
@@ -7017,12 +6700,12 @@ evenesce.Window = function(p284, p285)
 			if clean == "" then return end
 			local base = NormalizeBaseUrl(_Url)
 			if base == "" or _ApiKey == "" then
-				evenesce:Notification({ Title = "Global Chat", Description = "Configure GlobalChatConfig.Url and ApiKey first.", Duration = 3 })
+				Evenesce:Notification({ Title = "Global Chat", Description = "This chat needs a Url and ApiKey in GlobalChatConfig", Duration = 3 })
 				return
 			end
 			local now = os.clock()
 			if not Chat.IsOwner and (now - Chat.LastSendTime < 1.2) then
-				evenesce:Notification({ Title = "Global Chat", Description = "Slow down a moment before sending again.", Duration = 2 })
+				Evenesce:Notification({ Title = "Global Chat", Description = "Wait a second before sending again", Duration = 2 })
 				return
 			end
 			Chat.LastSendTime = now
@@ -7032,7 +6715,7 @@ evenesce.Window = function(p284, p285)
 			local outgoing = string.sub(ReplaceEmojis(clean), 1, 240)
 			if Chat.Socket then
 				local okS = pcall(function()
-					Chat.Socket:Send(v5:JSONEncode({ type = "send", content = outgoing, username = uName, displayName = dName }))
+					Chat.Socket:Send(HttpService:JSONEncode({ type = "send", content = outgoing, username = uName, displayName = dName }))
 				end)
 				if okS then return end
 				CloseSocket()
@@ -7048,7 +6731,7 @@ evenesce.Window = function(p284, p285)
 					if type(data.message) == "table" then RenderMessage(data.message, true) end
 				else
 					local errMsg = (type(data) == "table" and data.error) or ("Failed to send (HTTP " .. tostring(status) .. ")")
-					evenesce:Notification({ Title = "Global Chat", Description = tostring(errMsg), Duration = 3 })
+					Evenesce:Notification({ Title = "Global Chat", Description = tostring(errMsg), Duration = 3 })
 				end
 			end)
 		end
@@ -7059,15 +6742,23 @@ evenesce.Window = function(p284, p285)
 			Chat:Connect()
 		end
 
-		function Chat:SyncWindowState()
-			local shouldShow = window.IsOpen and Chat.Visible
-			SyncChatAnchor()
-			if cItems.Panel.Instance.Visible ~= shouldShow then
+		function Chat:SyncWindowState(quiet)
+			if not quiet then
+				SyncChatAnchor()
+			end
+
+			local shouldShow = window.IsOpen and Chat.Visible and (not window.ChatNarrow or Chat.Unfolded == true)
+
+			items.ChatLink:Light(window.ChatNarrow == true and Chat.Unfolded == true)
+			items.Notch:Show(not (window.ChatNarrow and shouldShow))
+
+			if Chat.Shown ~= shouldShow then
+				Chat.Shown = shouldShow
 				cItems.Panel:FadeDescendants(shouldShow)
 			end
+
 			if shouldShow then
 				task.defer(function()
-					SyncChatAnchor()
 					ScrollToBottom(true)
 				end)
 			end
@@ -7075,8 +6766,8 @@ evenesce.Window = function(p284, p285)
 
 		function Chat:SetVisibility(bool)
 			Chat.Visible = bool == true
-			evenesce.GlobalChatEnabled = Chat.Visible
-			chatSetToggle:SetVisual(Chat.Visible, true)
+			Evenesce.GlobalChatEnabled = Chat.Visible
+			chatSwitch:SetVisual(Chat.Visible, true)
 			if not Chat.Visible then SetEmojiPickerOpen(false) end
 			Chat:SyncWindowState()
 		end
@@ -7087,9 +6778,13 @@ evenesce.Window = function(p284, p285)
 		syncHit:Connect("MouseButton1Down", function()
 			Chat:Connect()
 		end)
+		items.ChatLink:Connect("MouseButton1Down", function()
+			Chat.Unfolded = not Chat.Unfolded
+			Chat:SyncWindowState()
+		end)
 
-		local prevCleanup = evenesce.GlobalChatCleanup
-		evenesce.GlobalChatCleanup = function()
+		local prevCleanup = Evenesce.GlobalChatCleanup
+		Evenesce.GlobalChatCleanup = function()
 			Chat.Disposed = true
 			Chat:Disconnect()
 			if prevCleanup then pcall(prevCleanup) end
@@ -7107,161 +6802,156 @@ evenesce.Window = function(p284, p285)
 	do
 		local envTbl = (typeof(getgenv) == "function" and getgenv()) or {}
 		local gOv = type(rawget(envTbl, "GlobalChatConfig")) == "table" and rawget(envTbl, "GlobalChatConfig") or {}
-		local bCfg = evenesce.GlobalChatConfig or {}
+		local bCfg = Evenesce.GlobalChatConfig or {}
 		local hasUrl = (type(gOv.Url) == "string" and gOv.Url ~= "") or (type(bCfg.Url) == "string" and bCfg.Url ~= "")
-		if (evenesce.GlobalChatEnabled or gOv.Enabled == true or bCfg.Enabled == true) and hasUrl then
+		if (Evenesce.GlobalChatEnabled or gOv.Enabled == true or bCfg.Enabled == true) and hasUrl then
 			window:GlobalChat()
 		end
 	end
 
+	local function CleanTitle(text)
+		local out = {}
 
-	items.SettingsHit:Connect("MouseButton1Down", function()
-		v633:SetOpen(not v633.IsOpen)
-	end)
+		pcall(function()
+			for _, code in utf8.codes((string.gsub(text, "%b[]", " "))) do
+				local picture = code >= 0x1F000 or code >= 0x2190 and code <= 0x2BFF or code == 0xFE0F or code == 0x200D
+
+				table.insert(out, picture and " " or utf8.char(code))
+			end
+		end)
+
+		local clean = string.gsub(table.concat(out), "%s+", " ")
+
+		clean = string.match(clean, "^%s*(.-)%s*$")
+
+		return clean ~= "" and clean or text
+	end
+
 	window.Watermark = function()
-		local v666 = v140({
-			Parent = evenesce.Holder.Instance,
+		local bar = Box({
+			Parent = Evenesce.Holder.Instance,
 			Anchor = Vector2.new(0.5, 0),
 			Pos = UDim2.new(0.5, 0, 0, 12),
-			Size = UDim2.fromOffset(0, v14 and 28 or 34),
+			Size = UDim2.fromOffset(0, 30),
 			Color = "Background",
-			Round = 8,
+			Round = 6,
+			Rim = true,
 			Z = 25
 		})
 
-		v666.Instance.AutomaticSize = Enum.AutomaticSize.X
-		evenesce:Create("UIStroke", {
-			Parent = v666.Instance,
-			Color = evenesce.Theme.Line,
-			Thickness = 1
-		}):AddToTheme({
-			Color = "Line"
+		bar.Instance.AutomaticSize = Enum.AutomaticSize.X
+		Evenesce:Create("UIPadding", {
+			Parent = bar.Instance,
+			PaddingLeft = UDim.new(0, 14),
+			PaddingRight = UDim.new(0, 14)
 		})
-		evenesce:Create("UIPadding", {
-			Parent = v666.Instance,
-			PaddingLeft = UDim.new(0, 12),
-			PaddingRight = UDim.new(0, 12)
-		})
-		evenesce:Create("UIListLayout", {
-			Parent = v666.Instance,
+		Evenesce:Create("UIListLayout", {
+			Parent = bar.Instance,
 			FillDirection = Enum.FillDirection.Horizontal,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 10)
+			Padding = UDim.new(0, 16)
 		})
 
-		local n12 = 0
-
-		local function v668()
-			n12 += 1
-
-			return n12
-		end
-
-		local v669 = v145({
-			Parent = v666.Instance,
+		local icon = Icon({
+			Parent = bar.Instance,
 			Icon = window.Icon,
 			Size = UDim2.fromOffset(16, 16),
+			Order = 1,
 			Z = 26
 		})
-
-		v669.Instance.LayoutOrder = v668()
-
-		local v670 = v142({
-			Parent = v666.Instance,
+		local name = Label({
+			Parent = bar.Instance,
 			Text = window.Name,
+			TextSize = 14,
+			Strong = true,
 			Size = UDim2.new(0, 0, 1, 0),
+			Auto = Enum.AutomaticSize.X,
+			Order = 2,
 			Z = 26
 		})
 
-		v670.Instance.FontFace = evenesce.TitleFont
-		v670.Instance.AutomaticSize = Enum.AutomaticSize.X
-		v670.Instance.LayoutOrder = v668()
-		evenesce:Create("UIPadding", {
-			Parent = v670.Instance,
-			PaddingTop = UDim.new(0, 5)
+		local function syncIcon()
+			icon.Instance.Visible = icon.Instance.Image ~= "" and icon.Instance.IsLoaded
+		end
+
+		syncIcon()
+		Evenesce:Connect(icon.Instance:GetPropertyChangedSignal("IsLoaded"), syncIcon)
+
+		local place = Label({
+			Parent = bar.Instance,
+			TextSize = 14,
+			Size = UDim2.new(0, 0, 1, 0),
+			Color = "DimText",
+			Truncate = true,
+			Visible = false,
+			Order = 3,
+			Z = 26
 		})
 
-		local function v671()
-			v140({
-				Parent = v666.Instance,
-				Size = UDim2.fromOffset(1, 14),
-				Color = "Line",
-				Z = 26
-			}).Instance.LayoutOrder = v668()
-		end
-		local function v672(p318)
-			local v673 = v142({
-				Parent = v666.Instance,
-				Text = p318,
-				TextSize = 13,
-				Size = UDim2.fromOffset(0, 16),
+		local function stat(order, text, reserve)
+			return Digits({
+				Parent = bar.Instance,
+				Text = text,
+				TextSize = 14,
+				Reserve = reserve,
 				Color = "DimText",
+				Order = order,
 				Z = 26
 			})
-
-			v673.Instance.AutomaticSize = Enum.AutomaticSize.X
-			v673.Instance.LayoutOrder = v668()
-
-			return v673
 		end
 
-		v671()
+		local fps = stat(4, "0 fps", "00 fps")
+		local ping = stat(5, "0 ms", "00 ms")
+		local time = stat(6, os.date("%H:%M"))
 
-		local v674 = v672("...")
-
-		v671()
-
-		local v675 = v672("0 fps")
-
-		v671()
-
-		local v676 = v672("0 ms")
-
-		v671()
-
-		local v677 = v672(os.date("%H:%M:%S"))
-
-		evenesce:Thread(function()
-			local ok3, result3 = pcall(function()
-				return v8:GetProductInfo(game.PlaceId)
+		Evenesce:Thread(function()
+			local ok, info = pcall(function()
+				return Marketplace:GetProductInfo(game.PlaceId)
 			end)
-			local Instance_ = v674.Instance
-			local Name = ok3 and result3.Name
+			local title = CleanTitle(ok and info.Name or "Unknown game")
 
-			Instance_.Text = Name or "Unknown"
+			place.Instance.Text = title
+			place.Instance.Size = UDim2.new(0, math.min(math.ceil(TextSize(title, 14, 2000).X) + 1, 240), 1, 0)
+			place.Instance.Visible = true
 		end)
 
-		local n13 = 0
+		local frames = 0
 
-		evenesce:Connect(v4.RenderStepped, function()
-			n13 += 1
+		Evenesce:Connect(RunService.RenderStepped, function()
+			frames += 1
 		end)
-		evenesce:Thread(function()
+		Evenesce:Thread(function()
 			while task.wait(0.5) do
-				v675.Instance.Text = tostring(n13 * 2) .. " fps"
-				n13 = 0
+				fps:Set(frames * 2 .. " fps")
+				frames = 0
 
-				local n14 = 0
+				local ms = 0
 
 				pcall(function()
-					n14 = math.floor(v10.Network.ServerStatsItem["Data Ping"]:GetValue())
+					ms = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
 				end)
-				v676.Instance.Text = tostring(n14) .. " ms"
-				v677.Instance.Text = os.date("%H:%M:%S")
+				ping:Set(ms .. " ms")
+				time:Set(os.date("%H:%M"))
 			end
 		end)
-		v666.Instance.Visible = not evenesce.WatermarkHidden
-		evenesce.WatermarkBar = v666
-		evenesce:MakeDraggable(v666.Instance)
+		bar.Instance.Visible = not Evenesce.WatermarkHidden
+		Evenesce.WatermarkBar = bar
+
+		if Touch then
+			bar.Instance.Position = UDim2.new(0.5, 0, 0, 58)
+			window:SyncOutside()
+		end
+
+		Evenesce:MakeDraggable(bar.Instance)
 
 		return {
-			Instance = v666.Instance,
-			SetIcon = function(p319, p320)
-				v20(v669.Instance, p320)
+			Instance = bar.Instance,
+			SetIcon = function(_, id)
+				SetIcon(icon.Instance, id)
 			end,
-			SetName = function(p321, p322)
-				v670.Instance.Text = p322
+			SetName = function(_, text)
+				name.Instance.Text = text
 			end
 		}
 	end
@@ -7271,456 +6961,951 @@ evenesce.Window = function(p284, p285)
 		end
 
 		window.IntroPlayed = true
-		items.MainFrame.Instance.Visible = true
 
-		local tweenInfo = TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-
-		evenesce:Tween({
-			BackgroundTransparency = 0
-		}, tweenInfo, items.MainFrame.Instance)
-		evenesce:Tween({
-			BackgroundTransparency = 0
-		}, tweenInfo, items.TabsHolder.Instance)
-		evenesce:Tween({
-			BackgroundTransparency = 0
-		}, tweenInfo, items.HolderPatch.Instance)
-		evenesce:StampResting(items.HubIcon.Instance, "ImageTransparency", 0)
-		evenesce:StampResting(items.HubName.Instance, "TextTransparency", 0)
-		items.HubIcon.Instance.Position = UDim2.fromOffset(-8, 14)
-		evenesce:Tween({
-			Position = UDim2.fromOffset(14, 14),
-			ImageTransparency = 0
-		}, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), items.HubIcon.Instance)
-		task.delay(0.06, function()
-			items.HubName.Instance.Position = UDim2.fromOffset(29, 14)
-			evenesce:Tween({
-				Position = UDim2.fromOffset(49, 14),
-				TextTransparency = 0
-			}, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), items.HubName.Instance)
-		end)
-
-		for k, v in window.SidebarOrder, nil, nil do
-			task.delay(0.15 + k * 0.055, function()
-				v.Object.Instance.Position = UDim2.fromOffset(v.X - 20, v.Y)
-				evenesce:Tween({
-					Position = UDim2.fromOffset(v.X, v.Y)
-				}, TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), v.Object.Instance)
-				v.Object:FadeDescendants(true)
-			end)
+		if not Evenesce.ConfigLook then
+			RecallLook()
 		end
 
-		task.delay(0.25, function()
-			for _, v in {
-				items.ConfigsButton,
-				items.Changer,
-				items.SettingsButton
-			}, nil, nil do
-				v:FadeDescendants(true)
-			end
+		if window.CurrentSub then
+			window.CurrentSub:Show()
+		end
 
-			if items.CloseButton then
-				items.CloseButton:FadeDescendants(true)
-			end
+		window:PaintTabs(true)
+		items.MainFrame:FadeDescendants(window.IsOpen)
+		window:SyncOutside()
+		task.defer(function()
+			window:UpdateHeader(false)
 		end)
-		task.delay(0.1, function()
-			window:UpdateHeader(true)
 
-			if window.CurrentSub then
-				window.CurrentSub:Show()
-			end
-
-			if window.GlobalChatObj and window.GlobalChatObj.SyncWindowState then
-				window.GlobalChatObj:SyncWindowState()
-			end
-		end)
+		if window.GlobalChatObj and window.GlobalChatObj.SyncWindowState then
+			window.GlobalChatObj:SyncWindowState()
+		end
 	end
-	evenesce:Thread(function()
+	Evenesce:Thread(function()
 		task.wait(0.1)
 		window:PlayIntro()
 	end)
-	window.Tab = function(p323, p324)
-		local v689 = p324 or {}
-		local selectedTab = {
-			Name = v689.Name or "Tab",
+	window.Tab = function(_, tabOptions)
+		tabOptions = tabOptions or {}
+
+		local tab = {
+			Name = tabOptions.Name or "Tab",
 			Window = window,
 			SubSections = {},
 			Current = nil,
-			Selected = false
+			Selected = false,
+			Hidden = tabOptions.Hidden,
+			Distance = 1
 		}
-		local v691 = 112 + window.TabCount * 36
+		local label
+		local picture
+		local hit
+		local over = false
 
-		window.TabCount += 1
-
-		local v692 = v140({
-			Parent = items.TabsHolder.Instance,
-			Visible = window.IntroPlayed,
-			Transparency = 1,
-			Pos = UDim2.fromOffset(0, v691),
-			Size = UDim2.new(1, 0, 0, 31),
-			Color = "Selected",
-			Z = 3
-		})
-
-		v692.Instance.BackgroundTransparency = 1
-
-		local v693 = v140({
-			Parent = v692.Instance,
-			Pos = UDim2.fromOffset(0, 7),
-			Size = UDim2.fromOffset(3, 17),
-			Color = "Accent",
-			Transparency = 1,
-			Round = true,
-			Z = 4
-		})
-		local v694 = v145({
-			Parent = v692.Instance,
-			Icon = v689.Icon or "box",
-			Pos = UDim2.fromOffset(12, 8),
-			Size = UDim2.fromOffset(15, 15),
-			Color = "DimText",
-			Z = 4
-		})
-		local v695 = v142({
-			Parent = v692.Instance,
-			Text = selectedTab.Name,
-			Pos = UDim2.fromOffset(42, 0),
-			Size = UDim2.new(1, -55, 1, 0),
-			Color = "DimText",
-			Truncate = true,
-			Z = 4
-		})
-		local v696 = v147(v692.Instance, 5)
-
-		table.insert(window.SidebarOrder, {
-			Object = v692,
-			X = 0,
-			Y = v691
-		})
-
-		local function setVisuals(p325, p326)
-			selectedTab.Selected = p325
-
-			local tweenInfo = p326 and TweenInfo.new(0) or nil
-			local v699 = evenesce
-			local StampResting = evenesce.StampResting
-			local Instance_ = v692.Instance
-			local s5 = "BackgroundTransparency"
-
-			StampResting(v699, Instance_, s5, p325 and 0 or 1)
-			evenesce:StampResting(v693.Instance, s5, p325 and 0 or 1)
-			evenesce:Tween({
-				BackgroundTransparency = p325 and 0 or 1
-			}, tweenInfo, v692.Instance)
-			evenesce:Tween({
-				BackgroundTransparency = p325 and 0 or 1
-			}, tweenInfo, v693.Instance)
-			v694:ChangeItemTheme({
-				ImageColor3 = p325 and "Text" or "DimText"
+		if not tab.Hidden then
+			local row = Box({
+				Parent = items.TabList.Instance,
+				Transparency = 1,
+				Pos = UDim2.fromOffset(0, window.TabCount * 34),
+				Size = UDim2.new(1, 0, 0, 34),
+				Z = 3
 			})
-			v695:ChangeItemTheme({
-				TextColor3 = p325 and "Text" or "DimText"
+
+			label = Label({
+				Parent = row.Instance,
+				Text = tab.Name,
+				Truncate = true,
+				Z = 4
 			})
-			evenesce:Tween({
-				ImageColor3 = p325 and evenesce.Theme.Text or evenesce.Theme.DimText
-			}, tweenInfo, v694.Instance)
-			evenesce:Tween({
-				TextColor3 = p325 and evenesce.Theme.Text or evenesce.Theme.DimText
-			}, tweenInfo, v695.Instance)
-			evenesce:Tween({
-				Position = UDim2.fromOffset(p325 and 18 or 12, 8)
-			}, tweenInfo, v694.Instance)
-			evenesce:Tween({
-				Position = UDim2.fromOffset(p325 and 48 or 42, 0)
-			}, tweenInfo, v695.Instance)
+			picture = Icon({
+				Parent = row.Instance,
+				Anchor = Vector2.new(0, 0.5),
+				Pos = UDim2.new(0, EDGE, 0.5, 0),
+				Size = UDim2.fromOffset(18, 18),
+				Color = "Text",
+				Z = 4
+			})
+			hit = Hit(row.Instance, 5)
+			window.TabCount += 1
+			table.insert(window.SidebarOrder, {
+				Object = row,
+				X = 0,
+				Y = row.Instance.Position.Y.Offset
+			})
+			NameTip(label, hit)
 		end
 
-		selectedTab.SetVisuals = setVisuals
-		selectedTab.ShowSub = function(p327, p328, p329)
-			if not p328 then
-				if window.IntroPlayed then
-					window:UpdateHeader(true)
+		tab.Arrange = function()
+			if tab.Hidden then
+				return
+			end
+
+			if Evenesce.TabIcons and not tab.Drawn then
+				tab.Drawn = true
+				SetIcon(picture.Instance, tabOptions.Icon)
+			end
+
+			local shown = Evenesce.TabIcons and picture.Instance.Image ~= ""
+			local indent = shown and EDGE + 28 or EDGE
+
+			picture.Instance.Visible = shown
+			label.Instance.TextSize = Evenesce.TabIcons and 16 or 18
+			label.Instance.Position = UDim2.fromOffset(indent, 0)
+			label.Instance.Size = UDim2.new(1, -indent - 10, 1, 0)
+		end
+		tab.Paint = function(_, instant)
+			if tab.Hidden then
+				return
+			end
+
+			local rest = 0
+
+			if not tab.Selected then
+				rest = over and 0.12 or math.min(0.3 + tab.Distance * 0.08, 0.6)
+			end
+
+			label.Instance.FontFace = tab.Selected and Evenesce.StrongFont or Evenesce.Font
+			Evenesce:StampResting(label.Instance, "TextTransparency", rest)
+			Evenesce:Tween({ TextTransparency = rest }, instant and INSTANT or SLIDE, label.Instance)
+			Evenesce:StampResting(picture.Instance, "ImageTransparency", rest)
+			Evenesce:Tween({ ImageTransparency = rest }, instant and INSTANT or SLIDE, picture.Instance)
+		end
+		tab:Arrange()
+		tab.SetVisuals = function(selected, instant)
+			tab.Selected = selected
+			window:PaintTabs(instant)
+		end
+		tab.ShowSub = function(_, sub, force)
+			local previous = window.CurrentSub
+
+			if not sub then
+				if previous and previous.Tab ~= tab then
+					previous:Hide()
+					window.CurrentSub = nil
 				end
 
-				return
-			end
-
-			if not (window.CurrentSub ~= p328 or p329) then
-				return
-			end
-
-			local CurrentSub = window.CurrentSub
-
-			selectedTab.Current = p328
-			window.CurrentSub = p328
-
-			if not window.IntroPlayed then
-				window:UpdateHeader(false)
+				window:UpdateHeader(window.IntroPlayed)
 
 				return
 			end
 
-			if CurrentSub and CurrentSub ~= p328 then
-				CurrentSub:Hide()
+			if previous == sub and not force then
+				return
 			end
 
-			p328:Show()
-			window:UpdateHeader(true)
+			Evenesce:CloseAllPopups()
+
+			tab.Current = sub
+			window.CurrentSub = sub
+
+			if window.IntroPlayed then
+				if previous and previous ~= sub then
+					previous:Hide()
+				end
+
+				if previous ~= sub or not sub.Active then
+					sub:Show()
+				end
+			end
+
+			window:UpdateHeader(window.IntroPlayed)
 		end
-		selectedTab.Select = function()
-			if window.SelectedTab == selectedTab then
+		tab.Select = function()
+			if window.SelectedTab == tab then
 				return
 			end
 
 			if window.SelectedTab then
-				window.SelectedTab.SetVisuals(false)
+				window.SelectedTab.Selected = false
 			end
 
-			window.SelectedTab = selectedTab
-			setVisuals(true)
-			selectedTab:ShowSub(selectedTab.Current or selectedTab.SubSections[1], true)
+			window.SelectedTab = tab
+			buildSubs()
+			tab.SetVisuals(true, not window.IntroPlayed)
+			tab:ShowSub(tab.Current or tab.SubSections[1], true)
 		end
-		v696:Connect("MouseButton1Down", function()
-			selectedTab:Select()
-		end)
-		selectedTab.SubSection = function(p330, p331)
-			local v704 = p331 or {}
-			local Name = v704.Name
-			local t29 = {
-				Name = Name or "Main",
-				Tab = selectedTab,
+
+		if hit then
+			hit:Connect("MouseButton1Down", function()
+				tab:Select()
+			end)
+			hit:OnHover(function()
+				over = true
+				tab:Paint()
+			end, function()
+				over = false
+				tab:Paint()
+			end)
+		end
+
+		tab.SubSection = function(_, subOptions)
+			subOptions = subOptions or {}
+
+			local sub = {
+				Name = subOptions.Name or "Main",
+				Tab = tab,
 				Window = window,
 				Active = false,
-				ShowToken = 0,
-				OneColumn = v704.OneColumn
+				OneColumn = subOptions.OneColumn
 			}
-			local v707 = v140({
-				Parent = evenesce.UnusedHolder.Instance,
+			local content = Box({
+				Parent = Evenesce.UnusedHolder.Instance,
 				Transparency = 1,
-				Size = UDim2.new(1, 0, 1, 0),
+				Size = UDim2.fromScale(1, 1),
 				Z = 2
 			})
-
-			t29.Content = v707
-
-			local v708 = math.floor(v505 / 2)
-			local v709 = t29.OneColumn and v505 - 30 or v708 - 22
-			local v710 = t29.OneColumn and 15 or 11
 			local columns = {}
 
-			local function v712(p332, p333)
-				return {
-					Scroll = v150({
-						Parent = v707.Instance,
-						Pos = UDim2.fromOffset(p332, 0),
-						Size = UDim2.fromOffset(p333, v506),
+			local function columnWidth()
+				local inner = window.Width - SIDE - EDGE
+
+				return sub.OneColumn and inner or math.floor((inner - GAP) / 2)
+			end
+
+			sub.Content = content
+			sub.Columns = columns
+			table.insert(window.Pages, sub)
+
+			for index = 1, sub.OneColumn and 1 or 2 do
+				columns[index] = {
+					Scroll = Scroll({
+						Parent = content.Instance,
+						Pos = index == 1 and UDim2.new() or UDim2.new(0.5, (GAP - EDGE - 8) / 2, 0, 0),
+						Size = sub.OneColumn and UDim2.new(1, 8 - EDGE, 1, 0) or UDim2.new(0.5, 16 - (8 + EDGE + GAP) / 2, 1, 0),
 						Z = 2
 					}),
 					Sections = {}
 				}
-			end
-
-			if t29.OneColumn then
-				columns[1] = v712(0, v505)
-			else
-				columns[1] = v712(0, v708)
-				columns[2] = v712(v708, v708)
-			end
-
-			t29.Columns = columns
-
-			local function v713(p334)
-				local n15 = 6
-
-				for _, v in p334.Sections, nil, nil do
-					v.Label.Instance.Position = UDim2.fromOffset(v710 + 2, n15)
-					v.Frame.Instance.Position = UDim2.fromOffset(v710, n15 + 25)
-					n15 += 25 + v.NextY + 16
-				end
-
-				p334.Scroll.Instance.CanvasSize = UDim2.fromOffset(0, n15 + 10)
-			end
-
-			local s6 = "Show"
-
-			local function v718()
-				t29.ShowToken += 1
-
-				local ShowToken = t29.ShowToken
-
-				t29.Active = true
-				v707:CancelFade()
-				v707.Instance.Parent = items.ContentArea.Instance
-				v707.Instance.Visible = true
-
-				local n16 = 0
-
-				for _, v in columns, nil, nil do
-					for _, v12 in v.Sections, nil, nil do
-						n16 += 1
-						evenesce:StampResting(v12.Label.Instance, "TextTransparency", 0)
-						evenesce:StampResting(v12.Frame.Instance, "BackgroundTransparency", 0)
-						v12.Label.Instance.TextTransparency = 1
-						v12.Frame.Instance.BackgroundTransparency = 1
-
-						for _, v13 in v12.Dividers, nil, nil do
-							evenesce:StampResting(v13.Instance, "BackgroundTransparency", 0)
-							v13.Instance.BackgroundTransparency = 1
-						end
-
-						for _, v13 in v12.Rows, nil, nil do
-							v13.Object:CancelFade()
-							v13.Object.Instance.Visible = false
-						end
-
-						task.delay((n16 - 1) * 0.07, function()
-							if t29.ShowToken ~= ShowToken or not t29.Active then
-								return
-							end
-
-							evenesce:Tween({
-								TextTransparency = 0
-							}, nil, v12.Label.Instance)
-							evenesce:Tween({
-								BackgroundTransparency = 0
-							}, nil, v12.Frame.Instance)
-
-							for _, v13 in v12.Dividers, nil, nil do
-								evenesce:Tween({
-									BackgroundTransparency = 0
-								}, nil, v13.Instance)
-							end
-
-							for k, v13 in v12.Rows, nil, nil do
-								task.delay(k * 0.045, function()
-									if t29.ShowToken ~= ShowToken or not t29.Active then
-										v13.Object.Instance.Visible = true
-										v13.Object.Instance.Position = UDim2.fromOffset(0, v13.Y)
-
-										return
-									end
-
-									v13.Object.Instance.Visible = true
-									v13.Object.Instance.Position = UDim2.fromOffset(-18, v13.Y)
-									evenesce:Tween({
-										Position = UDim2.fromOffset(0, v13.Y)
-									}, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), v13.Object.Instance)
-									v13.Object:FadeDescendants(true)
-								end)
-							end
-						end)
+				Shade(columns[index].Scroll, content.Instance, 24)
+				Evenesce:Connect(columns[index].Scroll.Instance:GetPropertyChangedSignal("CanvasPosition"), function()
+					if sub.Active and next(Evenesce.OpenFrames) then
+						Evenesce:CloseAllPopups()
 					end
-				end
-			end
-
-			t29[s6] = v718
-			t29.Hide = function()
-				t29.Active = false
-				t29.ShowToken += 1
-
-				for _, v in columns, nil, nil do
-					for _, v12 in v.Sections, nil, nil do
-						for _, v13 in v12.Rows, nil, nil do
-							v13.Object:CancelFade()
-						end
-					end
-				end
-
-				v707:FadeDescendants(false, function()
-					if t29.Active then
-						return
-					end
-
-					v707:ResetFade()
-
-					for _, v in columns, nil, nil do
-						for _, v12 in v.Sections, nil, nil do
-							v12.Label.Instance.TextTransparency = 0
-							v12.Frame.Instance.BackgroundTransparency = 0
-
-							for _, v13 in v12.Dividers, nil, nil do
-								v13.Instance.BackgroundTransparency = 0
-							end
-
-							for _, v13 in v12.Rows, nil, nil do
-								v13.Object.Instance.Visible = true
-								v13.Object.Instance.Position = UDim2.fromOffset(0, v13.Y)
-							end
-						end
-					end
-
-					v707.Instance.Parent = evenesce.UnusedHolder.Instance
 				end)
 			end
-			t29.Section = function(p335, p336)
-				local v747 = p336 or {}
-				local v748 = not t29.OneColumn and v747.Side == "Right" and columns[2] or columns[1]
-				local obj = setmetatable({
-					SubSection = t29,
-					NameText = v747.Name or "Section",
-					HostPopup = nil
-				}, evenesce)
 
-				obj.Label = v142({
-					Parent = v748.Scroll.Instance,
-					Text = obj.NameText,
-					TextSize = 15,
-					Size = UDim2.fromOffset(v709 - 4, 19),
-					Color = "DimText",
+			local function arrange(column)
+				local y = 4
+
+				for _, section in column.Sections do
+					section.Label.Instance.Position = UDim2.fromOffset(8, y)
+					section.Rule.Instance.Position = UDim2.fromOffset(8, y + 27)
+					section.Frame.Instance.Position = UDim2.fromOffset(8, y + 32)
+					y += 32 + section.NextY + 24
+				end
+
+				column.Scroll.Instance.CanvasSize = UDim2.fromOffset(0, y)
+			end
+
+			sub.Reflow = function()
+				if not sub.Stale then
+					return
+				end
+
+				sub.Stale = false
+
+				for _, column in columns do
+					for _, section in column.Sections do
+						section:SetWidth(columnWidth())
+					end
+
+					arrange(column)
+				end
+			end
+			sub.Show = function()
+				sub.Active = true
+				sub:Reflow()
+				content:CancelFade()
+				content.Instance.Parent = items.ContentArea.Instance
+				content.Instance.Visible = true
+				content.Instance.Position = UDim2.fromOffset(0, 8)
+				Evenesce:Tween({ Position = UDim2.new() }, SLIDE, content.Instance)
+			end
+			sub.Hide = function()
+				sub.Active = false
+				content.Instance.Parent = Evenesce.UnusedHolder.Instance
+			end
+			sub.Section = function(_, sectionOptions)
+				sectionOptions = sectionOptions or {}
+
+				local column = not sub.OneColumn and sectionOptions.Side == "Right" and columns[2] or columns[1]
+				local section = setmetatable({
+					SubSection = sub,
+					NameText = sectionOptions.Name or "Section",
+					HostPopup = nil
+				}, Evenesce)
+
+				section.Label = Label({
+					Parent = column.Scroll.Instance,
+					Text = section.NameText,
+					Strong = true,
+					Size = UDim2.new(1, -16, 0, 22),
 					Truncate = true,
 					Z = 3
 				})
-
-				local v750 = v140({
-					Parent = v748.Scroll.Instance,
-					Pos = UDim2.fromOffset(v710, 25),
-					Size = UDim2.fromOffset(v709, 0),
-					Color = "Section",
-					Round = 10,
+				section.Rule = Box({
+					Parent = column.Scroll.Instance,
+					Size = UDim2.new(1, -16, 0, 1),
+					Color = "Line",
 					Z = 3
 				})
 
-				v283(obj, v750, v709, function()
-					v750.Instance.Size = UDim2.fromOffset(v709, obj.NextY)
-					v713(v748)
+				local frame = Box({
+					Parent = column.Scroll.Instance,
+					Transparency = 1,
+					Size = UDim2.new(1, -16, 0, 0),
+					Z = 3
+				})
+
+				SetupRows(section, frame, columnWidth(), 0, function(height)
+					frame.Instance.Size = UDim2.new(1, -16, 0, height)
+					arrange(column)
 				end)
-				table.insert(v748.Sections, obj)
-				v713(v748)
+				table.insert(column.Sections, section)
+				arrange(column)
 
-				return obj
+				return section
 			end
-			table.insert(selectedTab.SubSections, t29)
+			table.insert(tab.SubSections, sub)
 
-			if window.SelectedTab == selectedTab and (v704.Default or not window.CurrentSub) then
-				selectedTab:ShowSub(t29, true)
+			if window.SelectedTab == tab then
+				buildSubs()
+
+				if subOptions.Default or not window.CurrentSub or window.CurrentSub.Tab ~= tab then
+					tab:ShowSub(sub, true)
+				end
 			end
 
-			return t29
+			return sub
 		end
-		table.insert(window.Tabs, selectedTab)
+
+		if tab.Hidden then
+			return tab
+		end
+
+		table.insert(window.Tabs, tab)
 
 		if not window.SelectedTab then
-			selectedTab:Select()
+			tab:Select()
+		else
+			window:PaintTabs(true)
 		end
 
-		return selectedTab
+		return tab
 	end
+
+	local settings = window:Tab({ Name = "Settings", Hidden = true })
+	local settingsPage = settings:SubSection({ Name = "Main" })
+	local menuSection = settingsPage:Section({ Name = "Menu", Side = "Left" })
+	local settled = false
+
+	window.SettingsTab = settings
+
+	local function keep(key, value)
+		if settled then
+			Remember(key, value)
+		end
+	end
+
+	local SIZES = { "50%", "75%", "100%", "125%", "150%" }
+	local sizeNow = math.floor(Evenesce.UserScale * 100 + 0.5) .. "%"
+
+	if not table.find(SIZES, sizeNow) then
+		table.insert(SIZES, sizeNow)
+	end
+
+	menuSection:Dropdown({
+		Name = "Menu size",
+		Options = SIZES,
+		Default = sizeNow,
+		Callback = function(name)
+			local scale = (tonumber(string.match(name or "", "%d+")) or 100) / 100
+
+			Evenesce:SetUIScale(scale)
+			keep("Size", scale)
+		end
+	})
+
+	if not Touch then
+		local keyRow = menuSection:AddRow(32)
+		local z = keyRow.Instance.ZIndex
+		local keyLabel = Label({
+			Parent = keyRow.Instance,
+			Text = "Menu key",
+			Size = UDim2.new(1, -110, 1, 0),
+			Color = "DimText",
+			Z = z + 1
+		})
+		local keyHit = Hit(keyRow.Instance, z + 4)
+		local keyCap = Keycap({
+			Parent = keyRow.Instance,
+			Anchor = Vector2.new(1, 0.5),
+			Pos = UDim2.fromScale(1, 0.5),
+			Color = "Text",
+			Z = z + 2
+		})
+		local listenStamp = 0
+
+		keyCap.Instance.Interactable = false
+
+		local function showKey()
+			local name = KeyText(Evenesce.MenuKeybind)
+
+			keyCap.Instance.Text = Evenesce.ListeningMenuKey and "Press a key" or name
+
+			if items.KeyCap then
+				items.KeyCap.Instance.Text = name
+			end
+		end
+		local function listen(on)
+			Evenesce.ListeningMenuKey = on == true
+			listenStamp = os.clock()
+			Tint(keyCap, "TextColor3", on and "Accent" or "Text")
+			Tint(keyCap.Rim, "Color", on and "Accent" or "Line")
+			showKey()
+		end
+
+		Evenesce.RefreshMenuKeybind = showKey
+		showKey()
+		keyHit:Connect("MouseButton1Down", function()
+			listen(not Evenesce.ListeningMenuKey)
+		end)
+		keyHit:OnHover(function()
+			Evenesce:Tween({ TextColor3 = Evenesce.Theme.Text }, nil, keyLabel.Instance)
+		end, function()
+			Evenesce:Tween({ TextColor3 = Evenesce.Theme.DimText }, nil, keyLabel.Instance)
+		end)
+		Evenesce:Connect(UserInput.InputBegan, function(input)
+			if not Evenesce.ListeningMenuKey or os.clock() - listenStamp < 0.08 then
+				return
+			end
+
+			if input.UserInputType == Enum.UserInputType.Keyboard then
+				if input.KeyCode ~= Enum.KeyCode.Escape and input.KeyCode ~= Enum.KeyCode.Unknown then
+					Evenesce.MenuKeybind = input.KeyCode
+					Evenesce.MenuKeybindCooldown = os.clock()
+					keep("MenuKey", input.KeyCode.Name)
+				end
+
+				listen(false)
+			elseif Pressed(input) and not MouseOver(keyRow.Instance) then
+				listen(false)
+			end
+		end)
+	end
+
+	menuSection:Toggle({
+		Name = "Watermark",
+		Default = not Evenesce.WatermarkHidden,
+		Callback = function(on)
+			Evenesce.WatermarkHidden = not on
+			keep("Watermark", on)
+
+			if settled and Evenesce.WatermarkBar then
+				Evenesce.WatermarkBar:FadeDescendants(on)
+			end
+		end
+	})
+	menuSection:Toggle({
+		Name = "Notifications",
+		Default = not Evenesce.NotifsHidden,
+		Callback = function(on)
+			Evenesce.NotifsHidden = not on
+			keep("Notifications", on)
+		end
+	})
+
+	if not Touch then
+		menuSection:Toggle({
+			Name = "Keybind list",
+			Default = not Evenesce.KeybindsHidden,
+			Callback = function(on)
+				Evenesce.KeybindsHidden = not on
+				keep("Keybinds", on)
+
+				if settled and Evenesce.KeybindListObj then
+					Evenesce.KeybindListObj:ApplyState()
+				end
+			end
+		})
+	end
+
+	menuSection:Toggle({
+		Name = "Tab icons",
+		Default = Evenesce.TabIcons,
+		Callback = function(on)
+			Evenesce.TabIcons = on
+			keep("TabIcons", on)
+
+			for _, tab in window.Tabs do
+				tab:Arrange()
+			end
+		end
+	})
+	window.ChatRow = menuSection:Toggle({
+		Name = "Global chat",
+		Default = Evenesce.GlobalChatEnabled,
+		Callback = function(on)
+			if not settled then
+				return
+			end
+
+			Evenesce.GlobalChatEnabled = on
+
+			if on and not window.GlobalChatObj then
+				window:GlobalChat({ Visible = true })
+			elseif window.GlobalChatObj then
+				window.GlobalChatObj:SetVisibility(on)
+			end
+		end
+	})
+
+	local themeSection = settingsPage:Section({ Name = "Themes", Side = "Right" })
+	local TALL, SPACE = 46, 8
+	local grid = themeSection:AddRow(TALL)
+	local tiles, places = {}, {}
+
+	local function placeTiles()
+		local across = math.clamp(math.floor((themeSection.Width + SPACE) / 90), 2, 6)
+		local wide = math.floor((themeSection.Width - SPACE * (across - 1)) / across)
+
+		for index, tile in places do
+			tile.Instance.Position = UDim2.fromOffset((index - 1) % across * (wide + SPACE), math.floor((index - 1) / across) * (TALL + SPACE) + 4)
+			tile.Instance.Size = UDim2.fromOffset(wide, TALL)
+		end
+
+		themeSection:ResizeRow(grid, math.ceil(#places / across) * (TALL + SPACE) + 4)
+	end
+
+	themeSection:OnFit(placeTiles)
+
+	for index, name in Evenesce.PresetList do
+		local look = Evenesce.Presets[name]
+		local z = grid.Instance.ZIndex + 1
+		local tile = Box({
+			Parent = grid.Instance,
+			RawColor = look.Background,
+			Round = 6,
+			Z = z
+		})
+		local rim = Evenesce:Create("UIStroke", {
+			Parent = tile.Instance,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Thickness = 1,
+			Color = look.Line
+		})
+
+		pcall(function()
+			rim.Instance.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+		end)
+
+		local label = Evenesce:Create("TextLabel", {
+			Parent = tile.Instance,
+			FontFace = Evenesce.StrongFont,
+			Text = name,
+			TextSize = 14,
+			TextColor3 = look.Text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(11, 9),
+			Size = UDim2.new(1, -14, 0, 18),
+			ZIndex = z + 1,
+			BorderSizePixel = 0
+		})
+
+		Box({
+			Parent = tile.Instance,
+			Pos = UDim2.fromOffset(11, 31),
+			Size = UDim2.fromOffset(RunWidth(name, 14, true), 2),
+			RawColor = look.Accent,
+			Z = z + 1
+		})
+
+		places[index] = tile
+
+		local hit = Hit(tile.Instance, z + 3)
+		local chosen = false
+
+		local function paint(over)
+			Evenesce:Tween({ Color = chosen and look.Accent or over and look.DimText or look.Line }, nil, rim.Instance)
+		end
+
+		hit:OnHover(function()
+			paint(true)
+		end, function()
+			paint(false)
+		end)
+		hit:Connect("MouseButton1Down", function()
+			Evenesce:SetPreset(name)
+			KeepLook()
+		end)
+		tiles[name] = function(on)
+			chosen = on
+			label.Instance.TextTransparency = on and 0 or 0.25
+			Evenesce:StampResting(label.Instance, "TextTransparency", on and 0 or 0.25)
+			paint(false)
+		end
+	end
+
+	placeTiles()
+
+	local colorSection = settingsPage:Section({ Name = "Your own colors", Side = "Right" })
+	local pickers = {}
+
+	local function colorRow(name, key, apply)
+		pickers[key] = colorSection:Colorpicker({
+			Name = name,
+			Default = Evenesce.Theme[key],
+			Solid = true,
+			Callback = function(color)
+				apply(color)
+				KeepLook()
+			end
+		})
+	end
+
+	colorRow("Accent", "Accent", function(color)
+		Evenesce:SetColors(nil, nil, color)
+	end)
+	colorRow("Background", "Background", function(color)
+		Evenesce:SetColors(color)
+	end)
+	colorRow("Text", "Text", function(color)
+		Evenesce:SetColors(nil, color)
+	end)
+
+	local function syncLook()
+		local theme = Evenesce.Theme
+		local now = Evenesce.Presets[Evenesce.CurrentPreset]
+		local same = now and now.Accent == theme.Accent and now.Background == theme.Background and now.Text == theme.Text
+
+		for name, mark in tiles do
+			mark(same and name == Evenesce.CurrentPreset or false)
+		end
+
+		for key, picker in pickers do
+			if not picker.Popup.IsOpen then
+				picker:Set(theme[key], 0, true)
+			end
+		end
+	end
+
+	syncLook()
+	table.insert(Evenesce.ThemeHooks, syncLook)
+
+	if options.Discord ~= false then
+		local discordSection = settingsPage:Section({ Name = "Discord", Side = "Left" })
+
+		discordSection:Button({
+			Name = "Join the Discord",
+			Callback = function()
+				window:JoinDiscord()
+			end
+		})
+		window.AskRow = discordSection:Toggle({
+			Name = "Ask me when it starts",
+			Default = Memory.NoDiscord ~= true,
+			Callback = function(on)
+				keep("NoDiscord", not on)
+			end
+		})
+	end
+
+	local cameFrom
+
+	local function openSettings()
+		if window.SelectedTab == settings then
+			local back = cameFrom or window.Tabs[1]
+
+			if back then
+				back:Select()
+			end
+
+			return
+		end
+
+		cameFrom = window.SelectedTab
+		settings:Select()
+	end
+
+	items.SettingsHit:Connect("MouseButton1Down", openSettings)
+
+	if items.KeyCap then
+		items.KeyCap:Connect("MouseButton1Down", openSettings)
+	end
+
+	settled = true
+
+	window.JoinDiscord = function()
+		local code = string.match(tostring(window.Discord or ""), "([%w%-_]+)/*%s*$")
+
+		if not code then
+			Evenesce:Notification({
+				Name = "Discord",
+				Description = "There's no invite yet. Put it in DiscordInvite on the first line of the script.",
+				Duration = 6
+			})
+
+			return
+		end
+
+		local link = "https://discord.gg/" .. code
+		local copied = setclipboard and pcall(setclipboard, link)
+
+		task.spawn(function()
+			pcall(function()
+				local send = request or http_request or syn and syn.request or http and http.request or fluxus and fluxus.request
+
+				send({
+					Url = "http://127.0.0.1:6463/rpc?v=1",
+					Method = "POST",
+					Headers = {
+						["Content-Type"] = "application/json",
+						Origin = "https://discord.com"
+					},
+					Body = HttpService:JSONEncode({
+						cmd = "INVITE_BROWSER",
+						nonce = HttpService:GenerateGUID(false),
+						args = { code = code }
+					})
+				})
+			end)
+		end)
+		Evenesce:Notification({
+			Name = "Discord",
+			Description = copied and "Invite copied. If Discord didn't open, paste it in your browser." or link,
+			Duration = 7
+		})
+	end
+	window.AskDiscord = function()
+		if items.Ask then
+			return
+		end
+
+		local WIDTH, HEIGHT = 312, 172
+		local BLUE, BLUER = rgb(88, 101, 242), rgb(106, 118, 250)
+		local veil = Box({
+			Parent = items.MainFrame.Instance,
+			Transparency = 0.3,
+			Pos = UDim2.fromOffset(1, 1),
+			Size = UDim2.new(1, -2, 1, -2),
+			Color = "Background",
+			Round = 7,
+			Z = 88
+		})
+		local block = Hit(veil.Instance, 89)
+		local card = Box({
+			Parent = items.MainFrame.Instance,
+			Anchor = Vector2.new(0.5, 0.5),
+			Pos = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(WIDTH, HEIGHT),
+			Color = "Section",
+			Round = 8,
+			Rim = true,
+			Z = 90
+		})
+		local wall = Hit(card.Instance, 91)
+		local ticked = false
+
+		items.Ask = card
+		Label({
+			Parent = card.Instance,
+			Text = "Join the Discord",
+			TextSize = 18,
+			Strong = true,
+			Pos = UDim2.fromOffset(20, 16),
+			Size = UDim2.new(1, -64, 0, 24),
+			Z = 92
+		})
+		Label({
+			Parent = card.Instance,
+			Text = "Updates and help are in there.",
+			TextSize = 14,
+			Pos = UDim2.fromOffset(20, 41),
+			Size = UDim2.new(1, -40, 0, 20),
+			Color = "DimText",
+			Z = 92
+		})
+
+		local close = IconButton({
+			Parent = card.Instance,
+			Icon = "x",
+			Anchor = Vector2.new(1, 0.5),
+			Pos = UDim2.new(1, -18, 0, 28),
+			Size = UDim2.fromOffset(16, 16),
+			Z = 94
+		})
+		local row = Box({
+			Parent = card.Instance,
+			Transparency = 1,
+			Pos = UDim2.fromOffset(20, 78),
+			Size = UDim2.fromOffset(150, 24),
+			Z = 92
+		})
+		local box = Box({
+			Parent = row.Instance,
+			Pos = UDim2.fromOffset(0, 4),
+			Size = UDim2.fromOffset(16, 16),
+			Color = "Element",
+			Round = 4,
+			Rim = "DimText",
+			Z = 92
+		})
+		local tick = Icon({
+			Parent = box.Instance,
+			Icon = "check",
+			Anchor = Vector2.new(0.5, 0.5),
+			Pos = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(12, 12),
+			Color = "CheckColor",
+			Transparency = 1,
+			Z = 93
+		})
+		local words = Label({
+			Parent = row.Instance,
+			Text = "Stop telling me",
+			TextSize = 14,
+			Pos = UDim2.fromOffset(25, -1),
+			Size = UDim2.new(1, -25, 1, 0),
+			Color = "DimText",
+			Z = 92
+		})
+		local rowHit = Hit(row.Instance, 94)
+		local face = Box({
+			Parent = card.Instance,
+			Pos = UDim2.fromOffset(20, 114),
+			Size = UDim2.new(1, -40, 0, 38),
+			RawColor = BLUE,
+			Round = 6,
+			Z = 92
+		})
+		local inside = Box({
+			Parent = face.Instance,
+			Transparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			Z = 92
+		})
+
+		Evenesce:Create("UIListLayout", {
+			Parent = inside.Instance,
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 9)
+		})
+
+		local logo = Evenesce:Create("ImageLabel", {
+			Parent = inside.Instance,
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(20, 20),
+			ScaleType = Enum.ScaleType.Fit,
+			LayoutOrder = 1,
+			Visible = false,
+			ZIndex = 93,
+			BorderSizePixel = 0
+		})
+		local join = Label({
+			Parent = inside.Instance,
+			Text = "Join",
+			Strong = true,
+			Size = UDim2.new(0, 0, 1, 0),
+			Auto = Enum.AutomaticSize.X,
+			Order = 2,
+			Z = 93
+		})
+
+		Evenesce:Create("UIPadding", {
+			Parent = join.Instance,
+			PaddingBottom = UDim.new(0, 2)
+		})
+
+		join:ChangeItemTheme({ TextColor3 = function()
+			return Color3.new(1, 1, 1)
+		end })
+		join.Instance.TextColor3 = Color3.new(1, 1, 1)
+		pcall(function()
+			logo.Instance.Image = DiscordMark()
+			logo.Instance.Visible = logo.Instance.Image ~= ""
+		end)
+
+		local joinHit = Hit(face.Instance, 94)
+
+		joinHit:OnHover(function()
+			Evenesce:Tween({ BackgroundColor3 = BLUER }, nil, face.Instance)
+		end, function()
+			Evenesce:Tween({ BackgroundColor3 = BLUE }, nil, face.Instance)
+		end)
+		rowHit:OnHover(function()
+			Evenesce:Tween({ TextColor3 = Evenesce.Theme.Text }, nil, words.Instance)
+		end, function()
+			Evenesce:Tween({ TextColor3 = Evenesce.Theme[ticked and "Text" or "DimText"] }, nil, words.Instance)
+		end)
+		rowHit:Connect("MouseButton1Down", function()
+			ticked = not ticked
+			Evenesce:StampResting(tick.Instance, "ImageTransparency", ticked and 0 or 1)
+			Evenesce:Tween({ ImageTransparency = ticked and 0 or 1 }, nil, tick.Instance)
+			Tint(box, "BackgroundColor3", ticked and "Accent" or "Element")
+			Tint(box.Rim, "Color", ticked and "Accent" or "DimText")
+			Tint(words, "TextColor3", ticked and "Text" or "DimText")
+			Remember("NoDiscord", ticked)
+
+			if window.AskRow then
+				window.AskRow:Show(not ticked)
+			end
+		end)
+
+		local function leave()
+			if items.Ask ~= card then
+				return
+			end
+
+			items.Ask = nil
+			card:FadeDescendants(false, function()
+				card.Instance:Destroy()
+			end)
+			veil:FadeDescendants(false, function()
+				veil.Instance:Destroy()
+			end)
+		end
+
+		window.CloseAsk = leave
+		close:Connect("MouseButton1Down", leave)
+		block:Connect("MouseButton1Down", leave)
+		joinHit:Connect("MouseButton1Down", function()
+			leave()
+			window:JoinDiscord()
+		end)
+		veil:FadeDescendants(true)
+		card:FadeDescendants(true)
+	end
+	window.Discord = options.Discord == nil and DiscordInvite or options.Discord
+	Evenesce:Thread(function()
+		task.wait(0.55)
+
+		if options.Discord ~= false and not Memory.NoDiscord then
+			window:AskDiscord()
+		end
+	end)
 	window:UpdateHeader(false)
 
 	return window
 end
-evenesce.GlobalChat = function(self, params)
-	if self and self ~= evenesce and type(self.GlobalChat) == "function" then
+Evenesce.GlobalChat = function(self, params)
+	if type(self) == "table" and self ~= Evenesce and type(rawget(self, "GlobalChat")) == "function" then
 		return self:GlobalChat(params)
 	end
-	local w = evenesce.Windows and evenesce.Windows[#evenesce.Windows]
-	return w and w:GlobalChat(params) or nil
+
+	local window = Evenesce.Windows[#Evenesce.Windows]
+
+	return window and window:GlobalChat(params) or nil
 end
-evenesce:Connect(v4.Heartbeat, function()
-	if evenesce.ThemeDirty then
-		evenesce.ThemeDirty = false
-		evenesce:ApplyThemeInstant()
+Evenesce:Connect(RunService.Heartbeat, function()
+	if Evenesce.ThemeDirty then
+		Evenesce.ThemeDirty = false
+		Evenesce:ApplyThemeInstant()
 	end
 end)
-getgenv().Evenesce = evenesce
+getgenv().Evenesce = Evenesce
 
-return getgenv().Evenesce
+return Evenesce
